@@ -30,8 +30,8 @@ describe('validation before publishing', () => {
   it('checks a file like the build does, including ids and new topics', async () => {
     const { readFileSync } = await import('node:fs');
     const { validateContentFile } = await import('../src/publish/validate.ts');
-    const { catalog } = buildContent(readContentFiles(resolve('content')));
-    const text = readFileSync('content/quizzes/uml-clustering.md', 'utf8');
+    const { catalog } = buildContent(readContentFiles(resolve('tests/fixtures/content')));
+    const text = readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8');
     expect(validateContentFile('content/quizzes/uml-clustering.md', text, catalog!)).toEqual([]);
 
     const copy = validateContentFile('content/quizzes/copy.md', text, catalog!);

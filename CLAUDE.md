@@ -30,7 +30,7 @@ npm run emulators:seed                 #   test accounts (password practice-hub-
 VITE_USE_EMULATORS=1 npm run dev       #   the app against the emulators
 ```
 
-The emulators, `test:rules` and `test:e2e` (which starts the emulators itself) need Java 21+ on the `PATH` (Homebrew: `export PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH`). The e2e suite seeds its own data (`scripts/emulatorSeed.ts`); the seeded instructor is `instructor@practicehub.test`, recognised through a linked fake GitHub account with id `1001` (`TEST_INSTRUCTOR_GITHUB_IDS` in `scripts/rules.ts`). Instructors are an allowlist of GitHub accounts (`npm run instructors:add -- <login>`); never put emails in the repo.
+The emulators, `test:rules` and `test:e2e` (which starts the emulators itself) need Java 21+ on the `PATH` (Homebrew: `export PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH`). The e2e suite builds from the frozen test content in `tests/fixtures/content/` (not `content/`, so real content edits never break tests) and seeds its own data (`scripts/emulatorSeed.ts`); the seeded instructor is `instructor@practicehub.test`, recognised through a linked fake GitHub account with id `1001` (`TEST_INSTRUCTOR_GITHUB_IDS` in `scripts/rules.ts`). Instructors are an allowlist of GitHub accounts (`npm run instructors:add -- <login>`); never put emails in the repo.
 
 CI (`.github/workflows/ci.yml`) runs lint, unit tests, build and e2e on PRs and pushes to `main`; `deploy.yml` deploys `main` to GitHub Pages (Pages source must be "GitHub Actions").
 

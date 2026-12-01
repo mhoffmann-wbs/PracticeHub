@@ -4,8 +4,9 @@ import { SEED } from '../../scripts/emulatorSeed';
 import { fakeGitHub } from './github';
 import { signIn } from './helpers';
 
+// The fake GitHub serves the test content under the repository paths the catalog points to.
 const QUIZ_FILE = 'content/quizzes/uml-clustering.md';
-const quizText = () => readFileSync(QUIZ_FILE, 'utf8');
+const quizText = () => readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8');
 
 test('an instructor edits a library quiz and publishes a minimal pull request', async ({ page }) => {
   const github = await fakeGitHub(page, { [QUIZ_FILE]: quizText() });
@@ -53,7 +54,7 @@ test('a change on GitHub meanwhile is shown instead of being overwritten', async
 });
 
 test('a new material page with a new topic goes into one pull request', async ({ page }) => {
-  const topics = readFileSync('content/topics.yml', 'utf8');
+  const topics = readFileSync('tests/fixtures/content/topics.yml', 'utf8');
   const github = await fakeGitHub(page, { 'content/topics.yml': topics });
   await signIn(page, SEED.instructor.email, './#/material/repo/new');
 

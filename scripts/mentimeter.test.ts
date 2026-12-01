@@ -24,7 +24,8 @@ describe('Mentimeter import', () => {
 
   it('matches the seed quiz made from it', async () => {
     const { quiz } = importMentimeter(await readWorkbook(readFileSync(FIXTURE)), { stripHints: true });
-    const seed = parseQuiz(readFileSync('content/quizzes/uml-clustering.md', 'utf8'), 'seed').quiz!;
+    // The frozen copy of the seed quiz: the real one may be edited since.
+    const seed = parseQuiz(readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8'), 'seed').quiz!;
     const strip = (questions: typeof seed.questions) => questions.filter((q) => q.type !== 'info').map(({ id, ...q }) => q);
     expect(strip(seed.questions)).toEqual(strip(quiz.questions));
   });

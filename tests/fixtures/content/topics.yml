@@ -1,0 +1,43 @@
+# Topic tags. Kept minimal on purpose: add a topic together with the content that needs it.
+- id: python
+  name: { en: Python, de: Python }
+  courses: [data-science, data-analytics]
+- id: sql
+  name: { en: SQL, de: SQL }
+  courses: [data-science, data-analytics]
+- id: statistics
+  name: { en: Statistics, de: Statistik }
+  courses: [data-science, data-analytics]
+- id: machine-learning
+  name: { en: Machine learning, de: Maschinelles Lernen }
+  courses: [data-science]
+- id: generative-ai
+  name: { en: Generative AI, de: Generative KI }
+  courses: [data-science, cloud-computing, cloud-engineering]
+- id: tableau
+  name: { en: Tableau, de: Tableau }
+  courses: [data-analytics]
+- id: aws
+  name: { en: AWS, de: AWS }
+  courses: [cloud-computing, cloud-engineering]
+- id: azure
+  name: { en: Azure, de: Azure }
+  courses: [data-analytics, cloud-computing, cloud-engineering]
+- id: linux
+  name: { en: Linux, de: Linux }
+  courses: [cloud-computing, cloud-engineering]
+- id: certification
+  name: { en: Certification prep, de: Zertifizierungsvorbereitung }
+  courses: [data-science, data-analytics, cloud-computing, cloud-engineering]
+- id: unsupervised-learning
+  name: { en: Unsupervised learning, de: Unüberwachtes Lernen }
+  courses: [data-science]
+- id: clustering
+  name: { en: Clustering, de: Clustering }
+  courses: [data-science]
+- id: scaling
+  name: { en: Feature scaling, de: Feature-Skalierung }
+  courses: [data-science]
+- id: dimensionality-reduction
+  name: { en: Dimensionality reduction, de: Dimensionsreduktion }
+  courses: [data-science]

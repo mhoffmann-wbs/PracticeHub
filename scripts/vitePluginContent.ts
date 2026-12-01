@@ -19,7 +19,8 @@ export function contentPlugin(): Plugin {
     name: 'practicehub-content',
 
     configResolved(config) {
-      contentDir = resolve(config.root, 'content');
+      // The end-to-end tests build from a frozen copy (CONTENT_DIR=tests/fixtures/content).
+      contentDir = resolve(config.root, process.env.CONTENT_DIR ?? 'content');
     },
 
     configureServer(server) {

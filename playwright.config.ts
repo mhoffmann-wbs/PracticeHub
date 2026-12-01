@@ -25,7 +25,8 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    env: { VITE_BASE: BASE, VITE_USE_EMULATORS: '1' },
+    // The tests rely on the frozen test content, so editing content/ never breaks them.
+    env: { VITE_BASE: BASE, VITE_USE_EMULATORS: '1', CONTENT_DIR: 'tests/fixtures/content' },
     url: `http://localhost:${PORT}${BASE}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
