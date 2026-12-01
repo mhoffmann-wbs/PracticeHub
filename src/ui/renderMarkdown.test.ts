@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown } from './renderMarkdown';
+import { renderMarkdown, renderMarkdownDocument } from './renderMarkdown';
 
 describe('renderMarkdown', () => {
   it('escapes raw HTML', () => {
@@ -18,5 +18,31 @@ describe('renderMarkdown', () => {
 
   it('highlights known languages', () => {
     expect(renderMarkdown('```sql\nSELECT 1;\n```')).toContain('hljs-keyword');
+  });
+});
+
+describe('renderMarkdownDocument', () => {
+  it('gives h2/h3 unique ids and collects them as a table of contents', () => {
+    const { html, toc } = renderMarkdownDocument('## Setup\n\ntext\n\n### Details\n\n## Setup\n');
+    expect(toc).toEqual([
+      { level: 2, text: 'Setup', id: 'h-setup' },
+      { level: 3, text: 'Details', id: 'h-details' },
+      { level: 2, text: 'Setup', id: 'h-setup-1' },
+    ]);
+    expect(html).toContain('<h2 id="h-setup">');
+  });
+
+  it('turns a standalone external link with a following line into a link card', () => {
+    const { html } = renderMarkdownDocument('[StatLab](https://www.example.org/lab/)\nA lab ([repo](https://github.com/x/y)).');
+    expect(html).toContain('<div class="link-card">');
+    expect(html).toContain('class="link-card-title" href="https://www.example.org/lab/"');
+    expect(html).toContain('<span class="link-card-domain">example.org</span>');
+    expect(html).toContain('<div class="link-card-description">A lab (<a href="https://github.com/x/y" target="_blank"');
+  });
+
+  it('leaves links inside text, lists and internal links alone', () => {
+    for (const source of ['See [docs](https://example.org) here.', '- [docs](https://example.org)', '[home](#/material)']) {
+      expect(renderMarkdownDocument(source).html).not.toContain('link-card');
+    }
   });
 });

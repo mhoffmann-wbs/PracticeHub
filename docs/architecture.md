@@ -38,11 +38,12 @@ content/
   warmups/<id>/warmup.md (+ expected.json, starter files)
   datasets/<datasetId>/dataset.yml + data files (.sqlite, .csv, .parquet)
   materials/<id>.md
-scripts/                   # Node CLIs: build-content, content ids, importers, mysql2sqlite, rules generation
+scripts/                   # Node side: content CLI and Vite plugin, later importers, mysql2sqlite, rules generation
 src/
   app/                     # shell, routing, layout, section registry
   sections/<name>/         # one folder per section: quizzes, flashcards, warmups, materials, live, dashboard, today
-  content/                 # zod schemas, Markdown parsers, catalog loading, search
+  content/                 # Node-safe: content types, parsers, zod schemas, the content build
+  catalog/                 # browser: catalog loading and cache, search, catalog lists and filters
   data/                    # the only place that imports Firebase: auth, batches, progress, live, reports
   publish/                 # GitHub API: branches, commits, pull requests
   runners/                 # Pyodide and sql.js workers
@@ -59,17 +60,19 @@ docs/
 
 Every top-level area (Quizzes, Flashcards, Warmups, Material, Live, Dashboard, Today) is a section module that registers itself: route(s), navigation entry (icon, label key, order, which roles see it), content type(s) it owns, its progress percentage function, and optional dashboard columns and "Today" contributions. The shell renders navigation and routes from the registry. Adding a new section means adding a folder and one registry line; the layout doesn't change.
 
-Built in step 1: `src/app/section.ts` (the `Section` interface with `id`, `path`, `routes`, `nav`, `contentTypes`; later steps add the hooks above when they need them), `src/app/sections.ts` (the list), `src/app/routes.tsx` (routes from the list, nested under the `Shell` layout, plus a not-found route), and `SectionsContext` (the visible navigation entries, e.g. for the home page's section cards). Dev-only sections (the component gallery) are added only when `import.meta.env.DEV` and load lazily, so they stay out of production bundles.
+Built in step 1: `src/app/section.ts` (the `Section` interface with `id`, `path`, `routes`, `nav`, `contentTypes`; later steps add the hooks above when they need them), `src/app/sections.ts` (the list), `src/app/routes.tsx` (routes from the list, nested under the `Shell` layout, plus a not-found route), and `SectionsContext` (the visible navigation entries, e.g. for the home page's section cards, and how each content type is shown: icon, name, link). Section pages load lazily (`lazy` routes), so heavy code such as the Markdown renderer only downloads when a page needs it; the root route shows `PageLoading` meanwhile. Dev-only sections (the component gallery) are added only when `import.meta.env.DEV`, so they stay out of production bundles. Sections without navigation (search, topic pages) use the same mechanism.
 
 ## Content pipeline
 
 1. Authors write Markdown files in `content/` by hand or through the in-app editors (which open a PR with the same files).
-2. `scripts/build-content.ts` (also run as a Vite plugin in dev, with watch) parses every file, validates it with the zod schemas in `src/content/`, checks tags against `courses.yml`/`topics.yml`, checks ids are unique and stable, and writes to `public/content/` (git-ignored):
+2. `buildContent()` (`src/content/build.ts`, pure and Node-safe) parses every file with its content type (`src/content/types/`, one `ContentTypeDef` per type owning a folder), validates it with zod (strict objects, so misspelt fields are errors), checks tags against `courses.yml`/`topics.yml` and ids for uniqueness, and returns issues as `file:line: message`. Items with errors are left out. The Vite plugin (`scripts/vitePluginContent.ts`) serves the result from memory under `<base>content/` in dev (rebuilt on every change in `content/`, errors in Vite's overlay) and emits it as build assets; any content error fails the build. Nothing is written to `public/`. Outputs:
    - `catalog.json`: every item's key, type, title, tags, language, visibility, counts and a search excerpt. Hidden items are included with `visibility: "hidden"`; the app lists them only where an assignment shares them.
    - `<type>/<id>.json`: the item for the player, **with answers replaced by salted hashes** (see [Answers](#answers-and-hashing)).
    - `<type>/<id>.key.json`: plain answers, explanations and reference solutions, fetched only after an attempt is submitted, for instructors, or for revisiting.
-   - Datasets copied (and gzip-compressed where it helps) to `public/content/datasets/`.
-3. `npm run content:check` runs the same validation without writing; CI fails on any error.
+   - Datasets (gzip-compressed where it helps) under `content/datasets/`.
+3. `npm run content:check` (`scripts/content.ts`) runs the same build without output; CI fails on any error. A unit test (`scripts/content.test.ts`) also builds the committed content.
+
+**In the browser** (`src/catalog/`): the catalog store starts from the copy saved in `ph.catalog` (instant start, works offline) and replaces it when the fetched catalog has a new `version`; item JSON is fetched with `?v=<version>`. Schemas the app needs live apart from the YAML parsing (`schema.ts`, `vocabSchema.ts`, `types/<type>Item.ts`), so the parser isn't bundled. Search is MiniSearch over title, description, course and topic names (both languages) and the excerpt, with prefix and light fuzzy matching. List filters (type, course, topic, language) live in the URL. Hidden items are filtered out of lists until assignments exist (step 7).
 
 **Stable ids.** Every item has an `id` in its front matter, and every question, card and task has a short id (`{#q-3f9a}`). Progress, attempts and live responses are keyed by these ids, so edits keep history. `npm run content:ids` fills in missing ids; the editors do it automatically; the validator rejects duplicates. Deleting a question orphans its old progress (ignored in percentages). Changing the meaning of a question should get a new id.
 

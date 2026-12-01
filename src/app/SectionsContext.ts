@@ -1,9 +1,19 @@
 import { createContext, useContext } from 'react';
-import type { NavEntry } from './section';
+import type { NavEntry, SectionContentType } from './section';
 
-export const SectionsContext = createContext<NavEntry[]>([]);
+export interface SectionsInfo {
+  /** Navigation entries visible to the current user, in order. */
+  nav: NavEntry[];
+  contentTypes: Record<string, SectionContentType>;
+}
 
-/** Navigation entries visible to the current user, in order. */
+export const SectionsContext = createContext<SectionsInfo>({ nav: [], contentTypes: {} });
+
 export function useNavEntries(): NavEntry[] {
-  return useContext(SectionsContext);
+  return useContext(SectionsContext).nav;
+}
+
+/** Display info (icon, name, link) for a content type, if a section owns it. */
+export function useContentTypes(): Record<string, SectionContentType> {
+  return useContext(SectionsContext).contentTypes;
 }

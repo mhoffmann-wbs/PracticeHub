@@ -13,8 +13,7 @@
   },
   "topbar": {
     "search": "Suche",
-    "searchPlaceholder": "Quizze, Karten, Warm-ups durchsuchen…",
-    "searchSoon": "Die Suche kommt zusammen mit dem Inhaltskatalog."
+    "searchPlaceholder": "Quizze, Karten, Warm-ups durchsuchen…"
   },
   "theme": {
     "change": "Design: {{current}}. Wechseln zu {{next}}",
@@ -80,5 +79,44 @@
     "tabsAndMarkdown": "Tabs und Markdown",
     "rendered": "Gerendert",
     "source": "Quelltext"
+  },
+  "types": {
+    "material": "Material",
+    "quiz": "Quiz",
+    "cards": "Kartenstapel",
+    "warmup": "Warm-up"
+  },
+  "catalog": {
+    "loadError": "Die Inhalte konnten nicht geladen werden",
+    "loadErrorHint": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "retry": "Noch einmal versuchen",
+    "filters": "Filter",
+    "filter": {
+      "type": "Art",
+      "course": "Kurs",
+      "topic": "Thema",
+      "lang": "Sprache",
+      "all": "Alle"
+    },
+    "clearFilters": "Filter zurücksetzen",
+    "results_one": "{{count}} Eintrag",
+    "results_other": "{{count}} Einträge",
+    "noResults": "Nichts gefunden",
+    "noResultsHint": "Versuche andere Wörter oder entferne einen Filter.",
+    "pinned": "Angeheftet"
+  },
+  "search": {
+    "title": "Suche",
+    "titleFor": "Suche: {{query}}",
+    "queryLabel": "Suchbegriffe"
+  },
+  "topic": {
+    "eyebrow": "Thema"
+  },
+  "material": {
+    "lead": "Ausgewählte Links, Übersichten und Tools für deinen Kurs.",
+    "back": "Alles Material",
+    "onThisPage": "Auf dieser Seite",
+    "loadError": "Diese Seite konnte nicht geladen werden."
   }
 }

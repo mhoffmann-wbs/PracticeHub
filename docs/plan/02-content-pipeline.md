@@ -14,13 +14,13 @@ Goal: content files in the repo become a validated catalog the app can browse an
 
 - `src/content/frontMatter.ts`: common front matter schema (see [architecture.md](../architecture.md#content-pipeline)).
 - `src/content/markdown.ts`: shared parsing helpers: split front matter, split by `##` headings, read `{#id .class key=value}` attribute suffixes on headings, task-list items, fenced code blocks. Node-safe.
-- `scripts/build-content.ts`: walks `content/`, dispatches each file to its type's parser (registered per content type, like sections), validates, writes `public/content/catalog.json` and per-item JSON. Errors are reported as `file:line: message` and the build fails.
-- Vite plugin wrapping the same code for `npm run dev`, with file watching and an error overlay for invalid content.
+- `src/content/build.ts`: takes the files of `content/`, dispatches them to their type's parser (registered per content type, like sections), validates, and returns `catalog.json` and per-item JSON. Errors are reported as `file:line: message`.
+- Vite plugin (`scripts/vitePluginContent.ts`) wrapping the same code: in dev it serves the output from memory, rebuilds on file changes and shows content errors in the error overlay; in builds it emits the output as assets and fails on errors. (Changed from the first plan, which wrote to `public/content/`: nothing generated sits in the repo folder.)
 - `npm run content:check` (validation only) and `npm run content:ids` (adds missing ids in place). CI runs `content:check`.
 
 ### Catalog and search
 
-- `src/content/catalog.ts` loads and zod-parses `catalog.json` once, cached in memory and in `ph.catalog` for fast start.
+- `src/catalog/store.ts` loads and zod-parses `catalog.json` once per page load, cached in memory and in `ph.catalog` for fast start and offline use.
 - Browse page per section and a global search (MiniSearch over title, description, tags and question/card excerpts) with facet filters: type, course, topic, language. Results show type icon, course colour chips and topic chips.
 - Tag pages: `/#/topic/<topicId>` lists everything with that tag across sections.
 

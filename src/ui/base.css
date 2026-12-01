@@ -63,6 +63,13 @@ textarea {
   outline-offset: 2px;
 }
 
+.lead {
+  max-width: 62ch;
+  margin-bottom: var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-l);
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;

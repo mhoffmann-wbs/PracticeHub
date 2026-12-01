@@ -1,0 +1,71 @@
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { z } from 'zod';
+import type { Catalog, CatalogEntry } from '../content/schema';
+import { itemPath } from '../content/schema';
+import { catalogStore, contentUrl, fetchJson, type CatalogState } from './store';
+
+export function useCatalog(): CatalogState & { retry: () => void } {
+  const state = useSyncExternalStore(catalogStore.subscribe, catalogStore.getState);
+  useEffect(() => void catalogStore.load(), []);
+  const retry = useCallback(() => void catalogStore.load(), []);
+  return { ...state, retry };
+}
+
+/**
+ * Entries students can see. Hidden items stay out of lists until assignments exist (step 7)
+ * share them with a batch.
+ */
+export function visibleEntries(catalog: Catalog): CatalogEntry[] {
+  return catalog.entries.filter((e) => e.visibility === 'public');
+}
+
+export interface Vocabulary {
+  courseName: (id: string) => string;
+  topicName: (id: string) => string;
+  courses: { id: string; name: string }[];
+  topics: { id: string; name: string; courses: string[] }[];
+}
+
+/** Course and topic names in the current UI language (unknown ids fall back to the id). */
+export function useVocabulary(catalog: Catalog): Vocabulary {
+  const { i18n } = useTranslation();
+  const lang = i18n.language === 'de' ? 'de' : 'en';
+  return useMemo(() => {
+    const courses = catalog.courses.map((c) => ({ id: c.id, name: c.name[lang] }));
+    const topics = catalog.topics.map((t) => ({ id: t.id, name: t.name[lang], courses: t.courses }));
+    const courseNames = new Map(courses.map((c) => [c.id, c.name]));
+    const topicNames = new Map(topics.map((t) => [t.id, t.name]));
+    return {
+      courses,
+      topics,
+      courseName: (id) => courseNames.get(id) ?? id,
+      topicName: (id) => topicNames.get(id) ?? id,
+    };
+  }, [catalog, lang]);
+}
+
+export type ItemState<T> = { status: 'loading' } | { status: 'ready'; item: T } | { status: 'error'; error: Error };
+
+/** Loads content/<type>/<id>.json for a catalog entry, validated with `schema`. */
+export function useContentItem<T>(catalog: Catalog, entry: CatalogEntry, schema: z.ZodType<T>): ItemState<T> & { retry: () => void } {
+  const [state, setState] = useState<{ key: string; value: ItemState<T> } | undefined>();
+  const [attempt, setAttempt] = useState(0);
+  const url = `${contentUrl(itemPath(entry.type, entry.id))}?v=${catalog.version}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchJson(url)
+      .then((json) => schema.parse(json))
+      .then(
+        (item) => !cancelled && setState({ key: url, value: { status: 'ready', item } }),
+        (err: unknown) => !cancelled && setState({ key: url, value: { status: 'error', error: err instanceof Error ? err : new Error(String(err)) } }),
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [url, schema, attempt]);
+
+  const current: ItemState<T> = state?.key === url ? state.value : { status: 'loading' };
+  return { ...current, retry: () => setAttempt((n) => n + 1) };
+}

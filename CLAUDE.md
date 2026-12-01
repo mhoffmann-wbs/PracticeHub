@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early build: step 1 (app shell, design system, i18n, section registry, CI/CD) is done; sections are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
+Early build: steps 1–2 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material). Quizzes, flashcards and warmups are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
 
 ## Commands
 
@@ -20,6 +20,8 @@ npx vitest run src/app/routes.test.tsx # one test file
 npx vitest run -t "test name"          # one test by name
 npm run test:e2e                       # Playwright: builds with VITE_BASE=/PracticeHub/ and tests desktop + phone
 npx playwright install chromium        # once, before the first e2e run
+npm run content:check                  # validate content/ (file:line errors); CI runs it
+npm run content:ids                    # add missing ids to content files in place
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint, unit tests, build and e2e on PRs and pushes to `main`; `deploy.yml` deploys `main` to GitHub Pages (Pages source must be "GitHub Actions").
@@ -38,6 +40,7 @@ Static site on GitHub Pages; content as Markdown with YAML front matter in the r
 - Styling: CSS modules on the tokens in `src/ui/tokens.css` (light and dark, course colours); no hard-coded colours in components. Shared components live in `src/ui/` and are shown in the dev gallery (`src/sections/dev-ui/`); add new ones there. Markdown is rendered only through `src/ui/Markdown.tsx` (raw HTML disabled).
 - Full-page states (placeholders, not found) use `EmptyState` with `headingLevel={1}`, so every page has one `h1`; set the tab title with `usePageTitle`.
 - Content items, questions, cards and tasks have stable ids; progress is keyed by them. Never renumber or regenerate existing ids.
+- Content: `src/content/` is Node-safe (no DOM, no Vite APIs, explicit `.ts` import extensions) because `scripts/` runs it under plain Node; browser code for content goes in `src/catalog/`. A new content type is a `ContentTypeDef` in `src/content/types/` registered in `types/index.ts`, plus a `contentTypes` entry on the section that shows it. Keep schemas the app loads (`*Item.ts`, `schema.ts`, `vocabSchema.ts`) free of the YAML parser. Formats for authors are documented in `content/README.md`; update it with every new type. Details: [docs/architecture.md](docs/architecture.md#content-pipeline).
 - Correct answers must never appear in the built item JSON; they go to the `.key.json` files.
 - Security lives in Firestore rules, generated from `scripts/rules/firestore.rules.tmpl` and `content/instructors.yml`; every rules change needs a rules test.
 - Keep Firestore reads and writes cheap (debounced progress, one summary document per student, see [docs/architecture.md](docs/architecture.md#quotas)).

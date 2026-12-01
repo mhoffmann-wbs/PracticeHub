@@ -1,0 +1,38 @@
+import { z } from 'zod';
+import { LANGUAGES } from './frontMatter.ts';
+import { courseSchema, topicSchema } from './vocabSchema.ts';
+
+// The build output the app reads: content/catalog.json and content/<type>/<id>.json.
+// Parsed with z.object (not strict) so an older app keeps working when fields are added.
+
+export const catalogEntrySchema = z.object({
+  /** "<type>:<id>", the content key progress and assignments use. */
+  key: z.string(),
+  type: z.string(),
+  id: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  courses: z.array(z.string()),
+  topics: z.array(z.string()),
+  lang: z.enum(LANGUAGES),
+  visibility: z.enum(['public', 'hidden']),
+  /** Plain text for search. */
+  excerpt: z.string(),
+  pinned: z.boolean().optional(),
+  order: z.number().optional(),
+});
+
+export const catalogSchema = z.object({
+  /** Changes whenever any built content changes; used to bust caches. */
+  version: z.string(),
+  defaultLanguage: z.enum(LANGUAGES),
+  courses: z.array(courseSchema),
+  topics: z.array(topicSchema),
+  entries: z.array(catalogEntrySchema),
+});
+
+export type CatalogEntry = z.infer<typeof catalogEntrySchema>;
+export type Catalog = z.infer<typeof catalogSchema>;
+
+export const contentKey = (type: string, id: string) => `${type}:${id}`;
+export const itemPath = (type: string, id: string) => `${type}/${id}.json`;

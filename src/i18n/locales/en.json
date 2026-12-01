@@ -13,8 +13,7 @@
   },
   "topbar": {
     "search": "Search",
-    "searchPlaceholder": "Search quizzes, cards, warmups…",
-    "searchSoon": "Search arrives together with the content catalog."
+    "searchPlaceholder": "Search quizzes, cards, warmups…"
   },
   "theme": {
     "change": "Theme: {{current}}. Switch to {{next}}",
@@ -80,5 +79,44 @@
     "tabsAndMarkdown": "Tabs and Markdown",
     "rendered": "Rendered",
     "source": "Source"
+  },
+  "types": {
+    "material": "Material",
+    "quiz": "Quiz",
+    "cards": "Flashcard pack",
+    "warmup": "Warmup"
+  },
+  "catalog": {
+    "loadError": "Couldn't load the content",
+    "loadErrorHint": "Check your connection and try again.",
+    "retry": "Try again",
+    "filters": "Filters",
+    "filter": {
+      "type": "Type",
+      "course": "Course",
+      "topic": "Topic",
+      "lang": "Language",
+      "all": "All"
+    },
+    "clearFilters": "Clear filters",
+    "results_one": "{{count}} item",
+    "results_other": "{{count}} items",
+    "noResults": "Nothing found",
+    "noResultsHint": "Try other words or remove a filter.",
+    "pinned": "Pinned"
+  },
+  "search": {
+    "title": "Search",
+    "titleFor": "Search: {{query}}",
+    "queryLabel": "Search terms"
+  },
+  "topic": {
+    "eyebrow": "Topic"
+  },
+  "material": {
+    "lead": "Curated links, overviews and tools for your course.",
+    "back": "All material",
+    "onThisPage": "On this page",
+    "loadError": "This page couldn't be loaded."
   }
 }

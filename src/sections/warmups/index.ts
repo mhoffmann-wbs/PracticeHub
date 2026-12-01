@@ -8,5 +8,5 @@ export const warmupsSection: Section = {
   path: 'warmups',
   routes: [{ index: true, element: createElement(ComingSoon, { labelKey: 'nav.warmups' }) }],
   nav: { icon: SquareTerminal, labelKey: 'nav.warmups', order: 30 },
-  contentTypes: ['warmup'],
+  contentTypes: [{ type: 'warmup', icon: SquareTerminal, labelKey: 'types.warmup', href: (id) => `/warmups/${id}` }],
 };

@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { buildContent } from './build';
+import type { SourceFile } from './contentType';
+import { addMissingFrontMatterId } from './ids';
+import { formatIssue } from './issues';
+
+const vocabFiles: SourceFile[] = [
+  { path: 'site.yml', text: 'title: PracticeHub\ndefaultLanguage: en\n' },
+  { path: 'courses.yml', text: '- id: data-science\n  name: { en: Data Science, de: Data Science }\n' },
+  { path: 'topics.yml', text: '- id: pandas\n  name: { en: Pandas, de: Pandas }\n  courses: [data-science]\n' },
+];
+
+const material = (path: string, frontMatter: string, body = 'Body text') => ({ path: `materials/${path}`, text: `---\n${frontMatter}\n---\n${body}\n` });
+
+const build = (...files: SourceFile[]) => {
+  const result = buildContent([...vocabFiles, ...files]);
+  return { ...result, messages: result.issues.map(formatIssue) };
+};
+
+describe('buildContent', () => {
+  it('builds catalog entries and item files for valid material', () => {
+    const { outputs, catalog, messages } = build(material('links.md', 'id: links\ntitle: Links\ncourses: [data-science]\ntopics: [pandas]\npinned: true', '## Pandas\n\nRead the [docs](https://pandas.pydata.org).'));
+    expect(messages).toEqual([]);
+    expect(catalog?.entries).toEqual([
+      expect.objectContaining({ key: 'material:links', type: 'material', title: 'Links', lang: 'en', visibility: 'public', pinned: true, excerpt: 'Pandas Read the docs.' }),
+    ]);
+    expect(JSON.parse(outputs.get('material/links.json')!)).toMatchObject({ id: 'links', body: '## Pandas\n\nRead the [docs](https://pandas.pydata.org).' });
+    expect(outputs.has('catalog.json')).toBe(true);
+  });
+
+  it('reports schema problems at the line of the offending field', () => {
+    const { messages, catalog } = build(material('bad.md', 'id: Bad_Id\ntitel: Oops\ncourses: [data-science]'));
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'materials/bad.md:2: "id": must be kebab-case (lowercase letters, digits and single dashes)',
+        'materials/bad.md:3: unknown field "titel"',
+        expect.stringMatching(/^materials\/bad\.md:\d+: "title": /),
+      ]),
+    );
+    expect(catalog?.entries).toEqual([]);
+  });
+
+  it('reports unknown courses and topics at their line', () => {
+    const { messages } = build(material('tags.md', 'id: tags\ntitle: Tags\ncourses:\n  - data-science\n  - astrology\ntopics: [pandas, tarot]'));
+    const { catalog } = build(material('tags.md', 'id: tags\ntitle: Tags\ncourses: [data-science, astrology]'));
+    expect(messages).toEqual(['materials/tags.md:6: unknown course "astrology" (see courses.yml)', 'materials/tags.md:7: unknown topic "tarot" (add it to topics.yml)']);
+    expect(catalog?.entries).toEqual([]);
+  });
+
+  it('rejects duplicate ids and reports missing front matter and YAML errors', () => {
+    const { messages } = build(
+      material('a.md', 'id: same\ntitle: A\ncourses: [data-science]'),
+      material('b.md', 'id: same\ntitle: B\ncourses: [data-science]'),
+      { path: 'materials/c.md', text: '# No front matter' },
+      material('d.md', 'id: d\ntitle: [unclosed\ncourses: [data-science]'),
+    );
+    expect(messages).toContain('materials/b.md:2: duplicate id "same" (also used in materials/a.md)');
+    expect(messages).toContain('materials/c.md:1: missing front matter (a --- block with id, title, courses, ...)');
+    expect(messages).toContainEqual(expect.stringMatching(/^materials\/d\.md:\d+: YAML: Flow sequence .* end with a \]$/));
+  });
+
+  it('warns about files no content type owns, and fails without vocabularies', () => {
+    expect(build({ path: 'notes.txt', text: 'x' }).messages).toEqual(['notes.txt: warning: ignored: not part of any content type']);
+    const bare = buildContent([material('a.md', 'id: a\ntitle: A\ncourses: [data-science]')]);
+    expect(bare.issues.map(formatIssue)).toEqual(['site.yml: missing', 'courses.yml: missing', 'topics.yml: missing']);
+    expect(bare.outputs.size).toBe(0);
+  });
+
+  it('checks that topics belong to known courses', () => {
+    const result = buildContent([vocabFiles[0]!, vocabFiles[1]!, { path: 'topics.yml', text: '- id: aws\n  name: { en: AWS, de: AWS }\n  courses: [cloud]\n' }]);
+    expect(result.issues.map(formatIssue)).toEqual(['topics.yml:3: unknown course "cloud"']);
+  });
+
+  it('changes the catalog version when content changes', () => {
+    const a = build(material('x.md', 'id: x\ntitle: X\ncourses: [data-science]', 'one'));
+    const b = build(material('x.md', 'id: x\ntitle: X\ncourses: [data-science]', 'two'));
+    expect(a.catalog?.version).not.toBe(b.catalog?.version);
+  });
+});
+
+describe('addMissingFrontMatterId', () => {
+  it('adds an id from the file name, and leaves files with an id alone', () => {
+    expect(addMissingFrontMatterId('---\ntitle: X\n---\nBody', 'materials/Exam Prep Apps.md')).toBe('---\nid: exam-prep-apps\ntitle: X\n---\nBody');
+    expect(addMissingFrontMatterId('---\nid: keep\n---\n', 'materials/other.md')).toBeUndefined();
+  });
+});

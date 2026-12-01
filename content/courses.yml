@@ -1,0 +1,9 @@
+# Course tags. Every course id needs a colour token --course-<id> in src/ui/tokens.css (light and dark).
+- id: data-science
+  name: { en: Data Science, de: Data Science }
+- id: data-analytics
+  name: { en: Data Analytics, de: Data Analytics }
+- id: cloud-computing
+  name: { en: Cloud Computing, de: Cloud Computing }
+- id: cloud-engineering
+  name: { en: Cloud Engineering, de: Cloud Engineering }

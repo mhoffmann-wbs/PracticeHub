@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run content:check
       - run: npm test
       # The build includes the typecheck (tsc -b).
       - run: npm run build

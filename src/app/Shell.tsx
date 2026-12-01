@@ -1,13 +1,13 @@
 import { Languages, Monitor, Moon, Search, Sun, UserRound } from 'lucide-react';
-import { useId, useMemo } from 'react';
+import { useMemo, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { LANGUAGES, type Language } from '../i18n';
 import { IconButton } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 import { THEMES, useTheme } from '../ui/theme';
 import { useToast } from '../ui/Toast';
-import { navEntries, type Role, type Section } from './section';
+import { contentTypesOf, navEntries, type Role, type Section } from './section';
 import { SectionsContext } from './SectionsContext';
 import styles from './Shell.module.css';
 
@@ -18,10 +18,11 @@ const role: Role = 'student';
 
 export function Shell({ sections }: { sections: readonly Section[] }) {
   const { t } = useTranslation();
-  const entries = useMemo(() => navEntries(sections, role), [sections]);
+  const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections) }), [sections]);
+  const entries = info.nav;
 
   return (
-    <SectionsContext.Provider value={entries}>
+    <SectionsContext.Provider value={info}>
       <a href="#main" className={styles.skip} onClick={(e) => skipToMain(e)}>
         {t('app.skipToContent')}
       </a>
@@ -63,11 +64,19 @@ function skipToMain(e: React.MouseEvent) {
   document.getElementById('main')?.focus();
 }
 
+function submitSearch(e: FormEvent<HTMLFormElement>, navigate: (to: string) => void) {
+  e.preventDefault();
+  const input = e.currentTarget.elements.namedItem('q') as HTMLInputElement;
+  navigate(`/search?q=${encodeURIComponent(input.value.trim())}`);
+  input.value = '';
+  input.blur();
+}
+
 function TopBar() {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useTheme();
   const toast = useToast();
-  const searchHint = useId();
+  const navigate = useNavigate();
 
   const ThemeIcon = THEME_ICONS[theme];
   const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? 'system';
@@ -80,14 +89,14 @@ function TopBar() {
         <Logo />
         <span>{t('app.name')}</span>
       </Link>
-      <div className={styles.search}>
+      <form role="search" className={styles.search} onSubmit={(e) => submitSearch(e, navigate)}>
         <Search size={18} aria-hidden="true" />
-        <input type="search" disabled placeholder={t('topbar.searchPlaceholder')} aria-label={t('topbar.search')} aria-describedby={searchHint} />
-        <span id={searchHint} className="visually-hidden">
-          {t('topbar.searchSoon')}
-        </span>
-      </div>
+        <input type="search" name="q" placeholder={t('topbar.searchPlaceholder')} aria-label={t('topbar.search')} />
+      </form>
       <div className={styles.actions}>
+        <Link to="/search" className={styles.searchButton} aria-label={t('topbar.search')} title={t('topbar.search')}>
+          <Search size={20} />
+        </Link>
         <button
           type="button"
           className={styles.languageButton}

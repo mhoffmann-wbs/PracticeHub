@@ -27,6 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: npm run content:check
       - run: npm test
       # Served at https://<owner>.github.io/<repo>/, so the base path follows the repo name.
       - run: npm run build

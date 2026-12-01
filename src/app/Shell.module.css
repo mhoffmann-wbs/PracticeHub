@@ -72,8 +72,18 @@
   outline: none;
 }
 
-.search input:disabled {
-  cursor: not-allowed;
+.search:focus-within {
+  border-color: var(--accent);
+}
+
+/* Phones: the search box is hidden, this button opens the search page instead. */
+.searchButton {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-m);
+  color: var(--muted);
 }
 
 .actions {
@@ -178,6 +188,10 @@
   .sideNav,
   .search {
     display: none;
+  }
+
+  .searchButton {
+    display: inline-grid;
   }
 
   .content {

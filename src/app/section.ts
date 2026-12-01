@@ -24,13 +24,28 @@ export interface Section {
   path: string;
   routes: RouteObject[];
   nav?: SectionNav;
-  /** Content types this section owns, as in content keys ("quiz", "cards", ...). */
-  contentTypes?: readonly string[];
+  /** Content types this section owns. */
+  contentTypes?: readonly SectionContentType[];
+}
+
+/** How a section's content type appears in catalog lists, search and topic pages. */
+export interface SectionContentType {
+  /** Content type as in content keys ("material", "quiz", ...). */
+  type: string;
+  icon: LucideIcon;
+  /** i18n key of the type's name, e.g. "types.quiz". */
+  labelKey: string;
+  /** Route of an item of this type. */
+  href: (id: string) => string;
 }
 
 export interface NavEntry extends SectionNav {
   id: string;
   to: string;
+}
+
+export function contentTypesOf(sections: readonly Section[]): Record<string, SectionContentType> {
+  return Object.fromEntries(sections.flatMap((s) => s.contentTypes ?? []).map((t) => [t.type, t]));
 }
 
 export function navEntries(sections: readonly Section[], role: Role): NavEntry[] {
