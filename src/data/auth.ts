@@ -15,7 +15,7 @@ import {
 import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
-import { refreshSessionUser } from './sessionFirebase';
+import { duringSignUp, refreshSessionUser } from './sessionFirebase';
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -32,14 +32,17 @@ export function signUp({ displayName, email, password, locale }: SignUpInput) {
   return guarded(async () => {
     if (password.length < MIN_PASSWORD_LENGTH) throw new AppError('weakPassword');
     const { auth, db } = firebase();
-    const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
-    await updateProfile(user, { displayName: displayName.trim() });
-    await setDoc(doc(db, 'users', user.uid), {
-      displayName: displayName.trim(),
-      email: user.email,
-      locale,
-      hideFromLeaderboards: false,
-      createdAt: serverTimestamp(),
+    const user = await duringSignUp(async () => {
+      const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await updateProfile(user, { displayName: displayName.trim() });
+      await setDoc(doc(db, 'users', user.uid), {
+        displayName: displayName.trim(),
+        email: user.email,
+        locale,
+        hideFromLeaderboards: false,
+        createdAt: serverTimestamp(),
+      });
+      return user;
     });
     await sendEmailVerification(user, { url: appUrl() }).catch(() => undefined);
   });

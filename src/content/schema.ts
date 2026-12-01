@@ -20,6 +20,10 @@ export const catalogEntrySchema = z.object({
   excerpt: z.string(),
   pinned: z.boolean().optional(),
   order: z.number().optional(),
+  /** Number of questions, cards or tasks. */
+  count: z.number().optional(),
+  /** Rough time needed, in minutes. */
+  minutes: z.number().optional(),
 });
 
 export const catalogSchema = z.object({

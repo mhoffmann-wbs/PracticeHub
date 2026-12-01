@@ -68,7 +68,7 @@ Built in step 1: `src/app/section.ts` (the `Section` interface with `id`, `path`
 2. `buildContent()` (`src/content/build.ts`, pure and Node-safe) parses every file with its content type (`src/content/types/`, one `ContentTypeDef` per type owning a folder), validates it with zod (strict objects, so misspelt fields are errors), checks tags against `courses.yml`/`topics.yml` and ids for uniqueness, and returns issues as `file:line: message`. Items with errors are left out. The Vite plugin (`scripts/vitePluginContent.ts`) serves the result from memory under `<base>content/` in dev (rebuilt on every change in `content/`, errors in Vite's overlay) and emits it as build assets; any content error fails the build. Nothing is written to `public/`. Outputs:
    - `catalog.json`: every item's key, type, title, tags, language, visibility, counts and a search excerpt. Hidden items are included with `visibility: "hidden"`; the app lists them only where an assignment shares them.
    - `<type>/<id>.json`: the item for the player, **with answers replaced by salted hashes** (see [Answers](#answers-and-hashing)).
-   - `<type>/<id>.key.json`: plain answers, explanations and reference solutions, fetched only after an attempt is submitted, for instructors, or for revisiting.
+   - `<type>/<id>.key.json`: plain answers, explanations and reference solutions (content types return it as `extra.key` from their build), fetched only to check answers, for instructors, or for revisiting.
    - Datasets (gzip-compressed where it helps) under `content/datasets/`.
 3. `npm run content:check` (`scripts/content.ts`) runs the same build without output; CI fails on any error. A unit test (`scripts/content.test.ts`) also builds the committed content.
 
@@ -91,11 +91,12 @@ authors: [mhoffmann-wbs]     # GitHub logins, filled in by the editors
 description: Optional one-liner for cards and search.
 ```
 
-## Answers and hashing
+## Answers
 
-- The build replaces every correct answer with `sha256(salt + itemKey + questionId + normalizedAnswer)`; the salt is per build and shipped with the item (hashes stop casual reading of the JSON, not brute force).
-- Normalisation per answer kind: choice sets become the sorted option ids joined with commas; text is trimmed, case-folded and whitespace-collapsed (with an author-defined list of accepted answers); numbers are checked against a tolerance range, which can't be hashed, so numeric answers stay in the key file and are checked after submission.
-- The key file is fetched after submission, in review, by instructors, and for live sessions by the host. It is a public URL: this is a convenience boundary, not security (see Known limits in [PLAN.md](PLAN.md)).
+- The quiz module (`src/content/quiz/`: model, parse, serialize, split, scoring, ids; Node-safe) splits a quiz into `QuizItem` (no correct options, accepted answers, numbers, rank order or explanations; rank items sorted by id so their order gives nothing away) and `QuizKey`. The build writes them as `quiz/<id>.json` and `quiz/<id>.key.json`.
+- The player loads the key when the student checks a question or submits; scoring (`scoring.ts`) runs in the browser. Text answers compare case-, space- and final-punctuation-insensitively; numbers within the tolerance; `scoring=partial` gives partial points for multi and rank.
+- The key file is a public URL: a convenience boundary, not security (see Known limits in [PLAN.md](PLAN.md)). Hashing was planned and dropped: the review shows the plain answers, so the app needs them anyway.
+- Option ids are a hash of the option text (reordering keeps them); question ids are random (`q-xxxx`) and written into the file once.
 
 ## Firebase data model
 
@@ -111,7 +112,7 @@ Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth
 | `joinCodes/{code}` | batchId, expiresAt, createdBy, createdAt; id = the normalised batch password | `get` by anyone signed in who knows the code (no `list`); instructors write |
 | `progress/{uid}/items/{contentKey}` | contentKey, type, openedAt, lastActiveAt, completedAt (null until done), percent, score?, maxScore?, timeSpentSec, details (per question/card/task) | owner create/update/delete (openedAt fixed, dates = server time, time only grows, by ≤ 1 h per write); instructors read |
 | `summaries/{uid}` | one document per student: `items` map contentKey → {type, percent, completed, score?, maxScore?, timeSpentSec, lastActiveAt}, lastActiveAt, totalTimeSec; later streak, xp, badges | owner r/w (total time only grows); instructors read |
-| `attempts/{attemptId}` | uid, contentKey, mode (self/timed/live), assignmentId?, sessionId?, startedAt, submittedAt, answers, score | owner create/read; instructors read |
+| `attempts/{attemptId}` | uid, contentKey, title, mode (`self` now; timed/live in steps 7–8), startedAt, submittedAt (= server time), answers (question id → option id(s) / text / number), results (question id → answered, scorable, correct, points, maxPoints), points, maxPoints, percent (null for surveys), answered, answerable | owner create once (no updates) and delete; owner queries with `where('uid', '==', uid)`; instructors read |
 | `assignments/{assignmentId}` | batchId, contentKey, kind (share/timed), opensAt, closesAt, durationMin, releaseResults, createdBy | batch members read; instructors write |
 | `liveSessions/{sessionId}` | batchIds[], quizId, hostUid, phase, questionIndex, questionOpenedAt, questionClosesAt, settings, endedAt | batch members read; host writes |
 | `liveSessions/{sessionId}/responses/{questionId}_{uid}` | uid, answer, answeredAt (= request.time) | owner create while the question is open; host reads |

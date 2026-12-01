@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early build: steps 1–4 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material; accounts, batches, instructors, Firestore security rules; progress tracking). Quizzes, flashcards and warmups are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
+Early build: steps 1–5 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material; accounts, batches, instructors, Firestore security rules; progress tracking; self-paced quizzes with player, history, editor, sharing and Mentimeter import). Flashcards and warmups are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
 
 ## Commands
 
@@ -22,6 +22,7 @@ npm run test:e2e                       # Playwright: builds with VITE_BASE=/Prac
 npx playwright install chromium        # once, before the first e2e run
 npm run content:check                  # validate content/ (file:line errors); CI runs it
 npm run content:ids                    # add missing ids to content files in place
+npm run import:mentimeter -- export.xlsx content/quizzes/x.md --title "Title" --strip-hints   # Mentimeter export → quiz file
 npm run rules:build                    # regenerate firestore.rules after editing scripts/rules/firestore.rules.tmpl or content/instructors.yml (commit it)
 npm run test:rules                     # security rules tests against the Firestore emulator
 npm run emulators                      # local Auth + Firestore emulators (keep running), then:
@@ -52,7 +53,8 @@ Static site on GitHub Pages; content as Markdown with YAML front matter in the r
 - Full-page states (placeholders, not found) use `EmptyState` with `headingLevel={1}`, so every page has one `h1`; set the tab title with `usePageTitle`.
 - Content items, questions, cards and tasks have stable ids; progress is keyed by them. Never renumber or regenerate existing ids.
 - Content: `src/content/` is Node-safe (no DOM, no Vite APIs, explicit `.ts` import extensions) because `scripts/` runs it under plain Node; browser code for content goes in `src/catalog/`. A new content type is a `ContentTypeDef` in `src/content/types/` registered in `types/index.ts`, plus a `contentTypes` entry on the section that shows it. Keep schemas the app loads (`*Item.ts`, `schema.ts`, `vocabSchema.ts`) free of the YAML parser. Formats for authors are documented in `content/README.md`; update it with every new type. Details: [docs/architecture.md](docs/architecture.md#content-pipeline).
-- Correct answers must never appear in the built item JSON; they go to the `.key.json` files.
+- Correct answers must never appear in the built item JSON; they go to the `.key.json` files (`splitQuiz`; a test checks it). Quiz logic lives in `src/content/quiz/` (Node-safe); every format change goes through `parse.ts` and `serialize.ts` together (they must round-trip) and `content/README.md`.
+- Effects use block bodies (`useEffect(() => { … })`) or `void`: an expression body returns its value to React as the cleanup (ESLint enforces this).
 - Keep Firestore reads and writes cheap (debounced progress, one summary document per student, see [docs/architecture.md](docs/architecture.md#quotas)).
 - Every UI string in `src/i18n/locales/{en,de}.json`; hash routing; assets via Vite imports or `import.meta.env.BASE_URL` (the base path comes from the deploy workflow, the repo owner isn't fixed).
 - Browser storage keys start with `ph.` and are zod-validated on load.

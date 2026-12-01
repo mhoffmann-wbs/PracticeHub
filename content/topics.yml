@@ -29,3 +29,15 @@
 - id: certification
   name: { en: Certification prep, de: Zertifizierungsvorbereitung }
   courses: [data-science, data-analytics, cloud-computing, cloud-engineering]
+- id: unsupervised-learning
+  name: { en: Unsupervised learning, de: Unüberwachtes Lernen }
+  courses: [data-science]
+- id: clustering
+  name: { en: Clustering, de: Clustering }
+  courses: [data-science]
+- id: scaling
+  name: { en: Feature scaling, de: Feature-Skalierung }
+  courses: [data-science]
+- id: dimensionality-reduction
+  name: { en: Dimensionality reduction, de: Dimensionsreduktion }
+  courses: [data-science]

@@ -40,6 +40,21 @@ function toSessionUser(user: User): SessionUser {
 
 let stopUserListeners: Unsubscribe[] = [];
 
+/**
+ * While sign-up is writing the new profile, the profile listener must not "repair" the missing
+ * profile: that write would race with sign-up's (and the rules reject the second one).
+ */
+let signUpInProgress = false;
+
+export async function duringSignUp<T>(fn: () => Promise<T>): Promise<T> {
+  signUpInProgress = true;
+  try {
+    return await fn();
+  } finally {
+    signUpInProgress = false;
+  }
+}
+
 function watchUser(user: User) {
   const { db } = firebase();
   setSession({ status: 'signedIn', user: toSessionUser(user), role: readStored(roleKey(user.uid), roleSchema) ?? 'student', batches: [] });
@@ -49,7 +64,7 @@ function watchUser(user: User) {
     onSnapshot(doc(db, 'users', user.uid), (snap) => {
       const parsed = profileSchema.safeParse(snap.data());
       if (parsed.success) patchSession({ profile: parsed.data });
-      else if (!snap.exists() && !snap.metadata.fromCache) void createMissingProfile(user);
+      else if (!snap.exists() && !snap.metadata.fromCache && !signUpInProgress) void createMissingProfile(user);
     }),
   );
 

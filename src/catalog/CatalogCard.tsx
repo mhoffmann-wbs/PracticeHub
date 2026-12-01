@@ -47,6 +47,12 @@ export function CatalogCard({ entry, contentType, vocab, showType, progress }: C
         <Link to={contentType.href(entry.id)}>{entry.title}</Link>
       </h3>
       {entry.description && <p className={styles.description}>{entry.description}</p>}
+      {entry.count !== undefined && (
+        <p className={styles.size}>
+          {t(`catalog.count.${entry.type}`, { count: entry.count, defaultValue: '' })}
+          {entry.minutes !== undefined && ` · ${t('catalog.minutes', { count: entry.minutes })}`}
+        </p>
+      )}
       <div className={styles.tags}>
         {entry.courses.map((id) => (
           <Tag key={id} color={`var(--course-${id}, var(--muted))`}>

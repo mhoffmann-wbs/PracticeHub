@@ -21,12 +21,12 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Offline authoring | Content can be written directly in the repo; the same files the editors produce. CI validates every file |
 | Content format | One Markdown file per quiz, flashcard subtopic, warmup and material page, with YAML front matter. Datasets stored next to the content in the repo |
 | Visibility | Content is public or hidden. Hidden content is listed only for batches it is shared with. This is UI hiding: the repo is public |
-| Answers | Correct answers are written in the source files (public in the repo, like the escape rooms' solutions) but are stripped from the app's data at build time: the app checks answers against salted hashes and loads the plain answer key only after an attempt is submitted |
+| Answers | Correct answers are written in the source files (public in the repo, like the escape rooms' solutions). The build splits each quiz into the quiz without answers (what the app downloads) and an answer file, which the app loads only to check an answer or score a submission. (The first plan also hashed answers; dropped, because the review needs the plain answers anyway, so hashing added no protection.) |
 | Batches | Every logged-in student sees all public content. The batch groups students for instructors (members, progress) and decides which hidden, timed and live quizzes they get. Batch passwords are random 10-character codes (or the instructor's own, at least 8 characters), valid 30 days and extendable; archived batches can't be joined |
 | Progress | Opened, completed and percentage per item; scores and per-question correctness; time spent and last activity; weak topics by tag |
 | Quiz types | Info slide, single choice, multiple select, word cloud, scale, ranking, open text, numeric; live extras: reactions and anonymous Q&A |
 | Quiz modes | Self-paced, timed (window set by the instructor), live (instructor-driven, results after each question or at the end, optional leaderboard with speed points). Every past attempt and live session can be revisited |
-| Student-made quizzes | Kept in the browser; shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes) |
+| Student-made quizzes | Kept in the browser (localStorage); shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes). Same editor as instructors will use; results stay in the browser |
 | Flashcards | Packs with subtopics, spaced repetition (FSRS) plus a browse mode; importers for the CLF-C02 JSON, the Tableau HTML format, CSV/TSV, by file or URL |
 | Warmups | SQL on SQLite (sql.js) with a MySQL-dump converter and MySQL function shims; Python on Pyodide with pandas, numpy, scikit-learn, matplotlib/seaborn and URL fetching. Optional automatic checking against the reference solution |
 | Live communication | Live quizzes first (Firestore realtime). Voice, video and chat later, by porting the Trystero code from DataScienceEscapeRooms |
@@ -45,7 +45,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 2 | [Content pipeline, catalog, search and read-only learning material](plan/02-content-pipeline.md) | done ✅ |
 | 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | done ✅ (live once the Firebase project is set up) |
 | 4 | [Progress tracking core](plan/04-progress-core.md) | done ✅ |
-| 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | open |
+| 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | done ✅ |
 | 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | open |
 | 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | open |
 | 8 | [Live quizzes](plan/08-live-quizzes.md) | open |
@@ -68,7 +68,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 ## Known limits
 
-- The repository is public, so hidden quizzes and answer keys can be read there by anyone who looks. Hashes only keep answers out of the running app; for choice questions they stop casual peeking, not a determined student.
+- The repository is public, so hidden quizzes and answer files can be read there (and the answer files on the site) by anyone who looks. Keeping answers out of the quiz file only stops casual peeking during a quiz.
 - Self-paced and timed scores are computed in the student's browser. Instructors' views re-score timed and live answers from the stored responses with the answer key, so those scores can't be faked, but a student can still look answers up.
 - Firebase Spark limits: 50,000 document reads and 20,000 writes per day, 1 GiB stored. The data model keeps per-student summaries and batches writes so a class of 30 stays far below them; see [architecture.md](architecture.md#quotas).
 - MySQL-only features (stored procedures, `DELIMITER`, some date functions) don't run on SQLite. Exercises that need them are flagged at import and can't be auto-checked.

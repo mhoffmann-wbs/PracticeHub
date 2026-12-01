@@ -2,6 +2,18 @@
 
 Goal: Mentimeter-style quizzes students can take any time, one full page per question, with every question type, scoring, a history they can revisit, the Mentimeter importer, and quizzes students build for themselves.
 
+## As built
+
+- Quiz module `src/content/quiz/` (Node-safe, unit-tested): `parse.ts` (Markdown → quiz with line-numbered issues; `{ draft: true }` lets the editor open quizzes without courses yet), `serialize.ts` (quiz → Markdown; round-trips), `split.ts` (quiz → item without answers + key), `scoring.ts`, `ids.ts`. The format is documented for authors in `content/README.md` (a test parses its example).
+- No answer hashing: the item JSON has no answers and the key file is loaded only to check (see [architecture.md](../architecture.md#answers)).
+- Option ids are a hash of the option text (reordering keeps them, editing the text changes them); question ids are random `q-xxxx`, added by `npm run content:ids` or the editor.
+- `.poll` = `.single` without a correct option; a `.multi` without correct options is a multi-choice poll. `.rank` with a numbered list has a right order, with a bulleted list it is an opinion ranking.
+- Player (`src/sections/quizzes/player/`): start page with the feedback choice (check each question / at the end), one page per question (keys 1–9, Enter, arrows; "Skip" when unanswered), pause and continue after a reload (`ph.attempt.<key>`), result with review and "retry wrong questions". Repo quiz attempts go to `attempts/` and count as progress (answered share up to 99 %, done on submit, score of full attempts, per-question correctness in `details`).
+- History tab with every attempt and a review page per attempt; own quizzes keep results in the browser.
+- Own quizzes in `localStorage` (`ph.myQuizzes`, `ph.myQuizResults`) rather than IndexedDB: they are small text. Editor with a form and a Markdown view (`src/sections/quizzes/editor/`), share links (lz-string, warning above 6,000 characters), `.md` download.
+- Mentimeter importer: rules in `src/content/importers/mentimeter.ts`, workbook reading in `xlsx.ts` (SheetJS 0.20.3 from the SheetJS CDN; it recomputes each sheet's range because Mentimeter declares `A1:A396` while using columns A–C). Also a CLI: `npm run import:mentimeter`. The seed quiz `content/quizzes/uml-clustering.md` came from the fixture (hint texts stripped, empty slide replaced by an intro).
+- Found while testing: a smooth `scrollIntoView` returns a promise in current Chromium, which an expression-bodied effect handed to React as its cleanup (crash in production builds only); an ESLint rule now requires block bodies (or `void`) in effects. And a race at sign-up between writing the profile and the session's "repair missing profile" logic, now suppressed during sign-up.
+
 ## Quiz file format
 
 `content/quizzes/<id>.md`. Common front matter plus:

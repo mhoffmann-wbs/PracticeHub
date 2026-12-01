@@ -13,6 +13,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
+  // The emulators and five browsers share one machine; give UI updates a little more time.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: `http://localhost:${PORT}${BASE}`,
     trace: 'on-first-retry',

@@ -20,6 +20,8 @@ export interface BuiltItem {
   entry: CatalogEntry;
   /** Written to content/<type>/<id>.json. */
   item: unknown;
+  /** More files next to it, by name suffix: { 'key': … } becomes content/<type>/<id>.key.json. */
+  extra?: Record<string, unknown>;
   file: string;
   /** Line of the item's id, for duplicate-id reports. */
   idLine?: number;
@@ -35,6 +37,8 @@ export interface ContentTypeDef {
   /** Folder under content/. */
   dir: string;
   build(files: SourceFile[], ctx: BuildContext): { items: BuiltItem[]; issues: Issue[] };
+  /** Adds missing ids to a file (`npm run content:ids`); returns undefined when nothing changed. */
+  addIds?(text: string, path: string): string | undefined;
 }
 
 export interface ParsedItemFile<T> {

@@ -1,0 +1,112 @@
+import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { NotFound } from '../../app/NotFound';
+import { usePageTitle } from '../../app/usePageTitle';
+import { useContentItem, useVocabulary, visibleEntries } from '../../catalog/useCatalog';
+import { WithCatalog } from '../../catalog/WithCatalog';
+import { quizItemSchema, type QuizItem } from '../../content/quiz/model';
+import type { Catalog, CatalogEntry } from '../../content/schema';
+import { saveAttempt, useMyAttempts } from '../../data/attempts';
+import { useActiveTime, useItemProgress } from '../../data/progress';
+import { useSession } from '../../data/session';
+import { Button } from '../../ui/Button';
+import { Skeleton } from '../../ui/Skeleton';
+import { Tag } from '../../ui/Tag';
+import { AttemptList } from './AttemptList';
+import { QuizRunner, type Submission } from './player/QuizRunner';
+import type { LoadedQuiz } from './player/session';
+import { QuizHeader } from './QuizHeader';
+import { catalogKeyLoader } from './sources';
+
+export function CatalogQuizPage() {
+  const { id } = useParams();
+  return (
+    <WithCatalog>
+      {(catalog) => {
+        const entry = visibleEntries(catalog).find((e) => e.type === 'quiz' && e.id === id);
+        return entry ? <CatalogQuiz key={entry.key} catalog={catalog} entry={entry} /> : <NotFound />;
+      }}
+    </WithCatalog>
+  );
+}
+
+function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
+  const { t } = useTranslation();
+  usePageTitle(entry.title);
+  const vocab = useVocabulary(catalog);
+  const item = useContentItem(catalog, entry, quizItemSchema);
+  const tags = (
+    <>
+      {entry.courses.map((c) => (
+        <Tag key={c} color={`var(--course-${c}, var(--muted))`}>
+          {vocab.courseName(c)}
+        </Tag>
+      ))}
+      {entry.topics.map((topic) => (
+        <Tag key={topic}>{vocab.topicName(topic)}</Tag>
+      ))}
+    </>
+  );
+  const header = <QuizHeader title={entry.title} description={entry.description} tags={tags} />;
+  return (
+    <>
+      {item.status !== 'ready' && header}
+      {item.status === 'loading' && <Skeleton lines={6} />}
+      {item.status === 'error' && (
+        <p role="alert">
+          {t('quiz.loadError')} <Button size="s" onClick={item.retry}>{t('catalog.retry')}</Button>
+        </p>
+      )}
+      {item.status === 'ready' && <TrackedQuiz item={item.item} version={catalog.version} header={header} />}
+    </>
+  );
+}
+
+/** A repo quiz: attempts are saved to the account and count as progress. */
+function TrackedQuiz({ item, version, header }: { item: QuizItem; version: string; header: React.ReactNode }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const signedIn = session.status === 'signedIn';
+  const quiz: LoadedQuiz = useMemo(() => ({ contentKey: item.key, kind: 'catalog', item, loadKey: catalogKeyLoader(item.id, version) }), [item, version]);
+  const { report, flush } = useItemProgress(item.key, 'quiz');
+  useActiveTime((seconds) => report({ addTimeSec: seconds }));
+  const { attempts } = useMyAttempts(item.key);
+
+  const onProgress = useCallback(
+    (answered: number, answerable: number) => {
+      // Up to 99 % while answering; 100 % and "done" come with the submission.
+      if (answered > 0) report({ percent: Math.min(99, Math.round((answered / Math.max(1, answerable)) * 100)) });
+    },
+    [report],
+  );
+
+  const onSubmit = async ({ state, item: played, result }: Submission) => {
+    if (!signedIn) return;
+    await saveAttempt({
+      contentKey: item.key,
+      title: item.title,
+      startedAt: new Date(state.startedAt),
+      answers: state.answers,
+      results: result.results,
+      points: result.points,
+      maxPoints: result.maxPoints,
+      percent: result.percent,
+      answered: result.answered,
+      answerable: result.answerable,
+    });
+    // Progress: done, with the score of a full attempt; per question whether it was right (for weak topics).
+    const full = played.questions.length === item.questions.length;
+    report({
+      completed: true,
+      percent: 100,
+      ...(full ? { score: result.points, maxScore: result.maxPoints } : {}),
+      details: Object.fromEntries(Object.entries(result.results).filter(([, r]) => r.scorable).map(([id, r]) => [id, { correct: r.correct ?? false }])),
+    });
+    flush();
+  };
+
+  return (
+    <QuizRunner quiz={quiz} header={header} onProgress={onProgress} onSubmit={onSubmit} history={<AttemptList attempts={attempts} title={t('quiz.yourAttempts')} />} />
+  );
+}

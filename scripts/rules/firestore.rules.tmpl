@@ -154,6 +154,30 @@ service cloud.firestore {
       allow delete: if isSelf(uid);
     }
 
+    // Submitted quiz attempts: written once by the student (submission time = server time), then
+    // read-only. Students query their own with where('uid', '==', <their uid>).
+    match /attempts/{attemptId} {
+      function validAttempt() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
+          && d.keys().hasAll(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
+          && d.uid == request.auth.uid
+          && isText(d.contentKey, 3, 200)
+          && isText(d.title, 1, 200)
+          && d.mode in ['self']
+          && d.startedAt is timestamp && d.startedAt <= request.time
+          && d.submittedAt == request.time
+          && d.answers is map && d.results is map
+          && d.points is number && d.maxPoints is number && d.points >= 0 && d.points <= d.maxPoints
+          && (d.percent == null || (d.percent is number && d.percent >= 0 && d.percent <= 100))
+          && d.answered is int && d.answerable is int;
+      }
+
+      allow create: if signedIn() && validAttempt();
+      allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
     // One small document per student with every item's percentage, so overviews read one
     // document per student instead of every item.
     match /summaries/{uid} {

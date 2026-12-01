@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildContent } from './build';
 import type { SourceFile } from './contentType';
-import { addMissingFrontMatterId } from './ids';
+import { addMissingFrontMatterId, addMissingHeadingIds } from './ids';
 import { formatIssue } from './issues';
 
 const vocabFiles: SourceFile[] = [
@@ -82,5 +82,15 @@ describe('addMissingFrontMatterId', () => {
   it('adds an id from the file name, and leaves files with an id alone', () => {
     expect(addMissingFrontMatterId('---\ntitle: X\n---\nBody', 'materials/Exam Prep Apps.md')).toBe('---\nid: exam-prep-apps\ntitle: X\n---\nBody');
     expect(addMissingFrontMatterId('---\nid: keep\n---\n', 'materials/other.md')).toBeUndefined();
+  });
+});
+
+describe('addMissingHeadingIds', () => {
+  it('adds ids to ## headings without one, keeping other attributes and skipping code', () => {
+    let n = 0;
+    const next = () => `q-${++n}`;
+    const text = '---\nid: x\n---\n## A {#q-a .single}\n## B {.multi points=2}\n```\n## not a heading\n```\n## C\n';
+    expect(addMissingHeadingIds(text, next)).toBe('---\nid: x\n---\n## A {#q-a .single}\n## B {#q-1 .multi points=2}\n```\n## not a heading\n```\n## C {#q-2}\n');
+    expect(addMissingHeadingIds('## A {#q-a .info}\n', next)).toBeUndefined();
   });
 });

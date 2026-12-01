@@ -54,7 +54,10 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   const outputs = new Map<string, string>();
   if (!vocab) return { outputs, issues };
 
-  for (const b of unique) outputs.set(itemPath(b.entry.type, b.entry.id), JSON.stringify(b.item));
+  for (const b of unique) {
+    outputs.set(itemPath(b.entry.type, b.entry.id), JSON.stringify(b.item));
+    for (const [suffix, data] of Object.entries(b.extra ?? {})) outputs.set(itemPath(b.entry.type, `${b.entry.id}.${suffix}`), JSON.stringify(data));
+  }
   const entries = unique.map((b) => b.entry).sort((a, b) => a.key.localeCompare(b.key));
   const catalog: Catalog = catalogSchema.parse({
     version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab)].join('\n')),

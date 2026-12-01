@@ -37,8 +37,9 @@ test('instructors see each member’s progress on the batch page', async ({ page
   await signIn(page, SEED.instructor.email, `./#/batches/${SEED.batch.id}`);
   const progress = page.getByRole('region', { name: 'Progress' });
   const row = progress.getByRole('row', { name: new RegExp(`^${SEED.student.name}`) });
-  await expect(row.getByRole('cell').first()).toHaveText('1 / 2 (+1)');
-  await expect(row.getByRole('cell').nth(1)).toHaveText('14 min');
+  // One column per content type (quizzes first); Ada's progress is on material.
+  await expect(row.getByRole('cell', { name: '1 / 2 (+1)' })).toBeVisible();
+  await expect(row.getByRole('cell', { name: '14 min' })).toBeVisible();
 });
 
 test('progress made offline is saved when the connection returns', async ({ page, context }) => {

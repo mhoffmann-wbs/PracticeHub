@@ -21,7 +21,9 @@ export function storedTheme(): Theme {
 
 export function useTheme(): [Theme, (theme: Theme) => void] {
   const [theme, setThemeState] = useState<Theme>(storedTheme);
-  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
   const setTheme = useCallback((next: Theme) => {
     writeStored(STORAGE_KEY, next);
     setThemeState(next);

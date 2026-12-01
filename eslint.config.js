@@ -13,6 +13,12 @@ const workersOnlyInRunners = {
   selector: "NewExpression[callee.name='Worker']",
   message: 'Only src/runners/ may create Web Workers.',
 };
+// An effect written as `() => something()` returns that call's value, which React then treats as
+// the cleanup function (a smooth scrollIntoView returns a promise and crashed the quiz player).
+const effectsReturnNothing = {
+  selector: "CallExpression[callee.name='useEffect'] > ArrowFunctionExpression:first-child[body.type!='BlockStatement'][body.operator!='void']",
+  message: 'Use a block body (or `void`) for effects, so they never return a non-function value.',
+};
 
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report'] },
@@ -24,7 +30,9 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'no-restricted-imports': ['error', { patterns: [firebaseOnlyInData] }],
-      'no-restricted-syntax': ['error', workersOnlyInRunners],
+      'no-restricted-syntax': ['error', workersOnlyInRunners, effectsReturnNothing],
+      // `const { id, ...rest } = x` is the idiomatic way to drop a field.
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
     },
   },
   {
@@ -33,7 +41,7 @@ export default tseslint.config(
   },
   {
     files: ['src/runners/**/*.ts'],
-    rules: { 'no-restricted-syntax': 'off' },
+    rules: { 'no-restricted-syntax': ['error', effectsReturnNothing] },
   },
   {
     files: ['*.config.{js,ts}', 'scripts/**/*.ts', 'tests/e2e/**/*.ts', 'tests/rules/**/*.ts'],

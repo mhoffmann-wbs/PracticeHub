@@ -19,11 +19,11 @@ if (command === 'check') {
   console.log(`${catalog?.entries.length ?? 0} items, ${errors} errors, ${issues.length - errors} warnings`);
   process.exit(hasErrors(issues) ? 1 : 0);
 } else if (command === 'ids') {
-  const dirs = contentTypes.map((t) => `${t.dir}/`);
   let changed = 0;
   for (const file of readContentFiles(CONTENT_DIR)) {
-    if (!file.path.endsWith('.md') || !dirs.some((d) => file.path.startsWith(d))) continue;
-    const updated = addMissingFrontMatterId(file.text, file.path);
+    const type = contentTypes.find((t) => file.path.startsWith(`${t.dir}/`));
+    if (!type || !file.path.endsWith('.md')) continue;
+    const updated = type.addIds ? type.addIds(file.text, file.path) : addMissingFrontMatterId(file.text, file.path);
     if (updated === undefined) continue;
     writeFileSync(join(CONTENT_DIR, file.path), updated);
     console.log(`added id: ${file.path}`);

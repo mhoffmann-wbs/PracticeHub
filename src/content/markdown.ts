@@ -50,10 +50,10 @@ export function parseHeadingAttrs(heading: string): HeadingAttrs {
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 
-type LineKind = 'text' | 'fence-open' | 'code' | 'fence-close';
+export type LineKind = 'text' | 'fence-open' | 'code' | 'fence-close';
 
 /** Walks the lines of `text`, telling apart normal text, code fence lines and code inside fences. */
-function eachLine(text: string, visit: (line: string, index: number, kind: LineKind, info: string) => void) {
+export function eachLine(text: string, visit: (line: string, index: number, kind: LineKind, info: string) => void) {
   let open: string | null = null;
   text.split('\n').forEach((line, index) => {
     const fence = FENCE.exec(line);

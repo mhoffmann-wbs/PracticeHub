@@ -1,5 +1,5 @@
 import { deleteUser } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, Timestamp, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, Timestamp, where, writeBatch, type DocumentReference } from 'firebase/firestore';
 import { reauthenticate } from './auth';
 import { myBatchIds } from './batches';
 import { guarded } from './errors';
@@ -32,6 +32,7 @@ export const exportMyData = () =>
       }),
     );
     const progress = (await getDocs(collection(db, 'progress', user.uid, 'items'))).docs.map((d) => d.data());
+    const attempts = (await getDocs(query(collection(db, 'attempts'), where('uid', '==', user.uid)))).docs.map((d) => ({ id: d.id, ...d.data() }));
     const data = {
       exportedAt: new Date().toISOString(),
       account: { uid: user.uid, email: user.email, emailVerified: user.emailVerified, createdAt: user.metadata.creationTime },
@@ -39,6 +40,7 @@ export const exportMyData = () =>
       batches,
       progress,
       progressSummary: (await getDoc(doc(db, 'summaries', user.uid))).data(),
+      quizAttempts: attempts,
     };
     return JSON.stringify(plain(data), null, 2);
   });
@@ -55,6 +57,7 @@ export const deleteMyAccount = (password: string) =>
         refs.push(doc(db, 'batches', id, 'members', user.uid), doc(db, 'users', user.uid, 'batches', id));
       }
       refs.push(...(await getDocs(collection(db, 'progress', user.uid, 'items'))).docs.map((d) => d.ref));
+      refs.push(...(await getDocs(query(collection(db, 'attempts'), where('uid', '==', user.uid)))).docs.map((d) => d.ref));
       refs.push(doc(db, 'summaries', user.uid), doc(db, 'users', user.uid));
       // A batch write holds at most 500 operations.
       for (let i = 0; i < refs.length; i += 450) {
