@@ -4,7 +4,8 @@ import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
 import { CatalogBrowser } from '../../catalog/CatalogBrowser';
 import { compareEntries } from '../../catalog/search';
-import { useVocabulary, visibleEntries } from '../../catalog/useCatalog';
+import { useContentAccess, visibleEntries } from '../../catalog/access';
+import { useVocabulary } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import type { Catalog } from '../../content/schema';
 import { Tag } from '../../ui/Tag';
@@ -23,6 +24,7 @@ function TopicView({ catalog, topicId }: { catalog: Catalog; topicId: string }) 
   const { t } = useTranslation();
   const vocab = useVocabulary(catalog);
   const topic = vocab.topics.find((tp) => tp.id === topicId)!;
+  const access = useContentAccess();
   usePageTitle(topic.name);
 
   return (
@@ -38,7 +40,7 @@ function TopicView({ catalog, topicId }: { catalog: Catalog; topicId: string }) 
       </div>
       <CatalogBrowser
         catalog={catalog}
-        entries={visibleEntries(catalog).filter((e) => e.topics.includes(topicId))}
+        entries={visibleEntries(catalog, access).filter((e) => e.topics.includes(topicId))}
         filters={['type', 'course', 'lang']}
         sort={compareEntries}
         showType

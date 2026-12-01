@@ -14,10 +14,10 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
 import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
 import { generateCode, isValidCode, normalizeCode } from './joinCodes';
+import { useLive, type Live } from './live';
 import { batchSchema, joinCodeSchema, memberSchema, type Batch, type JoinCode, type Member } from './schemas';
 import { currentSession } from './session';
 
@@ -90,22 +90,6 @@ export const removeMember = (batchId: string, uid: string) =>
     batch.delete(doc(db, 'users', uid, 'batches', batchId));
     await batch.commit();
   });
-
-type Live<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error' };
-
-function useLive<T>(subscribe: ((next: (value: T) => void, fail: () => void) => () => void) | undefined, deps: unknown[]): Live<T> {
-  const [state, setState] = useState<{ deps: unknown[]; value: Live<T> }>({ deps, value: { status: 'loading' } });
-  useEffect(() => {
-    if (!subscribe) return;
-    return subscribe(
-      (data) => setState({ deps, value: { status: 'ready', data } }),
-      () => setState({ deps, value: { status: 'error' } }),
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  const fresh = state.deps.length === deps.length && state.deps.every((d, i) => d === deps[i]);
-  return fresh ? state.value : { status: 'loading' };
-}
 
 /** All batches (instructors), newest first. */
 export function useAllBatches(): Live<Batch[]> {

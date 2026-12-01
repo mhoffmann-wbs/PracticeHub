@@ -121,6 +121,57 @@ service cloud.firestore {
         allow create: if isSelf(uid) && validJoin();
         allow delete: if isSelf(uid) || isInstructor();
       }
+
+      // Content shared with the batch: `share` makes an item visible (hidden items) or marks it
+      // as assigned, `timed` (quizzes) opens it for submissions inside a window.
+      match /assignments/{assignmentId} {
+        function validAssignment() {
+          let d = request.resource.data;
+          let timedFields = ['opensAt', 'closesAt', 'durationMin', 'releaseResults', 'released', 'singleAttempt'];
+          return d.keys().hasOnly(['contentKey', 'kind', 'dueAt', 'createdBy', 'createdAt', 'opensAt', 'closesAt', 'durationMin', 'releaseResults', 'released', 'singleAttempt'])
+            && d.keys().hasAll(['contentKey', 'kind', 'dueAt', 'createdBy', 'createdAt'])
+            && isText(d.contentKey, 3, 200)
+            && (d.dueAt == null || d.dueAt is timestamp)
+            && ((d.kind == 'share' && !d.keys().hasAny(timedFields))
+              || (d.kind == 'timed'
+                && d.keys().hasAll(timedFields)
+                && d.contentKey.matches('^quiz:.+')
+                && d.opensAt is timestamp && d.closesAt is timestamp && d.opensAt < d.closesAt
+                && (d.durationMin == null || (d.durationMin is int && d.durationMin >= 1 && d.durationMin <= 600))
+                && d.releaseResults in ['immediately', 'afterClose', 'manual']
+                && d.released is bool
+                && d.singleAttempt is bool));
+        }
+
+        allow read: if isInstructor() || isMember(batchId);
+        allow create: if isInstructor() && validAssignment()
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time;
+        allow update: if isInstructor() && validAssignment()
+          && request.resource.data.contentKey == resource.data.contentKey
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isInstructor();
+
+        // Results the instructor publishes for the batch: the per-question answer distribution,
+        // computed from the re-scored attempts (students can't read each other's attempts).
+        match /results/{docId} {
+          function validResults() {
+            let d = request.resource.data;
+            return docId == 'summary'
+              && d.keys().hasOnly(['students', 'questions', 'updatedAt'])
+              && d.keys().hasAll(['students', 'questions', 'updatedAt'])
+              && d.students is int && d.students >= 0
+              && d.questions is map
+              && d.updatedAt == request.time;
+          }
+
+          allow read: if isInstructor() || isMember(batchId);
+          allow create, update: if isInstructor() && validResults();
+          allow delete: if isInstructor();
+        }
+      }
     }
 
     // Practice progress: one document per item a student opened, written by the student only.
@@ -160,23 +211,47 @@ service cloud.firestore {
     match /attempts/{attemptId} {
       function validAttempt() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
+        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && d.keys().hasAll(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && d.uid == request.auth.uid
           && isText(d.contentKey, 3, 200)
           && isText(d.title, 1, 200)
-          && d.mode in ['self']
           && d.startedAt is timestamp && d.startedAt <= request.time
           && d.submittedAt == request.time
           && d.answers is map && d.results is map
           && d.points is number && d.maxPoints is number && d.points >= 0 && d.points <= d.maxPoints
           && (d.percent == null || (d.percent is number && d.percent >= 0 && d.percent <= 100))
-          && d.answered is int && d.answerable is int;
+          && d.answered is int && d.answerable is int
+          && ((d.mode == 'self' && !d.keys().hasAny(['batchId', 'assignmentId'])) || (d.mode == 'timed' && validTimed(d)));
+      }
+
+      // Timed attempts: only members of the assignment's batch, only inside its window (server
+      // time, plus 2 minutes' grace for the automatic submission at time-out), within the
+      // duration from the start, and once per student when the assignment allows one attempt
+      // (the id is then fixed, so a second submission would be an update).
+      function validTimed(d) {
+        let path = /databases/$(database)/documents/batches/$(d.batchId)/assignments/$(d.assignmentId);
+        let a = get(path).data;
+        let grace = duration.value(120, 's');
+        return d.batchId is string && d.assignmentId is string
+          && isMember(d.batchId)
+          && exists(path)
+          && a.kind == 'timed'
+          && a.contentKey == d.contentKey
+          && request.time >= a.opensAt
+          && request.time <= a.closesAt + grace
+          && d.startedAt >= a.opensAt
+          && (a.durationMin == null || request.time <= d.startedAt + duration.value(a.durationMin * 60, 's') + grace)
+          && (!a.singleAttempt || attemptId == d.assignmentId + '_' + request.auth.uid);
       }
 
       allow create: if signedIn() && validAttempt();
       allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      // Timed attempts go only together with the batch membership (leaving or deleting the
+      // account), so a single-attempt quiz can't be taken again.
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid
+        && (resource.data.mode != 'timed'
+          || !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/members/$(request.auth.uid)));
     }
 
     // One small document per student with every item's percentage, so overviews read one
@@ -196,6 +271,11 @@ service cloud.firestore {
       allow update: if isSelf(uid) && validSummary()
         && request.resource.data.totalTimeSec >= resource.data.totalTimeSec;
       allow delete: if isSelf(uid);
+    }
+
+    // Instructors list every batch's assignments (e.g. where an item is shared).
+    match /{path=**}/assignments/{assignmentId} {
+      allow read: if isInstructor();
     }
 
     // Batch passwords. Knowing a code lets a signed-in user read it (and so find its batch);

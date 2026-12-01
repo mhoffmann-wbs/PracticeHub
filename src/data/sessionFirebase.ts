@@ -3,7 +3,8 @@ import { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc, type Unsu
 import { z } from 'zod';
 import { readStored, writeStored } from '../lib/storage';
 import { firebase } from './firebase';
-import { batchSchema, profileSchema, type Batch } from './schemas';
+import type { Assignment } from './assignmentModel';
+import { batchSchema, parseAssignment, profileSchema, type Batch } from './schemas';
 import { patchSession, setSession, type Role, type SessionUser } from './session';
 
 const roleSchema = z.enum(['student', 'instructor']);
@@ -68,16 +69,27 @@ function watchUser(user: User) {
     }),
   );
 
-  // My batches: the membership mirror lists ids; the batch documents hold names and dates.
+  // My batches: the membership mirror lists ids; the batch documents hold names and dates, and
+  // each batch's assignments say what is shared with me. Only memberships the server has
+  // confirmed count: while joining, the mirror shows up locally before the rules let me read the
+  // batch, and a listener started then is refused.
   let batchListeners: Unsubscribe[] = [];
+  let listening: string | undefined;
   stopUserListeners.push(() => batchListeners.forEach((u) => u()));
   stopUserListeners.push(
-    onSnapshot(collection(db, 'users', user.uid, 'batches'), (snap) => {
+    onSnapshot(collection(db, 'users', user.uid, 'batches'), { includeMetadataChanges: true }, (snap) => {
+      const ids = snap.docs.filter((d) => !d.metadata.hasPendingWrites).map((d) => d.id);
+      // Metadata-only changes (a write confirmed) keep the same batches: nothing to redo.
+      if (ids.join() === listening) return;
+      listening = ids.join();
       batchListeners.forEach((u) => u());
       const loaded = new Map<string, Batch>();
-      const ids = snap.docs.map((d) => d.id);
-      if (!ids.length) patchSession({ batches: [] });
-      batchListeners = ids.map((id) =>
+      const assignments = new Map<string, Assignment[]>();
+      if (!ids.length) patchSession({ batches: [], assignments: [] });
+      const publishAssignments = () => {
+        if (ids.every((i) => assignments.has(i))) patchSession({ assignments: ids.flatMap((i) => assignments.get(i)!) });
+      };
+      batchListeners = ids.flatMap((id) => [
         onSnapshot(
           doc(db, 'batches', id),
           (batchSnap) => {
@@ -89,7 +101,18 @@ function watchUser(user: User) {
           // Removed from the batch meanwhile: the mirror update follows.
           () => undefined,
         ),
-      );
+        onSnapshot(
+          collection(db, 'batches', id, 'assignments'),
+          (assignmentSnap) => {
+            assignments.set(id, assignmentSnap.docs.flatMap((d) => parseAssignment(d.id, id, d.data()) ?? []));
+            publishAssignments();
+          },
+          () => {
+            assignments.set(id, []);
+            publishAssignments();
+          },
+        ),
+      ]);
     }),
   );
 }

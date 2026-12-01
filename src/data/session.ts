@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { firebaseEnabled } from './config';
+import type { Assignment } from './assignmentModel';
 import type { Batch, Profile } from './schemas';
 
 // The signed-in user, their profile, role and batches. This module is light; the Firebase part
@@ -16,7 +17,15 @@ export interface SessionUser {
   github?: { id: string; name: string };
 }
 
-export type SignedInSession = { status: 'signedIn'; user: SessionUser; profile?: Profile; role: Role; batches: Batch[] };
+export type SignedInSession = {
+  status: 'signedIn';
+  user: SessionUser;
+  profile?: Profile;
+  role: Role;
+  batches: Batch[];
+  /** What the student's batches share with them; undefined while loading. */
+  assignments?: Assignment[];
+};
 
 export type Session =
   /** Firebase isn't configured: no accounts, everything is open. */

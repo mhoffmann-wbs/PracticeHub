@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useContentTypes } from '../../app/SectionsContext';
 import { usePageTitle } from '../../app/usePageTitle';
-import { visibleEntries } from '../../catalog/useCatalog';
+import { useContentAccess, visibleEntries } from '../../catalog/access';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import type { Catalog } from '../../content/schema';
 import { useProgressSummary } from '../../data/progress';
@@ -34,7 +34,8 @@ function ProgressView({ catalog }: { catalog: Catalog }) {
   const { t, i18n } = useTranslation();
   const contentTypes = useContentTypes();
   const { loaded, summary } = useProgressSummary();
-  const entries = visibleEntries(catalog).filter((e) => contentTypes[e.type]);
+  const access = useContentAccess();
+  const entries = visibleEntries(catalog, access).filter((e) => contentTypes[e.type]);
   const started = entries.filter((e) => summary.items[e.key]);
   const done = started.filter((e) => summary.items[e.key]?.completed);
 

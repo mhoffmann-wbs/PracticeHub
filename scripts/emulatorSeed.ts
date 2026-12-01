@@ -13,11 +13,16 @@ export const SEED = {
   instructor: { email: 'instructor@practicehub.test', name: 'Ines Instructor', githubId: '1001', githubName: 'ines-teaches' },
   student: { email: 'ada@example.org', name: 'Ada' },
   loneStudent: { email: 'bob@example.org', name: 'Bob' },
+  /** In the second batch, to check what one batch sees and the other doesn't. */
+  otherStudent: { email: 'cleo@example.org', name: 'Cleo' },
   batch: { id: 'ds-2026-09', name: 'DS-2026-09', course: 'data-science' },
+  otherBatch: { id: 'da-2026-10', name: 'DA-2026-10', course: 'data-analytics' },
   archivedBatch: { id: 'old-2025', name: 'DA-2025-03', course: 'data-analytics' },
   joinCode: 'practice2026',
   progress: { done: 'material:interactive-apps', started: 'material:exam-prep-apps' },
   archivedCode: 'oldbatch2025',
+  /** A hidden quiz in the test content (tests/fixtures/content/quizzes/sql-checkpoint.md). */
+  hiddenQuiz: { id: 'sql-checkpoint', title: 'SQL checkpoint' },
 } as const;
 
 async function call(path: string, body?: unknown, method = 'POST') {
@@ -68,12 +73,14 @@ export async function seed() {
   await linkGitHub(instructor, SEED.instructor.githubId, SEED.instructor.githubName);
   const student = await createAccount(SEED.student.email, SEED.student.name);
   const lone = await createAccount(SEED.loneStudent.email, SEED.loneStudent.name);
+  const other = await createAccount(SEED.otherStudent.email, SEED.otherStudent.name);
   const inDays = (days: number) => Timestamp.fromMillis(Date.now() + days * 86_400_000);
 
   await asAdmin(async (db) => {
     await setDoc(doc(db, 'users', instructor), profile(SEED.instructor.email, SEED.instructor.name));
     await setDoc(doc(db, 'users', student), profile(SEED.student.email, SEED.student.name));
     await setDoc(doc(db, 'users', lone), profile(SEED.loneStudent.email, SEED.loneStudent.name));
+    await setDoc(doc(db, 'users', other), profile(SEED.otherStudent.email, SEED.otherStudent.name));
     const batch = { instructorEmails: [], createdAt: Timestamp.now(), createdBy: instructor };
     await setDoc(doc(db, 'batches', SEED.batch.id), { ...batch, name: SEED.batch.name, course: SEED.batch.course, startDate: '2026-09-01', endDate: '2027-03-31', archived: false });
     await setDoc(doc(db, 'batches', SEED.archivedBatch.id), { ...batch, name: SEED.archivedBatch.name, course: SEED.archivedBatch.course, archived: true });
@@ -81,6 +88,9 @@ export async function seed() {
     await setDoc(doc(db, 'joinCodes', SEED.archivedCode), { batchId: SEED.archivedBatch.id, expiresAt: inDays(365), createdBy: instructor, createdAt: Timestamp.now() });
     await setDoc(doc(db, 'batches', SEED.batch.id, 'members', student), { uid: student, displayName: SEED.student.name, code: SEED.joinCode, joinedAt: Timestamp.now() });
     await setDoc(doc(db, 'users', student, 'batches', SEED.batch.id), { joinedAt: Timestamp.now() });
+    await setDoc(doc(db, 'batches', SEED.otherBatch.id), { ...batch, name: SEED.otherBatch.name, course: SEED.otherBatch.course, archived: false });
+    await setDoc(doc(db, 'batches', SEED.otherBatch.id, 'members', other), { uid: other, displayName: SEED.otherStudent.name, code: SEED.joinCode, joinedAt: Timestamp.now() });
+    await setDoc(doc(db, 'users', other, 'batches', SEED.otherBatch.id), { joinedAt: Timestamp.now() });
 
     // Ada finished one material page and is half-way through the other.
     const now = Timestamp.now();
@@ -110,7 +120,7 @@ export async function seed() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   await seed();
   console.log(`Seeded the emulators. Password for every account: ${SEED.password}`);
-  for (const who of [SEED.instructor, SEED.student, SEED.loneStudent]) console.log(`  ${who.name}: ${who.email}`);
+  for (const who of [SEED.instructor, SEED.student, SEED.loneStudent, SEED.otherStudent]) console.log(`  ${who.name}: ${who.email}`);
   console.log(`Batch password for ${SEED.batch.name}: ${SEED.joinCode}`);
   await env?.cleanup();
 }

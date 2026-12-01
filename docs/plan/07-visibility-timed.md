@@ -22,6 +22,12 @@ Goal: instructors decide what a batch sees and when: hidden content shared on de
 
 - Timed attempts appear in "My quizzes" history; the review unlocks according to the release setting.
 
+## As built
+
+- Assignments live under the batch (`batches/{batchId}/assignments/{id}`), so the rules check membership from the path; details in [architecture.md](../architecture.md#assignments-and-timed-quizzes).
+- One attempt is enforced with a fixed attempt id; several attempts are allowed per assignment when the instructor chooses so, and the results page uses each student's latest one.
+- The batch's per-question distribution reaches students only when the instructor publishes it from the results page (students can't read each other's attempts); publishing also releases `manual` results.
+
 ## Acceptance
 
 - A hidden quiz is invisible to a batch until shared, then visible only to that batch (e2e with two batches).

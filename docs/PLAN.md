@@ -47,7 +47,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 4 | [Progress tracking core](plan/04-progress-core.md) | done ✅ |
 | 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | done ✅ |
 | 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | done ✅ |
-| 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | open |
+| 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | done ✅ |
 | 8 | [Live quizzes](plan/08-live-quizzes.md) | open |
 | 9 | [Flashcards](plan/09-flashcards.md) | open |
 | 10 | [Warmups: SQL](plan/10-warmups-sql.md) | open |
@@ -70,6 +70,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 - The repository is public, so hidden quizzes and answer files can be read there (and the answer files on the site) by anyone who looks. Keeping answers out of the quiz file only stops casual peeking during a quiz.
 - Self-paced and timed scores are computed in the student's browser. Instructors' views re-score timed and live answers from the stored responses with the answer key, so those scores can't be faked, but a student can still look answers up.
+- A timed quiz's window is enforced with server time, but its time limit counts from the start time the student's browser reports, so a student who fakes that time gets longer (never past the close). The timer and the automatic submission also follow the device clock; the rules allow 2 minutes' grace.
 - Firebase Spark limits: 50,000 document reads and 20,000 writes per day, 1 GiB stored. The data model keeps per-student summaries and batches writes so a class of 30 stays far below them; see [architecture.md](architecture.md#quotas).
 - MySQL-only features (stored procedures, `DELIMITER`, some date functions) don't run on SQLite. Exercises that need them are flagged at import and can't be auto-checked.
 - Fetching data from URLs in Python works only where the server allows cross-origin requests.

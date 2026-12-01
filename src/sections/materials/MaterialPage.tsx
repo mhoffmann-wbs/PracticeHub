@@ -4,13 +4,13 @@ import { repoUrl, REPO } from '../../publish/config';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
-import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
-import { useContentItem, useVocabulary, visibleEntries } from '../../catalog/useCatalog';
-import { WithCatalog } from '../../catalog/WithCatalog';
+import { CatalogItem } from '../../catalog/CatalogItem';
+import { useContentItem, useVocabulary } from '../../catalog/useCatalog';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { materialItemSchema } from '../../content/types/materialItem';
 import { useActiveTime, useItemProgress } from '../../data/progress';
+import { ItemSharing } from '../batches/ItemSharing';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { MarkdownHtml } from '../../ui/Markdown';
@@ -22,12 +22,9 @@ import styles from './MaterialPage.module.css';
 export function MaterialPage() {
   const { id } = useParams();
   return (
-    <WithCatalog>
-      {(catalog) => {
-        const entry = visibleEntries(catalog).find((e) => e.type === 'material' && e.id === id);
-        return entry ? <MaterialView key={entry.key} catalog={catalog} entry={entry} /> : <NotFound />;
-      }}
-    </WithCatalog>
+    <CatalogItem type="material" id={id}>
+      {(catalog, entry) => <MaterialView key={entry.key} catalog={catalog} entry={entry} />}
+    </CatalogItem>
   );
 }
 
@@ -77,6 +74,9 @@ function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
           </Link>
         ))}
       </div>
+      <InstructorOnly>
+        <ItemSharing catalog={catalog} entry={entry} />
+      </InstructorOnly>
 
       {item.status === 'loading' && <Skeleton lines={8} />}
       {item.status === 'error' && (

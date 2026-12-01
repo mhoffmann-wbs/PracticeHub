@@ -1,0 +1,49 @@
+import { EyeOff, Share2 } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { describeAssignment } from '../../catalog/assignmentText';
+import type { Catalog, CatalogEntry } from '../../content/schema';
+import { useAllAssignments } from '../../data/assignments';
+import { useAllBatches } from '../../data/batches';
+import { Button } from '../../ui/Button';
+import { Tag } from '../../ui/Tag';
+import { AssignDialog } from './AssignDialog';
+import styles from './Batches.module.css';
+
+/** For instructors on an item's page: whether it's hidden, which batches have it, and "Share with batch…". */
+export function ItemSharing({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const assignments = useAllAssignments();
+  const batches = useAllBatches();
+  const [now] = useState(() => Date.now());
+  const mine = assignments.status === 'ready' ? assignments.data.filter((a) => a.contentKey === entry.key) : [];
+  const batchName = (id: string) => (batches.status === 'ready' ? batches.data.find((b) => b.id === id)?.name : undefined) ?? '…';
+
+  return (
+    <div className={styles.sharing} aria-label={t('assign.sharing')} role="group">
+      {entry.visibility === 'hidden' && (
+        <Tag>
+          <EyeOff size={14} aria-hidden="true" /> {t('assign.hidden')}
+        </Tag>
+      )}
+      <span className={styles.muted}>
+        {assignments.status !== 'ready'
+          ? '…'
+          : mine.length === 0
+            ? t('assign.notSharedYet')
+            : t('assign.sharedWith')}
+      </span>
+      {mine.map((a) => (
+        <Link key={`${a.batchId}/${a.id}`} to={a.kind === 'timed' ? `/batches/${a.batchId}/assignments/${a.id}` : `/batches/${a.batchId}`} className={styles.sharedLink}>
+          {batchName(a.batchId)} <span className={styles.muted}>({describeAssignment(a, t, i18n.language, now)})</span>
+        </Link>
+      ))}
+      <Button size="s" icon={<Share2 size={16} />} onClick={() => setOpen(true)}>
+        {t('assign.share')}
+      </Button>
+      {open && <AssignDialog catalog={catalog} entry={entry} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}

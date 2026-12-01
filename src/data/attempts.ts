@@ -1,6 +1,7 @@
-import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, Timestamp, where } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import type { TimedAssignment } from './assignmentModel';
 import { guarded } from './errors';
 import { firebase } from './firebase';
 import { useSession } from './session';
@@ -15,6 +16,9 @@ export const attemptSchema = z.object({
   contentKey: z.string(),
   title: z.string(),
   mode: z.enum(['self', 'timed', 'live']),
+  /** Timed attempts: the assignment they were submitted to. */
+  batchId: z.string().optional(),
+  assignmentId: z.string().optional(),
   startedAt: z.instanceof(Timestamp),
   submittedAt: z.instanceof(Timestamp).nullable(),
   answers: z.record(z.string(), z.unknown()),
@@ -53,6 +57,30 @@ export const saveAttempt = (attempt: NewAttempt) =>
       startedAt: Timestamp.fromDate(new Date(Math.min(attempt.startedAt.getTime(), Date.now()))),
       submittedAt: serverTimestamp(),
     });
+    return ref.id;
+  });
+
+/**
+ * Saves a timed attempt. One-attempt assignments use a fixed id, so the rules reject a second
+ * submission; they also reject submissions outside the window.
+ */
+export const saveTimedAttempt = (assignment: TimedAssignment, attempt: NewAttempt) =>
+  guarded(async () => {
+    const { auth, db } = firebase();
+    const uid = auth.currentUser?.uid;
+    if (!uid) throw new Error('not signed in');
+    const data = {
+      ...attempt,
+      uid,
+      mode: 'timed',
+      batchId: assignment.batchId,
+      assignmentId: assignment.id,
+      startedAt: Timestamp.fromMillis(Math.max(assignment.opensAt, Math.min(attempt.startedAt.getTime(), Date.now()))),
+      submittedAt: serverTimestamp(),
+    };
+    if (!assignment.singleAttempt) return (await addDoc(collection(db, 'attempts'), data)).id;
+    const ref = doc(db, 'attempts', `${assignment.id}_${uid}`);
+    await setDoc(ref, data);
     return ref.id;
   });
 

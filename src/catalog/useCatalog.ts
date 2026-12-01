@@ -12,14 +12,6 @@ export function useCatalog(): CatalogState & { retry: () => void } {
   return { ...state, retry };
 }
 
-/**
- * Entries students can see. Hidden items stay out of lists until assignments exist (step 7)
- * share them with a batch.
- */
-export function visibleEntries(catalog: Catalog): CatalogEntry[] {
-  return catalog.entries.filter((e) => e.visibility === 'public');
-}
-
 export interface Vocabulary {
   courseName: (id: string) => string;
   topicName: (id: string) => string;

@@ -4,9 +4,10 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
+import { AssignedStrip } from '../../catalog/AssignedStrip';
 import { CatalogBrowser } from '../../catalog/CatalogBrowser';
 import { compareEntries } from '../../catalog/search';
-import { visibleEntries } from '../../catalog/useCatalog';
+import { useContentAccess, visibleEntries } from '../../catalog/access';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { parseQuiz } from '../../content/quiz/parse';
 import { useMyAttempts } from '../../data/attempts';
@@ -20,6 +21,7 @@ import { downloadQuiz } from './sources';
 import styles from './Quizzes.module.css';
 
 const TABS = ['library', 'mine', 'history'] as const;
+const QUIZ_TYPES = ['quiz'];
 type Tab = (typeof TABS)[number];
 
 export function QuizzesPage() {
@@ -27,6 +29,7 @@ export function QuizzesPage() {
   const navigate = useNavigate();
   usePageTitle(t('nav.quizzes'));
   const [params, setParams] = useSearchParams();
+  const access = useContentAccess();
   const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'library';
 
   return (
@@ -55,9 +58,10 @@ export function QuizzesPage() {
             </div>
           </InstructorOnly>
         )}
+        {tab === 'library' && <AssignedStrip types={QUIZ_TYPES} />}
         {tab === 'library' && (
           <WithCatalog>
-            {(catalog) => <CatalogBrowser catalog={catalog} entries={visibleEntries(catalog).filter((e) => e.type === 'quiz')} sort={compareEntries} />}
+            {(catalog) => <CatalogBrowser catalog={catalog} entries={visibleEntries(catalog, access).filter((e) => e.type === 'quiz')} sort={compareEntries} />}
           </WithCatalog>
         )}
         {tab === 'mine' && <MyQuizzes />}

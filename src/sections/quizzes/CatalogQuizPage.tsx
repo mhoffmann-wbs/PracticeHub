@@ -1,16 +1,16 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Pencil } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { InstructorOnly } from '../../app/RequireInstructor';
 import { repoUrl, REPO } from '../../publish/config';
 import styles from './Quizzes.module.css';
-import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
-import { useContentItem, useVocabulary, visibleEntries } from '../../catalog/useCatalog';
-import { WithCatalog } from '../../catalog/WithCatalog';
+import { CatalogItem } from '../../catalog/CatalogItem';
+import { useContentItem, useVocabulary } from '../../catalog/useCatalog';
 import { quizItemSchema, type QuizItem } from '../../content/quiz/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
+import { primaryAssignment, TIMED_GRACE_MS } from '../../data/assignmentModel';
 import { saveAttempt, useMyAttempts } from '../../data/attempts';
 import { useActiveTime, useItemProgress } from '../../data/progress';
 import { useSession } from '../../data/session';
@@ -20,18 +20,17 @@ import { Tag } from '../../ui/Tag';
 import { AttemptList } from './AttemptList';
 import { QuizRunner, type Submission } from './player/QuizRunner';
 import type { LoadedQuiz } from './player/session';
+import { ItemSharing } from '../batches/ItemSharing';
 import { QuizHeader } from './QuizHeader';
+import { TimedQuiz } from './TimedQuiz';
 import { catalogKeyLoader } from './sources';
 
 export function CatalogQuizPage() {
   const { id } = useParams();
   return (
-    <WithCatalog>
-      {(catalog) => {
-        const entry = visibleEntries(catalog).find((e) => e.type === 'quiz' && e.id === id);
-        return entry ? <CatalogQuiz key={entry.key} catalog={catalog} entry={entry} /> : <NotFound />;
-      }}
-    </WithCatalog>
+    <CatalogItem type="quiz" id={id}>
+      {(catalog, entry) => <CatalogQuiz key={entry.key} catalog={catalog} entry={entry} />}
+    </CatalogItem>
   );
 }
 
@@ -70,6 +69,11 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
           )}
         </InstructorOnly>
       }
+      extra={
+        <InstructorOnly>
+          <ItemSharing catalog={catalog} entry={entry} />
+        </InstructorOnly>
+      }
     />
   );
   return (
@@ -81,19 +85,48 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
           {t('quiz.loadError')} <Button size="s" onClick={item.retry}>{t('catalog.retry')}</Button>
         </p>
       )}
-      {item.status === 'ready' && <TrackedQuiz item={item.item} version={catalog.version} header={header} />}
+      {item.status === 'ready' && <QuizArea item={item.item} version={catalog.version} header={header} />}
     </>
   );
 }
 
+type Progress = ReturnType<typeof useItemProgress>;
+
+/**
+ * While a timed quiz for the student's batch is upcoming or open (and shortly after, so an attempt
+ * left running still gets submitted), it replaces self-paced practice.
+ */
+function QuizArea({ item, version, header }: { item: QuizItem; version: string; header: React.ReactNode }) {
+  const session = useSession();
+  const progress = useItemProgress(item.key, 'quiz');
+  const { report, flush } = progress;
+  useActiveTime((seconds) => report({ addTimeSec: seconds }));
+  const [now] = useState(() => Date.now());
+  const assignment = session.status === 'signedIn' ? primaryAssignment(session.assignments ?? [], item.key, now) : undefined;
+  if (assignment?.kind === 'timed' && now < assignment.closesAt + TIMED_GRACE_MS) {
+    return (
+      <TimedQuiz
+        item={item}
+        version={version}
+        assignment={assignment}
+        header={header}
+        onDone={() => {
+          report({ completed: true, percent: 100 });
+          flush();
+        }}
+      />
+    );
+  }
+  return <TrackedQuiz item={item} version={version} header={header} progress={progress} />;
+}
+
 /** A repo quiz: attempts are saved to the account and count as progress. */
-function TrackedQuiz({ item, version, header }: { item: QuizItem; version: string; header: React.ReactNode }) {
+function TrackedQuiz({ item, version, header, progress }: { item: QuizItem; version: string; header: React.ReactNode; progress: Progress }) {
   const { t } = useTranslation();
   const session = useSession();
   const signedIn = session.status === 'signedIn';
   const quiz: LoadedQuiz = useMemo(() => ({ contentKey: item.key, kind: 'catalog', item, loadKey: catalogKeyLoader(item.id, version) }), [item, version]);
-  const { report, flush } = useItemProgress(item.key, 'quiz');
-  useActiveTime((seconds) => report({ addTimeSec: seconds }));
+  const { report, flush } = progress;
   const { attempts } = useMyAttempts(item.key);
 
   const onProgress = useCallback(

@@ -1,13 +1,15 @@
 import { SearchX } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useContentTypes } from '../app/SectionsContext';
+import { primaryAssignment } from '../data/assignmentModel';
 import { useProgressSummary } from '../data/progress';
 import type { Catalog, CatalogEntry } from '../content/schema';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import styles from './CatalogBrowser.module.css';
+import { useContentAccess } from './access';
 import { CatalogCard } from './CatalogCard';
 import { createSearch, FILTER_KEYS, matchesFilter, type CatalogFilter } from './search';
 import { useVocabulary } from './useCatalog';
@@ -34,6 +36,8 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
   const vocab = useVocabulary(catalog);
   const contentTypes = useContentTypes();
   const { summary } = useProgressSummary();
+  const access = useContentAccess();
+  const [now] = useState(() => Date.now());
 
   // Only types some section can show.
   const listable = useMemo(() => entries.filter((e) => contentTypes[e.type]), [entries, contentTypes]);
@@ -103,6 +107,9 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
               vocab={vocab}
               showType={showType}
               progress={summary.items[entry.key]}
+              assignment={primaryAssignment(access.assignments, entry.key, now)}
+              markHidden={access.all}
+              now={now}
             />
           ))}
         </ul>

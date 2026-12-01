@@ -1,14 +1,18 @@
-import { ArrowLeft, ArrowRight, Check, RotateCcw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Timer } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Answer, QuizItem, QuizKey } from '../../../content/quiz/model';
 import { isAnswerable, isScorable } from '../../../content/quiz/model';
+import type { QuestionStats as Stats } from '../../../content/quiz/results';
 import { isAnswered, scoreQuestion, scoreQuiz, type QuizResult } from '../../../content/quiz/scoring';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
+import { formatCountdown } from '../../../catalog/assignmentText';
 import { Markdown } from '../../../ui/Markdown';
 import { ProgressBar } from '../../../ui/Progress';
 import { useToast } from '../../../ui/Toast';
+import { useNow } from '../../../ui/useNow';
+import { QuestionStats } from '../QuestionStats';
 import { QuestionView } from './QuestionView';
 import { loadAttemptState, newAttemptState, saveAttemptState, type AttemptState, type Feedback, type LoadedQuiz } from './session';
 import styles from './Player.module.css';
@@ -93,7 +97,7 @@ export function QuizRunner({ quiz, header, history, onProgress, onSubmit }: Quiz
   );
 }
 
-const subset = (item: QuizItem, ids: string[]): QuizItem => ({ ...item, questions: ids.flatMap((id) => item.questions.find((q) => q.id === id) ?? []) });
+export const subset = (item: QuizItem, ids: string[]): QuizItem => ({ ...item, questions: ids.flatMap((id) => item.questions.find((q) => q.id === id) ?? []) });
 
 function StartPage({ quiz, history, saved, onStart, onContinue }: { quiz: LoadedQuiz; history?: ReactNode; saved?: AttemptState; onStart: (f: Feedback) => void; onContinue: (s: AttemptState) => void }) {
   const { t } = useTranslation();
@@ -141,6 +145,9 @@ interface PlayProps {
   title: string;
   /** Back to the start page; the attempt stays saved and can be continued. */
   onLeave: () => void;
+  leaveLabel?: string;
+  /** Timed quizzes: when time runs out; the attempt is then submitted as it is. */
+  deadline?: number;
   quiz: LoadedQuiz;
   initial: AttemptState;
   ensureKey: () => Promise<QuizKey>;
@@ -149,7 +156,7 @@ interface PlayProps {
   onSubmit: (state: AttemptState) => Promise<void>;
 }
 
-function Play({ title, onLeave, quiz, initial, ensureKey, keyLoaded, onProgress, onSubmit }: PlayProps) {
+export function Play({ title, onLeave, leaveLabel, deadline, quiz, initial, ensureKey, keyLoaded, onProgress, onSubmit }: PlayProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const [state, setState] = useState(initial);
@@ -188,17 +195,33 @@ function Play({ title, onLeave, quiz, initial, ensureKey, keyLoaded, onProgress,
     }
   };
 
-  const submit = async () => {
+  // The automatic submission at the deadline runs from a timer, so it reads the latest state here.
+  const latest = useRef(state);
+  useEffect(() => {
+    latest.current = state;
+  });
+  const submitting = useRef(false);
+
+  const submit = async (auto = false) => {
     const unanswered = answerable.length - answeredCount;
-    if (unanswered > 0 && !window.confirm(t('quiz.confirmSubmit', { count: unanswered }))) return;
+    if (submitting.current || (!auto && unanswered > 0 && !window.confirm(t('quiz.confirmSubmit', { count: unanswered })))) return;
+    submitting.current = true;
     setBusy(true);
     try {
-      await onSubmit(state);
+      await onSubmit(latest.current);
     } catch {
       toast(t('quiz.submitError'), 'error');
+      submitting.current = false;
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (deadline === undefined) return;
+    const id = window.setTimeout(() => void submit(true), Math.max(0, deadline - Date.now()));
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadline]);
 
   // Each mode: answer → Check → Next (or Skip without an answer). End mode: answer → Next … → Submit.
   const needsCheck = state.feedback === 'each' && isAnswerable(question) && !checked && isAnswered(question, answer);
@@ -244,9 +267,10 @@ function Play({ title, onLeave, quiz, initial, ensureKey, keyLoaded, onProgress,
       <div className={styles.playHeader}>
         <button type="button" className={styles.leave} onClick={onLeave}>
           <ArrowLeft size={16} aria-hidden="true" />
-          {t('quiz.pause')}
+          {leaveLabel ?? t('quiz.pause')}
         </button>
         <h1 className={styles.playTitle}>{title}</h1>
+        {deadline !== undefined && <TimeLeft deadline={deadline} />}
       </div>
       <ProgressBar value={((state.index + 1) / questions.length) * 100} label={t('quiz.progressLabel')} />
       <QuestionView
@@ -268,6 +292,17 @@ function Play({ title, onLeave, quiz, initial, ensureKey, keyLoaded, onProgress,
         </Button>
       </div>
     </div>
+  );
+}
+
+function TimeLeft({ deadline }: { deadline: number }) {
+  const { t } = useTranslation();
+  const left = deadline - useNow();
+  return (
+    <p className={styles.timeLeft} data-low={left < 60_000 || undefined}>
+      <Timer size={16} aria-hidden="true" />
+      {t('timed.timeLeft')} <span role="timer">{formatCountdown(left)}</span>
+    </p>
   );
 }
 
@@ -311,8 +346,20 @@ function ResultPage({ quiz, submission, onRetry, onBack }: { quiz: LoadedQuiz; s
   );
 }
 
-/** Every question with the given answer, what was right and the explanation. */
-export function Review({ item, answers, order, keyData }: { item: QuizItem; answers: Record<string, Answer>; order?: Record<string, string[]>; keyData: QuizKey }) {
+/** Every question with the given answer, what was right and the explanation; optionally how the batch answered. */
+export function Review({
+  item,
+  answers,
+  order,
+  keyData,
+  stats,
+}: {
+  item: QuizItem;
+  answers: Record<string, Answer>;
+  order?: Record<string, string[]>;
+  keyData: QuizKey;
+  stats?: { students: number; questions: Record<string, Stats> };
+}) {
   const { t } = useTranslation();
   return (
     <ol className={styles.review}>
@@ -328,6 +375,7 @@ export function Review({ item, answers, order, keyData }: { item: QuizItem; answ
               label={t('quiz.counter', { n: i + 1, total: item.questions.filter(isAnswerable).length })}
               feedback={{ key: keyData.questions[q.id], result: scoreQuestion(q, keyData.questions[q.id], answers[q.id]) }}
             />
+            {stats && <QuestionStats question={q} stats={stats.questions[q.id]} students={stats.students} />}
           </li>
         ))}
     </ol>

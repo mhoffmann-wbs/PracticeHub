@@ -1,11 +1,13 @@
-import { CircleCheck, Pin } from 'lucide-react';
+import { CalendarClock, CircleCheck, EyeOff, Pin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { SectionContentType } from '../app/section';
 import type { CatalogEntry } from '../content/schema';
+import type { Assignment } from '../data/assignmentModel';
 import { statusOf, type SummaryEntry } from '../data/progressSchemas';
 import { Card } from '../ui/Card';
 import { Tag } from '../ui/Tag';
+import { describeAssignment } from './assignmentText';
 import styles from './CatalogCard.module.css';
 import type { Vocabulary } from './useCatalog';
 
@@ -16,9 +18,15 @@ export interface CatalogCardProps {
   showType?: boolean;
   /** The signed-in student's progress on this item, if any. */
   progress?: SummaryEntry;
+  /** The student's assignment for this item, if any. */
+  assignment?: Assignment;
+  /** Marks hidden items (instructors see them in lists). */
+  markHidden?: boolean;
+  /** The time the assignment's state is described for (open, closed, ...). */
+  now?: number;
 }
 
-export function CatalogCard({ entry, contentType, vocab, showType, progress }: CatalogCardProps) {
+export function CatalogCard({ entry, contentType, vocab, showType, progress, assignment, markHidden, now = 0 }: CatalogCardProps) {
   const { t, i18n } = useTranslation();
   const TypeIcon = contentType.icon;
   return (
@@ -34,6 +42,18 @@ export function CatalogCard({ entry, contentType, vocab, showType, progress }: C
           <span className={styles.pinned}>
             <Pin size={14} aria-hidden="true" />
             {t('catalog.pinned')}
+          </span>
+        )}
+        {assignment && (
+          <span className={styles.assigned}>
+            <CalendarClock size={14} aria-hidden="true" />
+            {describeAssignment(assignment, t, i18n.language, now)}
+          </span>
+        )}
+        {markHidden && entry.visibility === 'hidden' && (
+          <span className={styles.hidden}>
+            <EyeOff size={14} aria-hidden="true" />
+            {t('assign.hidden')}
           </span>
         )}
         <ProgressBadge progress={progress} />

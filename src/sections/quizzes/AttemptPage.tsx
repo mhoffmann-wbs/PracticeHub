@@ -7,11 +7,15 @@ import { contentUrl, fetchJson } from '../../catalog/store';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { quizItemSchema, type Answer, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import type { Catalog } from '../../content/schema';
+import type { TimedAssignment } from '../../data/assignmentModel';
+import { usePublishedResults } from '../../data/assignments';
 import { getAttempt, type Attempt } from '../../data/attempts';
+import { useSession } from '../../data/session';
 import { Card } from '../../ui/Card';
 import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { Review } from './player/QuizRunner';
+import { attemptReleased } from './AttemptList';
 import { QuizHeader } from './QuizHeader';
 import { catalogKeyLoader } from './sources';
 import styles from './Quizzes.module.css';
@@ -25,7 +29,7 @@ export function AttemptPage() {
 type State = { status: 'loading' } | { status: 'missing' } | { status: 'ready'; attempt: Attempt; item: QuizItem; key: QuizKey };
 
 function AttemptView({ catalog, attemptId }: { catalog: Catalog; attemptId: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [state, setState] = useState<State>({ status: 'loading' });
   usePageTitle(state.status === 'ready' ? state.attempt.title : t('quiz.attempt'));
 
@@ -47,7 +51,31 @@ function AttemptView({ catalog, attemptId }: { catalog: Catalog; attemptId: stri
 
   if (state.status === 'loading') return <Skeleton lines={8} />;
   if (state.status === 'missing') return <NotFound />;
-  const { attempt, item, key } = state;
+  return <AttemptReview attempt={state.attempt} item={state.item} keyData={state.key} />;
+}
+
+function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: QuizItem; keyData: QuizKey }) {
+  const { t, i18n } = useTranslation();
+  const session = useSession();
+  const assignments = session.status === 'signedIn' ? session.assignments : undefined;
+  const [now] = useState(() => Date.now());
+  const assignment = assignments?.find((a): a is TimedAssignment => a.kind === 'timed' && a.id === attempt.assignmentId && a.batchId === attempt.batchId);
+  const published = usePublishedResults(assignment);
+  const stats = published.status === 'ready' && published.data ? published.data : undefined;
+
+  if (!attemptReleased(attempt, assignments, now)) {
+    return (
+      <>
+        <QuizHeader title={attempt.title} backTo="/quizzes?tab=history" />
+        <Card className={styles.history}>
+          <p>{attempt.submittedAt?.toDate().toLocaleString(i18n.language, { dateStyle: 'full', timeStyle: 'short' })}</p>
+          <p role="status">
+            <strong>{t('timed.submitted')}</strong> {assignment?.releaseResults === 'manual' ? t('timed.pendingManual') : t('timed.pendingLater')}
+          </p>
+        </Card>
+      </>
+    );
+  }
   return (
     <>
       <QuizHeader title={attempt.title} backTo="/quizzes?tab=history" />
@@ -63,7 +91,7 @@ function AttemptView({ catalog, attemptId }: { catalog: Catalog; attemptId: stri
         )}
       </Card>
       <h2>{t('quiz.review')}</h2>
-      <Review item={item} answers={attempt.answers as Record<string, Answer>} keyData={key} />
+      <Review item={item} answers={attempt.answers as Record<string, Answer>} keyData={keyData} stats={stats} />
     </>
   );
 }

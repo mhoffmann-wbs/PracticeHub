@@ -29,6 +29,9 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
+import { useBatchAssignments } from '../../data/assignments';
+import type { Assignment } from '../../data/assignmentModel';
+import { BatchAssignments } from './BatchAssignments';
 import { BatchForm } from './BatchForm';
 import { BatchProgress } from './BatchProgress';
 import styles from './Batches.module.css';
@@ -56,6 +59,7 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
   usePageTitle(batch.name);
   const [editing, setEditing] = useState(false);
   const archive = useAction();
+  const assignments = useBatchAssignments(batch.id);
 
   return (
     <>
@@ -96,7 +100,8 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
         <JoinCodes batch={batch} locale={i18n.language} />
         <Members batch={batch} locale={i18n.language} />
       </div>
-      <MembersProgress catalog={catalog} batchId={batch.id} />
+      <BatchAssignments catalog={catalog} batch={batch} assignments={assignments} />
+      <MembersProgress catalog={catalog} batchId={batch.id} assignments={assignments.status === 'ready' ? assignments.data : []} />
 
       {editing && (
         <BatchForm
@@ -112,9 +117,9 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
   );
 }
 
-function MembersProgress({ catalog, batchId }: { catalog: Catalog; batchId: string }) {
+function MembersProgress({ catalog, batchId, assignments }: { catalog: Catalog; batchId: string; assignments: Assignment[] }) {
   const members = useMembers(batchId);
-  return members.status === 'ready' ? <BatchProgress catalog={catalog} members={members.data} /> : null;
+  return members.status === 'ready' ? <BatchProgress catalog={catalog} members={members.data} assignments={assignments} /> : null;
 }
 
 function JoinCodes({ batch, locale }: { batch: Batch; locale: string }) {

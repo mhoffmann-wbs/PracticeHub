@@ -4,8 +4,22 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import styles from './Quizzes.module.css';
 
-/** Back link, title and actions above a quiz. */
-export function QuizHeader({ title, description, tags, actions, backTo = '/quizzes' }: { title: string; description?: string; tags?: ReactNode; actions?: ReactNode; backTo?: string }) {
+/** Back link, title and actions above a quiz; `extra` goes below the tags. */
+export function QuizHeader({
+  title,
+  description,
+  tags,
+  actions,
+  extra,
+  backTo = '/quizzes',
+}: {
+  title: string;
+  description?: string;
+  tags?: ReactNode;
+  actions?: ReactNode;
+  extra?: ReactNode;
+  backTo?: string;
+}) {
   const { t } = useTranslation();
   return (
     <header className={styles.header}>
@@ -19,6 +33,7 @@ export function QuizHeader({ title, description, tags, actions, backTo = '/quizz
       </div>
       {description && <p className="lead">{description}</p>}
       {tags && <div className={styles.tags}>{tags}</div>}
+      {extra}
     </header>
   );
 }
