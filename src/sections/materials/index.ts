@@ -10,5 +10,5 @@ export const materialsSection: Section = {
     { path: ':id', lazy: async () => ({ Component: (await import('./MaterialPage')).MaterialPage }) },
   ],
   nav: { icon: BookOpen, labelKey: 'nav.materials', order: 40 },
-  contentTypes: [{ type: 'material', icon: BookOpen, labelKey: 'types.material', href: (id) => `/material/${id}` }],
+  contentTypes: [{ type: 'material', icon: BookOpen, labelKey: 'types.material', href: (id) => `/material/${id}`, listHref: '/material' }],
 };

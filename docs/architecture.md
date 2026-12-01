@@ -109,8 +109,8 @@ Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth
 | `batches/{batchId}` | name, course, startDate?, endDate?, instructorEmails[] (informational), archived, createdAt, createdBy | members and instructors read; instructors create/update; never deleted (archived instead) |
 | `batches/{batchId}/members/{uid}` | uid, displayName, code, joinedAt | created by the student with a valid, unexpired code of this batch while it isn't archived; instructors list/delete; the student deletes (leaves) |
 | `joinCodes/{code}` | batchId, expiresAt, createdBy, createdAt; id = the normalised batch password | `get` by anyone signed in who knows the code (no `list`); instructors write |
-| `progress/{uid}/items/{contentKey}` | openedAt, lastActiveAt, completedAt, percent, score, maxScore, timeSpentSec, details (per question/card/task) | owner r/w; instructors read |
-| `summaries/{uid}` | one document per student: map contentKey → {percent, score, completed, timeSpentSec, lastActiveAt}, plus streak, xp, badges, topic stats | owner r/w; instructors read |
+| `progress/{uid}/items/{contentKey}` | contentKey, type, openedAt, lastActiveAt, completedAt (null until done), percent, score?, maxScore?, timeSpentSec, details (per question/card/task) | owner create/update/delete (openedAt fixed, dates = server time, time only grows, by ≤ 1 h per write); instructors read |
+| `summaries/{uid}` | one document per student: `items` map contentKey → {type, percent, completed, score?, maxScore?, timeSpentSec, lastActiveAt}, lastActiveAt, totalTimeSec; later streak, xp, badges | owner r/w (total time only grows); instructors read |
 | `attempts/{attemptId}` | uid, contentKey, mode (self/timed/live), assignmentId?, sessionId?, startedAt, submittedAt, answers, score | owner create/read; instructors read |
 | `assignments/{assignmentId}` | batchId, contentKey, kind (share/timed), opensAt, closesAt, durationMin, releaseResults, createdBy | batch members read; instructors write |
 | `liveSessions/{sessionId}` | batchIds[], quizId, hostUid, phase, questionIndex, questionOpenedAt, questionClosesAt, settings, endedAt | batch members read; host writes |

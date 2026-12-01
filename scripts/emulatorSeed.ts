@@ -16,6 +16,7 @@ export const SEED = {
   batch: { id: 'ds-2026-09', name: 'DS-2026-09', course: 'data-science' },
   archivedBatch: { id: 'old-2025', name: 'DA-2025-03', course: 'data-analytics' },
   joinCode: 'practice2026',
+  progress: { done: 'material:interactive-apps', started: 'material:exam-prep-apps' },
   archivedCode: 'oldbatch2025',
 } as const;
 
@@ -80,6 +81,29 @@ export async function seed() {
     await setDoc(doc(db, 'joinCodes', SEED.archivedCode), { batchId: SEED.archivedBatch.id, expiresAt: inDays(365), createdBy: instructor, createdAt: Timestamp.now() });
     await setDoc(doc(db, 'batches', SEED.batch.id, 'members', student), { uid: student, displayName: SEED.student.name, code: SEED.joinCode, joinedAt: Timestamp.now() });
     await setDoc(doc(db, 'users', student, 'batches', SEED.batch.id), { joinedAt: Timestamp.now() });
+
+    // Ada finished one material page and is half-way through the other.
+    const now = Timestamp.now();
+    const item = (key: string, percent: number, completed: boolean, timeSpentSec: number) => ({
+      contentKey: key,
+      type: 'material',
+      openedAt: now,
+      lastActiveAt: now,
+      completedAt: completed ? now : null,
+      percent,
+      timeSpentSec,
+      details: {},
+    });
+    await setDoc(doc(db, 'progress', student, 'items', SEED.progress.done), item(SEED.progress.done, 100, true, 600));
+    await setDoc(doc(db, 'progress', student, 'items', SEED.progress.started), item(SEED.progress.started, 50, false, 240));
+    await setDoc(doc(db, 'summaries', student), {
+      items: {
+        [SEED.progress.done]: { type: 'material', percent: 100, completed: true, timeSpentSec: 600, lastActiveAt: now },
+        [SEED.progress.started]: { type: 'material', percent: 50, completed: false, timeSpentSec: 240, lastActiveAt: now },
+      },
+      lastActiveAt: now,
+      totalTimeSec: 840,
+    });
   });
 }
 

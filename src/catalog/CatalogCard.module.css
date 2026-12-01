@@ -61,3 +61,14 @@
   margin-top: auto;
   padding-top: var(--space-2);
 }
+
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent);
+}
+
+.progress[data-status='done'] {
+  color: var(--good);
+}

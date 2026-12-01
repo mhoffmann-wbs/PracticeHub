@@ -8,5 +8,5 @@ export const quizzesSection: Section = {
   path: 'quizzes',
   routes: [{ index: true, element: createElement(ComingSoon, { labelKey: 'nav.quizzes' }) }],
   nav: { icon: ListChecks, labelKey: 'nav.quizzes', order: 10 },
-  contentTypes: [{ type: 'quiz', icon: ListChecks, labelKey: 'types.quiz', href: (id) => `/quizzes/${id}` }],
+  contentTypes: [{ type: 'quiz', icon: ListChecks, labelKey: 'types.quiz', href: (id) => `/quizzes/${id}`, listHref: '/quizzes' }],
 };

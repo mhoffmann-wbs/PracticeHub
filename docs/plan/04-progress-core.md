@@ -2,6 +2,16 @@
 
 Goal: one progress API every section uses, writing cheaply to Firestore, with a first "My progress" page for students and a first batch table for instructors.
 
+## As built
+
+- `src/data/progress.ts`: `useItemProgress(key, type)` (mounting records the item as opened; `report(change)`, `flush()`, `record` = the item's summary line), `useActiveTime(onTime)`, `useProgressSummary()` (the signed-in student's summary, live), `useSummaries(uids)` (instructors). Pure parts with unit tests: `progressQueue.ts` (merge changes; first write at once, then at most one per item per 30 s; flush on demand, on hiding the tab and on `pagehide`) and `activeTime.ts`.
+- Item and summary are written in one batch write. Explicit actions (marking done) flush at once, so the UI reflects them immediately via Firestore's local cache.
+- No `progressPercent` registry hook yet: each section's page reports its own percentage. The hook can come when the dashboard needs to recompute percentages.
+- Material: percentage = how far down the page the student scrolled (steps of 10, at most 90); done when the end of the page comes into view after 10 s on the page, or with "Mark as done" (which can be undone).
+- Views: "Progress" page (nav entry for everyone signed in), status badges on catalog cards, and a progress table on the instructor's batch page (one summary read per member, live).
+- Account deletion and data export include progress items and the summary (deletion in chunks of 450 operations).
+- Offline: tested by marking material done while the browser is offline; the write is synced when it is back online.
+
 ## Scope
 
 ### Progress API (`src/data/progress.ts`)

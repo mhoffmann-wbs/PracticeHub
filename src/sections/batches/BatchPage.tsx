@@ -30,6 +30,7 @@ import { Tag } from '../../ui/Tag';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
 import { BatchForm } from './BatchForm';
+import { BatchProgress } from './BatchProgress';
 import styles from './Batches.module.css';
 import { RequireInstructor } from './RequireInstructor';
 
@@ -95,6 +96,7 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
         <JoinCodes batch={batch} locale={i18n.language} />
         <Members batch={batch} locale={i18n.language} />
       </div>
+      <MembersProgress catalog={catalog} batchId={batch.id} />
 
       {editing && (
         <BatchForm
@@ -108,6 +110,11 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
       )}
     </>
   );
+}
+
+function MembersProgress({ catalog, batchId }: { catalog: Catalog; batchId: string }) {
+  const members = useMembers(batchId);
+  return members.status === 'ready' ? <BatchProgress catalog={catalog} members={members.data} /> : null;
 }
 
 function JoinCodes({ batch, locale }: { batch: Batch; locale: string }) {
@@ -204,7 +211,7 @@ function Members({ batch, locale }: { batch: Batch; locale: string }) {
               <tr key={m.uid}>
                 <td>{m.displayName}</td>
                 <td>{m.joinedAt?.toDate().toLocaleDateString(locale) ?? '…'}</td>
-                <td>
+                <td className={styles.actionCell}>
                   <IconButton label={t('batch.remove', { name: m.displayName })} icon={<UserMinus size={16} />} onClick={() => setRemoving(m)} />
                 </td>
               </tr>

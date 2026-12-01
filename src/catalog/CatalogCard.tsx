@@ -1,8 +1,9 @@
-import { Pin } from 'lucide-react';
+import { CircleCheck, Pin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { SectionContentType } from '../app/section';
 import type { CatalogEntry } from '../content/schema';
+import { statusOf, type SummaryEntry } from '../data/progressSchemas';
 import { Card } from '../ui/Card';
 import { Tag } from '../ui/Tag';
 import styles from './CatalogCard.module.css';
@@ -13,9 +14,11 @@ export interface CatalogCardProps {
   contentType: SectionContentType;
   vocab: Vocabulary;
   showType?: boolean;
+  /** The signed-in student's progress on this item, if any. */
+  progress?: SummaryEntry;
 }
 
-export function CatalogCard({ entry, contentType, vocab, showType }: CatalogCardProps) {
+export function CatalogCard({ entry, contentType, vocab, showType, progress }: CatalogCardProps) {
   const { t, i18n } = useTranslation();
   const TypeIcon = contentType.icon;
   return (
@@ -33,6 +36,7 @@ export function CatalogCard({ entry, contentType, vocab, showType }: CatalogCard
             {t('catalog.pinned')}
           </span>
         )}
+        <ProgressBadge progress={progress} />
         {entry.lang !== i18n.language && (
           <span className={styles.lang} title={t(`language.${entry.lang}`)}>
             {entry.lang.toUpperCase()}
@@ -54,5 +58,23 @@ export function CatalogCard({ entry, contentType, vocab, showType }: CatalogCard
         ))}
       </div>
     </Card>
+  );
+}
+
+function ProgressBadge({ progress }: { progress?: SummaryEntry }) {
+  const { t } = useTranslation();
+  const status = statusOf(progress);
+  if (status === 'notStarted') return null;
+  return (
+    <span className={styles.progress} data-status={status}>
+      {status === 'done' ? (
+        <>
+          <CircleCheck size={14} aria-hidden="true" />
+          {t('progress.status.done')}
+        </>
+      ) : (
+        t('progress.status.inProgressPercent', { percent: progress?.percent ?? 0 })
+      )}
+    </span>
   );
 }

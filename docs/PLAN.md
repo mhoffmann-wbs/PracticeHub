@@ -44,7 +44,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 1 | [Foundation: scaffold, CI/CD, app shell, design system, i18n, section registry](plan/01-foundation.md) | done ✅ |
 | 2 | [Content pipeline, catalog, search and read-only learning material](plan/02-content-pipeline.md) | done ✅ |
 | 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | done ✅ (live once the Firebase project is set up) |
-| 4 | [Progress tracking core](plan/04-progress-core.md) | open |
+| 4 | [Progress tracking core](plan/04-progress-core.md) | done ✅ |
 | 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | open |
 | 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | open |
 | 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | open |

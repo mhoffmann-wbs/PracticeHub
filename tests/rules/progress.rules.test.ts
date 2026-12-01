@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { deleteDoc, doc, getDoc, increment, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+
+let env: RulesTestEnvironment;
+
+const STUDENT = { uid: 'ada', email: 'ada@example.org' };
+const OTHER = { uid: 'bob', email: 'bob@example.org' };
+
+const as = (user: { uid: string; email: string }, github?: string) =>
+  env
+    .authenticatedContext(user.uid, {
+      email: user.email,
+      firebase: { sign_in_provider: 'password', identities: { email: [user.email], ...(github ? { 'github.com': [github] } : {}) } },
+    })
+    .firestore();
+const instructor = () => as({ uid: 'teacher', email: 'teacher@example.org' }, '1001');
+
+const KEY = 'material:links';
+const item = (over: Record<string, unknown> = {}) => ({
+  contentKey: KEY,
+  type: 'material',
+  openedAt: serverTimestamp(),
+  lastActiveAt: serverTimestamp(),
+  completedAt: null,
+  percent: 0,
+  timeSpentSec: 0,
+  details: {},
+  ...over,
+});
+const summary = (over: Record<string, unknown> = {}) => ({ items: {}, lastActiveAt: serverTimestamp(), totalTimeSec: 0, ...over });
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({ projectId: 'demo-practicehub', firestore: { rules: readFileSync('firestore.test.rules', 'utf8') } });
+});
+afterAll(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+describe('progress items', () => {
+  it('a student records, updates and completes their own progress', async () => {
+    const ref = doc(as(STUDENT), `progress/ada/items/${KEY}`);
+    await assertSucceeds(setDoc(ref, item({ timeSpentSec: 12 })));
+    await assertSucceeds(updateDoc(ref, { percent: 60, timeSpentSec: increment(30), lastActiveAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { percent: 100, completedAt: serverTimestamp(), lastActiveAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { percent: 100, lastActiveAt: serverTimestamp(), details: { scrolled: true } }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('rejects other students, faked dates, shrinking or inflated time, bad values and extra fields', async () => {
+    const ref = doc(as(STUDENT), `progress/ada/items/${KEY}`);
+    await assertFails(setDoc(doc(as(OTHER), `progress/ada/items/${KEY}`), item()));
+    await assertFails(setDoc(ref, item({ openedAt: Timestamp.fromMillis(0) })));
+    await assertFails(setDoc(ref, item({ contentKey: 'material:other' })));
+    await assertFails(setDoc(ref, item({ percent: 120 })));
+    await assertFails(setDoc(ref, item({ timeSpentSec: 99_999 })));
+    await assertFails(setDoc(ref, item({ grade: 'A' })));
+    await assertSucceeds(setDoc(ref, item({ timeSpentSec: 100 })));
+    await assertFails(updateDoc(ref, { timeSpentSec: 50, lastActiveAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { timeSpentSec: increment(7200), lastActiveAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { openedAt: serverTimestamp(), lastActiveAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { completedAt: Timestamp.fromMillis(0), lastActiveAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { percent: 50 }));
+  });
+
+  it('only the student and instructors can read it', async () => {
+    await setDoc(doc(as(STUDENT), `progress/ada/items/${KEY}`), item());
+    await assertSucceeds(getDoc(doc(as(STUDENT), `progress/ada/items/${KEY}`)));
+    await assertSucceeds(getDoc(doc(instructor(), `progress/ada/items/${KEY}`)));
+    await assertFails(getDoc(doc(as(OTHER), `progress/ada/items/${KEY}`)));
+  });
+});
+
+describe('summaries', () => {
+  it('a student keeps their own summary; total time only grows', async () => {
+    const ref = doc(as(STUDENT), 'summaries/ada');
+    await assertSucceeds(setDoc(ref, summary({ items: { [KEY]: { percent: 10, completed: false } }, totalTimeSec: 30 })));
+    await assertSucceeds(setDoc(ref, { items: { [KEY]: { percent: 100, completed: true } }, lastActiveAt: serverTimestamp(), totalTimeSec: increment(30) }, { merge: true }));
+    await assertFails(updateDoc(ref, { totalTimeSec: 0, lastActiveAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { badge: 'gold', lastActiveAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(as(OTHER), 'summaries/ada'), summary()));
+  });
+
+  it('instructors read every summary; students only their own', async () => {
+    await setDoc(doc(as(STUDENT), 'summaries/ada'), summary());
+    await assertSucceeds(getDoc(doc(instructor(), 'summaries/ada')));
+    await assertFails(getDoc(doc(as(OTHER), 'summaries/ada')));
+  });
+});

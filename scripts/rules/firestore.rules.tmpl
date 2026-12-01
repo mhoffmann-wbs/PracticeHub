@@ -122,6 +122,57 @@ service cloud.firestore {
       }
     }
 
+    // Practice progress: one document per item a student opened, written by the student only.
+    // Time spent may only grow, by at most an hour per write; dates are server time.
+    match /progress/{uid}/items/{key} {
+      function validItem() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['contentKey', 'type', 'openedAt', 'lastActiveAt', 'completedAt', 'percent', 'score', 'maxScore', 'timeSpentSec', 'details'])
+          && d.keys().hasAll(['contentKey', 'type', 'openedAt', 'lastActiveAt', 'completedAt', 'percent', 'timeSpentSec', 'details'])
+          && d.contentKey == key
+          && isText(d.type, 1, 40)
+          && d.lastActiveAt == request.time
+          && d.percent is number && d.percent >= 0 && d.percent <= 100
+          && (!('score' in d) || d.score is number)
+          && (!('maxScore' in d) || d.maxScore is number)
+          && d.timeSpentSec is int && d.timeSpentSec >= 0
+          && d.details is map;
+      }
+
+      allow get, list: if isSelf(uid) || isInstructor();
+      allow create: if isSelf(uid) && validItem()
+        && request.resource.data.openedAt == request.time
+        && (request.resource.data.completedAt == null || request.resource.data.completedAt == request.time)
+        && request.resource.data.timeSpentSec <= 3600;
+      allow update: if isSelf(uid) && validItem()
+        && request.resource.data.openedAt == resource.data.openedAt
+        && (request.resource.data.completedAt == null
+          || request.resource.data.completedAt == resource.data.completedAt
+          || request.resource.data.completedAt == request.time)
+        && request.resource.data.timeSpentSec >= resource.data.timeSpentSec
+        && request.resource.data.timeSpentSec <= resource.data.timeSpentSec + 3600;
+      allow delete: if isSelf(uid);
+    }
+
+    // One small document per student with every item's percentage, so overviews read one
+    // document per student instead of every item.
+    match /summaries/{uid} {
+      function validSummary() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['items', 'lastActiveAt', 'totalTimeSec'])
+          && d.items is map && d.items.size() <= 5000
+          && d.lastActiveAt == request.time
+          && d.totalTimeSec is int && d.totalTimeSec >= 0;
+      }
+
+      allow get: if isSelf(uid) || isInstructor();
+      allow list: if isInstructor();
+      allow create: if isSelf(uid) && validSummary() && request.resource.data.totalTimeSec <= 3600;
+      allow update: if isSelf(uid) && validSummary()
+        && request.resource.data.totalTimeSec >= resource.data.totalTimeSec;
+      allow delete: if isSelf(uid);
+    }
+
     // Batch passwords. Knowing a code lets a signed-in user read it (and so find its batch);
     // listing them is for instructors only.
     match /joinCodes/{code} {

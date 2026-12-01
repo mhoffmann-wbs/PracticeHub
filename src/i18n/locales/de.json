@@ -10,7 +10,8 @@
     "flashcards": "Karteikarten",
     "warmups": "Warm-ups",
     "materials": "Material",
-    "batches": "Batches"
+    "batches": "Batches",
+    "progress": "Fortschritt"
   },
   "topbar": {
     "search": "Suche",
@@ -57,7 +58,8 @@
       "quizzes": "Eine Frage pro Seite – allein, mit Zeitlimit oder live mit deiner Klasse.",
       "flashcards": "Kartenstapel pro Thema mit Wiederholung in Abständen, damit du übst, was fällig ist.",
       "warmups": "Kurze Python- und SQL-Übungen, die direkt im Browser laufen.",
-      "materials": "Ausgewählte Links und Übersichten für jeden Kurs."
+      "materials": "Ausgewählte Links und Übersichten für jeden Kurs.",
+      "progress": "Was du geöffnet und abgeschlossen hast und wie lange du geübt hast."
     }
   },
   "comingSoon": {
@@ -257,5 +259,39 @@
     "connected": "Verbunden mit dem GitHub-Konto {{name}}.",
     "isInstructor": "Du bist als Dozent:in erkannt.",
     "notListed": "Dieses GitHub-Konto (ID {{id}}) steht nicht auf der Liste der Dozierenden."
+  },
+  "progress": {
+    "title": "Dein Fortschritt",
+    "started": "Begonnen",
+    "completed": "Abgeschlossen",
+    "time": "Übungszeit",
+    "lastActive": "Zuletzt aktiv",
+    "nothingYet": "Noch nichts begonnen",
+    "nothingYetHint": "Öffne eine Materialseite, dann erscheint dein Fortschritt hier.",
+    "doneOf": "{{done}} von {{total}} erledigt",
+    "browseAll": "Alle ansehen",
+    "noneOfType": "Hier noch nichts begonnen.",
+    "markDone": "Als erledigt markieren",
+    "markNotDone": "Doch nicht erledigt",
+    "doneLabel": "Erledigt",
+    "needsAccount": "Fortschritt wird mit einem Konto gespeichert, und für diese Seite sind keine Konten eingerichtet.",
+    "status": {
+      "done": "Erledigt",
+      "inProgressPercent": "Begonnen · {{percent}} %"
+    }
+  },
+  "batchProgress": {
+    "title": "Fortschritt",
+    "never": "noch nicht",
+    "cellHint": "{{done}} erledigt, {{started}} begonnen, {{total}} verfügbar",
+    "legend": "Erledigt von verfügbar pro Inhaltsart; (+n) = begonnen, aber noch nicht erledigt. Übungszeit zählt nur, solange die Seite offen ist und benutzt wird."
+  },
+  "time": {
+    "underMinute": "< 1 Min.",
+    "minutes_one": "{{count}} Min.",
+    "minutes_other": "{{count}} Min.",
+    "hours_one": "{{count}} Std.",
+    "hours_other": "{{count}} Std.",
+    "hoursMinutes": "{{hours}} Std. {{minutes}} Min."
   }
 }

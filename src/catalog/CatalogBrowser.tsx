@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { useContentTypes } from '../app/SectionsContext';
+import { useProgressSummary } from '../data/progress';
 import type { Catalog, CatalogEntry } from '../content/schema';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -32,6 +33,7 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
   const [params, setParams] = useSearchParams();
   const vocab = useVocabulary(catalog);
   const contentTypes = useContentTypes();
+  const { summary } = useProgressSummary();
 
   // Only types some section can show.
   const listable = useMemo(() => entries.filter((e) => contentTypes[e.type]), [entries, contentTypes]);
@@ -94,7 +96,14 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
       {results.length ? (
         <ul className={styles.grid}>
           {results.map((entry) => (
-            <CatalogCard key={entry.key} entry={entry} contentType={contentTypes[entry.type]!} vocab={vocab} showType={showType} />
+            <CatalogCard
+              key={entry.key}
+              entry={entry}
+              contentType={contentTypes[entry.type]!}
+              vocab={vocab}
+              showType={showType}
+              progress={summary.items[entry.key]}
+            />
           ))}
         </ul>
       ) : (

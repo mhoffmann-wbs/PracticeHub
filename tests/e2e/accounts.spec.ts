@@ -1,20 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collectionGroup, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { asAdmin, SEED } from '../../scripts/emulatorSeed';
-import { signIn, uniqueEmail } from './helpers';
-
-async function signUp(page: Page, email: string, name: string, code = '') {
-  await page.goto('./#/account/signup');
-  await page.getByLabel('Display name').fill(name);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(SEED.password);
-  if (code) await page.getByLabel('Batch password').fill(code);
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('button', { name: `Account menu for ${name}` })).toBeVisible();
-  // The sign-up page navigates on by itself once it's done; wait for that before going elsewhere.
-  await expect(page).not.toHaveURL(/signup/);
-}
+import { signIn, signUp, uniqueEmail } from './helpers';
 
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: /^Account menu for/ }).click();
@@ -121,6 +108,9 @@ test('deleting an account removes its profile and memberships', async ({ page })
   const name = `Temp ${Date.now() % 1e6}`;
   await signUp(page, email, name, SEED.joinCode);
   await expect(page.getByText('You joined DS-2026-09.')).toBeVisible();
+  await page.goto('./#/material/exam-prep-apps');
+  await page.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(page.getByText('Done', { exact: true })).toBeVisible();
   const uid = await asAdmin(async (db) => (await getDocs(query(collectionGroup(db, 'members'), where('displayName', '==', name)))).docs[0]?.id);
   expect(uid).toBeTruthy();
 
@@ -136,8 +126,10 @@ test('deleting an account removes its profile and memberships', async ({ page })
     profile: (await getDoc(doc(db, 'users', uid!))).exists(),
     member: (await getDoc(doc(db, 'batches', SEED.batch.id, 'members', uid!))).exists(),
     mirror: (await getDoc(doc(db, 'users', uid!, 'batches', SEED.batch.id))).exists(),
+    progress: (await getDoc(doc(db, 'progress', uid!, 'items', 'material:exam-prep-apps'))).exists(),
+    summary: (await getDoc(doc(db, 'summaries', uid!))).exists(),
   }));
-  expect(left).toEqual({ profile: false, member: false, mirror: false });
+  expect(left).toEqual({ profile: false, member: false, mirror: false, progress: false, summary: false });
 
   await page.goto('./#/account/signin');
   await page.getByLabel('Email').fill(email);

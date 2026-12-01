@@ -38,6 +38,8 @@ export interface SectionContentType {
   labelKey: string;
   /** Route of an item of this type. */
   href: (id: string) => string;
+  /** Route of the list of all items of this type. */
+  listHref: string;
 }
 
 export interface NavEntry extends SectionNav {

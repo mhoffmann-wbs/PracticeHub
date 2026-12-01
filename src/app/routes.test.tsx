@@ -40,7 +40,7 @@ describe('section registry', () => {
   it('orders entries and hides those for other roles', () => {
     const instructorOnly: Section = { ...labSection, id: 'staff', nav: { ...labSection.nav!, order: 1, roles: ['instructor'] } };
     const all = [...sections, labSection, instructorOnly];
-    expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials']);
+    expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials', 'progress']);
     expect(navEntries(all, 'instructor').map((e) => e.id)).toContain('staff');
   });
 

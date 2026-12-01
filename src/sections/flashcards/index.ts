@@ -8,5 +8,5 @@ export const flashcardsSection: Section = {
   path: 'flashcards',
   routes: [{ index: true, element: createElement(ComingSoon, { labelKey: 'nav.flashcards' }) }],
   nav: { icon: Layers, labelKey: 'nav.flashcards', order: 20 },
-  contentTypes: [{ type: 'cards', icon: Layers, labelKey: 'types.cards', href: (id) => `/flashcards/${id}` }],
+  contentTypes: [{ type: 'cards', icon: Layers, labelKey: 'types.cards', href: (id) => `/flashcards/${id}`, listHref: '/flashcards' }],
 };

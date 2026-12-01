@@ -10,7 +10,8 @@
     "flashcards": "Flashcards",
     "warmups": "Warmups",
     "materials": "Material",
-    "batches": "Batches"
+    "batches": "Batches",
+    "progress": "Progress"
   },
   "topbar": {
     "search": "Search",
@@ -57,7 +58,8 @@
       "quizzes": "One question per page, on your own, timed, or live with your class.",
       "flashcards": "Packs per topic with spaced repetition, so you review what's due.",
       "warmups": "Short Python and SQL exercises that run right in your browser.",
-      "materials": "Curated links and overviews for each course."
+      "materials": "Curated links and overviews for each course.",
+      "progress": "What you have opened and finished, and how much time you practised."
     }
   },
   "comingSoon": {
@@ -257,5 +259,39 @@
     "connected": "Connected to the GitHub account {{name}}.",
     "isInstructor": "You are recognised as an instructor.",
     "notListed": "This GitHub account (id {{id}}) is not on the instructor list."
+  },
+  "progress": {
+    "title": "Your progress",
+    "started": "Started",
+    "completed": "Completed",
+    "time": "Practice time",
+    "lastActive": "Last active",
+    "nothingYet": "Nothing started yet",
+    "nothingYetHint": "Open a material page, and your progress shows up here.",
+    "doneOf": "{{done}} of {{total}} done",
+    "browseAll": "Browse all",
+    "noneOfType": "Nothing started here yet.",
+    "markDone": "Mark as done",
+    "markNotDone": "Mark as not done",
+    "doneLabel": "Done",
+    "needsAccount": "Progress is saved with an account, and accounts are not set up for this site.",
+    "status": {
+      "done": "Done",
+      "inProgressPercent": "In progress · {{percent}} %"
+    }
+  },
+  "batchProgress": {
+    "title": "Progress",
+    "never": "not yet",
+    "cellHint": "{{done}} done, {{started}} started, {{total}} available",
+    "legend": "Done out of available per content type; (+n) = started but not done yet. Practice time counts only while the page is open and in use."
+  },
+  "time": {
+    "underMinute": "< 1 min",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   }
 }

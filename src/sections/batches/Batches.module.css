@@ -149,7 +149,7 @@
   font-weight: 600;
 }
 
-.table td:last-child {
+.actionCell {
   width: 1%;
   text-align: right;
 }
@@ -158,4 +158,25 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
+}
+
+.progressCard {
+  margin-top: var(--space-5);
+}
+
+.progressCard h2 {
+  font-size: var(--text-l);
+}
+
+.progressCard > p:last-child {
+  margin: var(--space-3) 0 0;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table tbody th {
+  font-weight: 600;
+  color: var(--ink);
 }

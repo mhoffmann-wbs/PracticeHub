@@ -5,6 +5,7 @@ import { flashcardsSection } from '../sections/flashcards';
 import { homeSection } from '../sections/home';
 import { materialsSection } from '../sections/materials';
 import { privacySection } from '../sections/privacy';
+import { progressSection } from '../sections/progress';
 import { quizzesSection } from '../sections/quizzes';
 import { searchSection } from '../sections/search';
 import { topicSection } from '../sections/topic';
@@ -18,6 +19,7 @@ export const sections: Section[] = [
   flashcardsSection,
   warmupsSection,
   materialsSection,
+  progressSection,
   searchSection,
   topicSection,
   batchesSection,
