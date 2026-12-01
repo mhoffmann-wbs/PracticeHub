@@ -1,0 +1,44 @@
+.bar {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.fill[data-done] {
+  background: var(--good);
+}
+
+.ring {
+  flex: none;
+}
+
+.track {
+  fill: none;
+  stroke: var(--surface-2);
+}
+
+.arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s;
+}
+
+.arc[data-done] {
+  stroke: var(--good);
+}
+
+.ringText {
+  fill: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

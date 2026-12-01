@@ -41,7 +41,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 
 | # | Step | Status |
 |---|---|---|
-| 1 | [Foundation: scaffold, CI/CD, app shell, design system, i18n, section registry](plan/01-foundation.md) | open |
+| 1 | [Foundation: scaffold, CI/CD, app shell, design system, i18n, section registry](plan/01-foundation.md) | done ✅ |
 | 2 | [Content pipeline, catalog, search and read-only learning material](plan/02-content-pipeline.md) | open |
 | 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | open |
 | 4 | [Progress tracking core](plan/04-progress-core.md) | open |

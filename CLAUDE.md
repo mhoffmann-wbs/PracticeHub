@@ -4,7 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Planning is done; no application code exists yet. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code. When step 1 lands, add the real commands (dev, build, lint, typecheck, test, single test, e2e, emulators) here.
+Early build: step 1 (app shell, design system, i18n, section registry, CI/CD) is done; sections are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
+
+## Commands
+
+```bash
+npm install
+npm run dev                            # Vite dev server; component gallery at #/dev/ui (dev only)
+npm run build                          # typecheck + production build into dist/ (base path from VITE_BASE, default /)
+npm run preview                        # serve dist/ locally
+npm run lint
+npm run typecheck
+npm test                               # Vitest unit tests
+npx vitest run src/app/routes.test.tsx # one test file
+npx vitest run -t "test name"          # one test by name
+npm run test:e2e                       # Playwright: builds with VITE_BASE=/PracticeHub/ and tests desktop + phone
+npx playwright install chromium        # once, before the first e2e run
+```
+
+CI (`.github/workflows/ci.yml`) runs lint, unit tests, build and e2e on PRs and pushes to `main`; `deploy.yml` deploys `main` to GitHub Pages (Pages source must be "GitHub Actions").
 
 ## What this is
 
@@ -15,8 +33,10 @@ Static site on GitHub Pages; content as Markdown with YAML front matter in the r
 ## Rules that apply everywhere
 
 - **Subagents run on Sonnet** (`model: "sonnet"`) whenever that is reasonable: searches, reviews, doc updates. Use a stronger model only for work that needs it.
-- Boundaries: only `src/data/` imports Firebase, only `src/publish/` calls the GitHub API, only `src/runners/` creates workers (to be enforced by ESLint). Everything from outside is `unknown` until parsed with zod.
-- Sections (quizzes, flashcards, warmups, material, live, dashboard, today) plug in through the section registry; adding a section must not require layout changes.
+- Boundaries: only `src/data/` imports Firebase and only `src/runners/` creates workers (both ESLint errors elsewhere); only `src/publish/` calls the GitHub API. Everything from outside is `unknown` until parsed with zod.
+- Sections plug in through the registry: a folder in `src/sections/<name>/` exporting a `Section` (`src/app/section.ts`) and one line in `src/app/sections.ts`. The shell builds routes and navigation (side nav on desktop, bottom nav on phones) from it; adding a section must not require layout changes. Extend the `Section` interface when a step needs a new hook (progress, dashboard columns, Today items) rather than special-casing sections in the shell.
+- Styling: CSS modules on the tokens in `src/ui/tokens.css` (light and dark, course colours); no hard-coded colours in components. Shared components live in `src/ui/` and are shown in the dev gallery (`src/sections/dev-ui/`); add new ones there. Markdown is rendered only through `src/ui/Markdown.tsx` (raw HTML disabled).
+- Full-page states (placeholders, not found) use `EmptyState` with `headingLevel={1}`, so every page has one `h1`; set the tab title with `usePageTitle`.
 - Content items, questions, cards and tasks have stable ids; progress is keyed by them. Never renumber or regenerate existing ids.
 - Correct answers must never appear in the built item JSON; they go to the `.key.json` files.
 - Security lives in Firestore rules, generated from `scripts/rules/firestore.rules.tmpl` and `content/instructors.yml`; every rules change needs a rules test.

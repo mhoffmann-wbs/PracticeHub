@@ -1,0 +1,84 @@
+{
+  "app": {
+    "name": "PracticeHub",
+    "skipToContent": "Zum Inhalt springen"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "home": "Start",
+    "quizzes": "Quizze",
+    "flashcards": "Karteikarten",
+    "warmups": "Warm-ups",
+    "materials": "Material"
+  },
+  "topbar": {
+    "search": "Suche",
+    "searchPlaceholder": "Quizze, Karten, Warm-ups durchsuchen…",
+    "searchSoon": "Die Suche kommt zusammen mit dem Inhaltskatalog."
+  },
+  "theme": {
+    "change": "Design: {{current}}. Wechseln zu {{next}}",
+    "system": "System",
+    "light": "hell",
+    "dark": "dunkel"
+  },
+  "language": {
+    "switchTo": "Sprache wechseln zu {{language}}",
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "account": {
+    "label": "Konto",
+    "signInSoon": "Konten kommen bald. Bis dahin kannst du hier alles frei ausprobieren."
+  },
+  "home": {
+    "title": "Willkommen bei PracticeHub",
+    "lead": "Übe Data- und Cloud-Skills auf deine Art: Quizze, Karteikarten, kleine Coding-Warm-ups und ausgewähltes Lernmaterial.",
+    "sections": {
+      "quizzes": "Eine Frage pro Seite – allein, mit Zeitlimit oder live mit deiner Klasse.",
+      "flashcards": "Kartenstapel pro Thema mit Wiederholung in Abständen, damit du übst, was fällig ist.",
+      "warmups": "Kurze Python- und SQL-Übungen, die direkt im Browser laufen.",
+      "materials": "Ausgewählte Links und Übersichten für jeden Kurs."
+    }
+  },
+  "comingSoon": {
+    "body": "Dieser Teil von PracticeHub wird gerade gebaut und erscheint bald hier."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "body": "Diese Seite gibt es nicht, oder sie ist umgezogen.",
+    "home": "Zur Startseite"
+  },
+  "ui": {
+    "close": "Schließen",
+    "dismiss": "Ausblenden",
+    "percentComplete": "{{value}} % erledigt"
+  },
+  "devUi": {
+    "title": "Komponentengalerie",
+    "buttons": "Buttons",
+    "primary": "Primär",
+    "secondary": "Sekundär",
+    "ghost": "Dezent",
+    "danger": "Gefahr",
+    "small": "Klein",
+    "disabled": "Deaktiviert",
+    "info": "Information",
+    "tags": "Tags",
+    "progress": "Fortschritt",
+    "cards": "Karten und Zustände",
+    "card": "Eine Karte",
+    "empty": "Noch nichts hier",
+    "overlays": "Dialoge und Hinweise",
+    "openDialog": "Dialog öffnen",
+    "toast": "Hinweis",
+    "toastInfo": "Etwas ist passiert.",
+    "toastSuccess": "Gespeichert.",
+    "toastError": "Das hat nicht geklappt.",
+    "dialogTitle": "Ein Dialog",
+    "dialogBody": "Escape, der Schließen-Button oder ein Klick auf den Hintergrund schließt ihn.",
+    "tabsAndMarkdown": "Tabs und Markdown",
+    "rendered": "Gerendert",
+    "source": "Quelltext"
+  }
+}

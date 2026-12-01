@@ -4,7 +4,7 @@ Goal: an empty but deployable app with the shell, design system, i18n and the se
 
 ## Scope
 
-- **Scaffold**: Vite + React + TypeScript (strict), ESLint (typescript-eslint, react-hooks, `no-restricted-imports` for the boundaries in [architecture.md](../architecture.md#rules-that-apply-everywhere)), Vitest with jsdom, Playwright, Prettier settings matching the escape rooms. `package.json` scripts: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test:e2e`.
+- **Scaffold**: Vite + React + TypeScript (strict), ESLint (typescript-eslint, react-hooks, `no-restricted-imports` for the boundaries in [architecture.md](../architecture.md#rules-that-apply-everywhere)), Vitest with jsdom, Playwright. `package.json` scripts: `dev`, `build`, `preview`, `lint`, `typecheck`, `test`, `test:e2e`. (No Prettier: the escape rooms don't use it either.)
 - **Base path**: `vite.config.ts` reads `VITE_BASE` (default `/`); the deploy workflow sets it to `/${{ github.event.repository.name }}/`, so the repo owner and name can change without code changes.
 - **Routing**: React Router in hash mode. Routes come from the section registry.
 - **Section registry** (`src/app/sections.ts`): each section exports `{ id, routes, nav: { icon, labelKey, order, roles }, contentTypes?, progressPercent?, dashboardColumns?, todayItems? }`. Start with placeholder sections (Home, Quizzes, Flashcards, Warmups, Material) that render "coming soon".

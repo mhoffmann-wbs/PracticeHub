@@ -1,0 +1,84 @@
+{
+  "app": {
+    "name": "PracticeHub",
+    "skipToContent": "Skip to content"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "quizzes": "Quizzes",
+    "flashcards": "Flashcards",
+    "warmups": "Warmups",
+    "materials": "Material"
+  },
+  "topbar": {
+    "search": "Search",
+    "searchPlaceholder": "Search quizzes, cards, warmups…",
+    "searchSoon": "Search arrives together with the content catalog."
+  },
+  "theme": {
+    "change": "Theme: {{current}}. Switch to {{next}}",
+    "system": "system",
+    "light": "light",
+    "dark": "dark"
+  },
+  "language": {
+    "switchTo": "Switch language to {{language}}",
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "account": {
+    "label": "Account",
+    "signInSoon": "Accounts are coming soon. Until then, everything here is open to try."
+  },
+  "home": {
+    "title": "Welcome to PracticeHub",
+    "lead": "Practise data and cloud skills your way: quizzes, flashcards, small coding warmups and hand-picked learning material.",
+    "sections": {
+      "quizzes": "One question per page, on your own, timed, or live with your class.",
+      "flashcards": "Packs per topic with spaced repetition, so you review what's due.",
+      "warmups": "Short Python and SQL exercises that run right in your browser.",
+      "materials": "Curated links and overviews for each course."
+    }
+  },
+  "comingSoon": {
+    "body": "This part of PracticeHub is being built and will appear here soon."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page doesn't exist, or it moved.",
+    "home": "Back to home"
+  },
+  "ui": {
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "percentComplete": "{{value}} % complete"
+  },
+  "devUi": {
+    "title": "Component gallery",
+    "buttons": "Buttons",
+    "primary": "Primary",
+    "secondary": "Secondary",
+    "ghost": "Ghost",
+    "danger": "Danger",
+    "small": "Small",
+    "disabled": "Disabled",
+    "info": "Information",
+    "tags": "Tags",
+    "progress": "Progress",
+    "cards": "Cards and states",
+    "card": "A card",
+    "empty": "Nothing here yet",
+    "overlays": "Dialogs and toasts",
+    "openDialog": "Open dialog",
+    "toast": "Toast",
+    "toastInfo": "Something happened.",
+    "toastSuccess": "Saved.",
+    "toastError": "That didn't work.",
+    "dialogTitle": "A dialog",
+    "dialogBody": "Escape, the close button or a click on the backdrop closes it.",
+    "tabsAndMarkdown": "Tabs and Markdown",
+    "rendered": "Rendered",
+    "source": "Source"
+  }
+}

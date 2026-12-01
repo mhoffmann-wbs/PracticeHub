@@ -1,0 +1,87 @@
+.markdown {
+  overflow-wrap: break-word;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 1.4em;
+  margin: 0 0 var(--space-3);
+}
+
+.markdown li + li {
+  margin-top: var(--space-1);
+}
+
+.markdown blockquote {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+
+.markdown :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+}
+
+.markdown pre {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  margin: 0 0 var(--space-3);
+  display: block;
+  overflow-x: auto;
+}
+
+.markdown th,
+.markdown td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.markdown th {
+  background: var(--surface-2);
+}
+
+/* Code highlighting from the same tokens, so it follows the theme. */
+.markdown :global(.hljs-keyword),
+.markdown :global(.hljs-built_in),
+.markdown :global(.hljs-literal) {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.markdown :global(.hljs-string),
+.markdown :global(.hljs-regexp) {
+  color: var(--good);
+}
+
+.markdown :global(.hljs-number),
+.markdown :global(.hljs-symbol) {
+  color: var(--warn);
+}
+
+.markdown :global(.hljs-comment) {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.markdown :global(.hljs-title),
+.markdown :global(.hljs-attr) {
+  color: var(--course-data-science);
+}

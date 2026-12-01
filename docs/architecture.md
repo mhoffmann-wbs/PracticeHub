@@ -21,7 +21,7 @@ GitHub repo ──(GitHub Actions: validate, build content, build app, deploy ru
 
 ## Stack
 
-Vite, TypeScript (strict), React, React Router in hash mode (GitHub Pages has no server-side routing), zod for every external input, i18next (EN/DE), CodeMirror 6, MiniSearch for client-side search, `ts-fsrs` for spaced repetition, sql.js and Pyodide in Web Workers, Firebase JS SDK (modular), Vitest, Playwright, Firebase Emulator Suite for local and CI tests. Styling is plain CSS (CSS modules) on design tokens with light and dark mode.
+Vite, TypeScript (strict), React, React Router in hash mode (GitHub Pages has no server-side routing), zod for every external input, i18next (EN/DE), lucide-react icons, markdown-it with highlight.js (core build, a few languages) for Markdown, CodeMirror 6, MiniSearch for client-side search, `ts-fsrs` for spaced repetition, sql.js and Pyodide in Web Workers, Firebase JS SDK (modular), Vitest, Playwright, Firebase Emulator Suite for local and CI tests. Styling is plain CSS (CSS modules) on design tokens with light and dark mode.
 
 Reuse from `../DataScienceEscapeRooms` where it fits: the Pyodide and sql.js worker runners (`src/runners/`, `pythonCore.ts`, `sqlCore.ts`), the answer-hashing approach (`rooms/answers.ts`), the i18n key-parity test, the deploy workflow, and later the Trystero transport and A/V code (`src/net/`, `src/av/`). Copy and adapt rather than share a package; the projects evolve separately.
 
@@ -58,6 +58,8 @@ docs/
 ## Section registry
 
 Every top-level area (Quizzes, Flashcards, Warmups, Material, Live, Dashboard, Today) is a section module that registers itself: route(s), navigation entry (icon, label key, order, which roles see it), content type(s) it owns, its progress percentage function, and optional dashboard columns and "Today" contributions. The shell renders navigation and routes from the registry. Adding a new section means adding a folder and one registry line; the layout doesn't change.
+
+Built in step 1: `src/app/section.ts` (the `Section` interface with `id`, `path`, `routes`, `nav`, `contentTypes`; later steps add the hooks above when they need them), `src/app/sections.ts` (the list), `src/app/routes.tsx` (routes from the list, nested under the `Shell` layout, plus a not-found route), and `SectionsContext` (the visible navigation entries, e.g. for the home page's section cards). Dev-only sections (the component gallery) are added only when `import.meta.env.DEV` and load lazily, so they stay out of production bundles.
 
 ## Content pipeline
 

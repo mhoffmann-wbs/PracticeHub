@@ -1,0 +1,109 @@
+/* Design tokens. Components use only these variables, so both themes follow automatically.
+   Light is the default; dark applies when the system prefers it (unless the user chose light)
+   or when the user chose dark. */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #efefea;
+  --line: #deded8;
+  --ink: #1c1e22;
+  --muted: #5f646b;
+  --accent: #3555d0;
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --good: #2b8a3e;
+  --warn: #c25e00;
+  --bad: #c92a2a;
+  --focus: color-mix(in srgb, var(--accent) 55%, transparent);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06), 0 1px 1px rgb(0 0 0 / 0.04);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.06);
+  --backdrop: rgb(20 22 26 / 0.45);
+
+  /* Course colours; content/courses.yml refers to these by course id (step 2). */
+  --course-data-science: #6741d9;
+  --course-data-analytics: #1971c2;
+  --course-cloud-computing: #0b8a6a;
+  --course-cloud-engineering: #c25e00;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --text-xs: 0.75rem;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --leading: 1.55;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+  --radius-full: 999px;
+
+  --topbar-h: 56px;
+  --sidenav-w: 220px;
+  --bottomnav-h: 60px;
+  --content-max: 1080px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --bg: #121417;
+    --surface: #1a1d21;
+    --surface-2: #23272d;
+    --line: #32373e;
+    --ink: #e7e9ec;
+    --muted: #9ca2a9;
+    --accent: #849dff;
+    --accent-ink: #0e1222;
+    --good: #5bc46f;
+    --warn: #ff9f43;
+    --bad: #ff7070;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-2: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+    --backdrop: rgb(0 0 0 / 0.6);
+
+    --course-data-science: #9d82f7;
+    --course-data-analytics: #5aa9f0;
+    --course-cloud-computing: #3fcf9f;
+    --course-cloud-engineering: #ffa94d;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #121417;
+  --surface: #1a1d21;
+  --surface-2: #23272d;
+  --line: #32373e;
+  --ink: #e7e9ec;
+  --muted: #9ca2a9;
+  --accent: #849dff;
+  --accent-ink: #0e1222;
+  --good: #5bc46f;
+  --warn: #ff9f43;
+  --bad: #ff7070;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  --backdrop: rgb(0 0 0 / 0.6);
+
+  --course-data-science: #9d82f7;
+  --course-data-analytics: #5aa9f0;
+  --course-cloud-computing: #3fcf9f;
+  --course-cloud-engineering: #ffa94d;
+}

@@ -1,0 +1,25 @@
+import type { z } from 'zod';
+
+// Every browser storage key starts with "ph." and every stored value is validated on load:
+// corrupt or outdated data counts as missing (docs/architecture.md, "Storage in the browser").
+const PREFIX = 'ph.';
+
+export function readStored<T>(key: string, schema: z.ZodType<T>): T | undefined {
+  try {
+    const raw = localStorage.getItem(PREFIX + key);
+    if (raw === null) return undefined;
+    const parsed = schema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    // storage unavailable (private mode, blocked) or not JSON
+    return undefined;
+  }
+}
+
+export function writeStored(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+  } catch {
+    // storage unavailable or full; the app keeps working without persistence
+  }
+}
