@@ -1,0 +1,74 @@
+[
+  {
+    "id": "1.1-c01",
+    "objectiveId": "1.1.1",
+    "front": "Name the six advantages of cloud computing that AWS lists.",
+    "back": "Trade fixed for variable expense; massive economies of scale; stop guessing capacity; increase speed and agility; stop spending money running and maintaining data centres; go global in minutes. Learn them as a set: the exam describes one and asks you to name it."
+  },
+  {
+    "id": "1.1-c02",
+    "objectiveId": "1.1.1",
+    "front": "Priya Raman wants to avoid buying servers before knowing how Tallgrass will use them. Which cloud advantage is that?",
+    "back": "Trade fixed expense for variable expense. Instead of a large upfront investment, you pay only when you consume resources and only for the amount consumed."
+  },
+  {
+    "id": "1.1-c03",
+    "objectiveId": "1.1.1",
+    "front": "Tallgrass no longer has to decide three years ahead how many servers it needs. Which advantage is that?",
+    "back": "Stop guessing capacity. You get as much or as little as you need and can scale up or down with a few minutes' notice, so there are no idle servers and no running out."
+  },
+  {
+    "id": "1.1-c04",
+    "objectiveId": "1.1.1",
+    "front": "Which advantages are about money, and which are about how fast and how widely you can act?",
+    "back": "Money: variable expense, economies of scale, no data-centre upkeep. Speed and reach: stop guessing capacity, speed and agility, go global in minutes. Sort the scenario's key words into one of these two groups first."
+  },
+  {
+    "id": "1.1-c05",
+    "objectiveId": "1.1.2",
+    "front": "Dale Okafor wants customers in Germany to get faster tracking pages. What benefit of AWS global infrastructure fits?",
+    "back": "Global reach. Deploy the application in a Region near those customers. Shorter distance means lower latency (less delay between request and response). A bigger server in a distant Region does not fix distance."
+  },
+  {
+    "id": "1.1-c06",
+    "objectiveId": "1.1.2",
+    "front": "Tallgrass opens a depot in a new country. Why is that faster on AWS than building a local data centre?",
+    "back": "Speed of deployment plus global reach. The infrastructure already exists, so Sam Whitfield can launch resources in a nearby Region in minutes, with no hardware order, rack space or delivery wait."
+  },
+  {
+    "id": "1.1-c07",
+    "objectiveId": "1.1.2",
+    "front": "What is the difference between a Region and an Availability Zone?",
+    "back": "A Region is a physical location in the world; an Availability Zone is one or more separate data centres inside a Region, with their own power and networking. Each Region contains multiple Availability Zones."
+  },
+  {
+    "id": "1.1-c08",
+    "objectiveId": "1.1.2",
+    "front": "Marta Lindqvist asks how a Region choice helps with rules about where data lives. What is the answer?",
+    "back": "You pick the Region where the data is stored, so it can stay in a particular country or area when rules require it. This is another benefit of global infrastructure, besides lower latency."
+  },
+  {
+    "id": "1.1-c09",
+    "objectiveId": "1.1.3",
+    "front": "A load balancer sends tracking traffic to two Availability Zones, and one data centre fails but the portal stays up. Which concept?",
+    "back": "High availability: the system stays reachable despite failure, mainly through redundancy (more than one copy of each important part, in separate places)."
+  },
+  {
+    "id": "1.1-c10",
+    "objectiveId": "1.1.3",
+    "front": "Every November Tallgrass traffic triples, then falls in January. Capacity follows automatically. Which concept?",
+    "back": "Elasticity: capacity grows and shrinks automatically to match demand. The key word is automatic and in both directions, so you do not pay for idle servers afterwards."
+  },
+  {
+    "id": "1.1-c11",
+    "objectiveId": "1.1.3",
+    "front": "Sam Whitfield builds a test environment before lunch and deletes it after. Which concept does that show?",
+    "back": "Agility: resources are a click away and cheap to try, so ideas can be tested quickly and dropped without a lasting cost. Look for time to market and freedom to experiment."
+  },
+  {
+    "id": "1.1-c12",
+    "objectiveId": "1.1.3",
+    "front": "How is elasticity different from scalability?",
+    "back": "Scalability means handling more load by adding capacity. Elasticity also gives capacity back when demand falls, quickly and usually without human action. If a scenario says capacity is added and removed automatically, choose elasticity."
+  }
+]

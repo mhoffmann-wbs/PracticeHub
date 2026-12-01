@@ -1,0 +1,85 @@
+# Build plan
+
+PracticeHub is a practice platform for Data Science, Data Analytics, Cloud Computing and Cloud Engineering students. Students work through quizzes (self-paced, timed or live in class), flashcard packs with spaced repetition, small Python and SQL warmup exercises that run in the browser, and curated learning material. Instructors create and import content (which turns into GitHub pull requests), share it with their batches, run live quizzes, and follow every student's progress.
+
+It is a static site on GitHub Pages. Content lives in the repository as Markdown files; accounts, batches, progress and live sessions live in Firebase (free Spark plan).
+
+This file tracks *what* gets built and in which order. Each step has its own file in [plan/](plan/) with scope, design and acceptance criteria. Cross-cutting design (stack, repository layout, content pipeline, data model, security) is in [architecture.md](architecture.md). Mark steps done here as they land and add new ideas to "Ideas not yet scheduled".
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Hosting | Static site on GitHub Pages, deployed by GitHub Actions: `github.com/mhoffmann-wbs/PracticeHub`, served at `mhoffmann-wbs.github.io/PracticeHub/`. Base path and repo name still come from the workflow, never hard-coded |
+| Stack | Vite, TypeScript, React, zod, i18next, CodeMirror 6, Vitest, Playwright; plain CSS with design tokens, light and dark mode, no UI framework |
+| Ownership | Starts under Markus's business accounts (GitHub user, Firebase project on the business Google account); may move to central WBS accounts later. The default Pages URL is fine even though it changes on transfer. Handover: transfer the repo, add the WBS Google account as Firebase project Owner (the project and its data stay), transfer or recreate the GitHub OAuth app. Firebase console access is for project admins only; instructors get their role through `instructors.yml`, not the console |
+| Data store | Firebase Spark plan: Authentication, Cloud Firestore (EU location), Realtime Database only if needed for A/V signalling. No Cloud Functions (they need the paid Blaze plan) |
+| Swappability | All Firebase access goes through `src/data/`; nothing else imports the Firebase SDK, so the backend can be replaced later |
+| Student login | Email and password (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches |
+| Instructors | Allowlist in the repo (`content/instructors.yml`). The deploy workflow generates the Firestore security rules from it. Instructors also link a GitHub account to publish content |
+| Content → PR | Instructors sign in with GitHub through Firebase Auth's GitHub provider, which hands the app a GitHub token; the app creates branch, commit and pull request with the GitHub REST API. No server |
+| Offline authoring | Content can be written directly in the repo; the same files the editors produce. CI validates every file |
+| Content format | One Markdown file per quiz, flashcard subtopic, warmup and material page, with YAML front matter. Datasets stored next to the content in the repo |
+| Visibility | Content is public or hidden. Hidden content is listed only for batches it is shared with. This is UI hiding: the repo is public |
+| Answers | Correct answers are written in the source files (public in the repo, like the escape rooms' solutions) but are stripped from the app's data at build time: the app checks answers against salted hashes and loads the plain answer key only after an attempt is submitted |
+| Batches | Every logged-in student sees all public content. The batch decides which instructors see their progress and which hidden, timed and live quizzes they get |
+| Progress | Opened, completed and percentage per item; scores and per-question correctness; time spent and last activity; weak topics by tag |
+| Quiz types | Info slide, single choice, multiple select, word cloud, scale, ranking, open text, numeric; live extras: reactions and anonymous Q&A |
+| Quiz modes | Self-paced, timed (window set by the instructor), live (instructor-driven, results after each question or at the end, optional leaderboard with speed points). Every past attempt and live session can be revisited |
+| Student-made quizzes | Kept in the browser; shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes) |
+| Flashcards | Packs with subtopics, spaced repetition (FSRS) plus a browse mode; importers for the CLF-C02 JSON, the Tableau HTML format, CSV/TSV, by file or URL |
+| Warmups | SQL on SQLite (sql.js) with a MySQL-dump converter and MySQL function shims; Python on Pyodide with pandas, numpy, scikit-learn, matplotlib/seaborn and URL fetching. Optional automatic checking against the reference solution |
+| Live communication | Live quizzes first (Firestore realtime). Voice, video and chat later, by porting the Trystero code from DataScienceEscapeRooms |
+| Names | Display name chosen at sign-up and editable; instructors also see the email. Students can hide themselves from leaderboards |
+| Data protection | Use of Google/Firebase is already covered at WBS. Firestore stays in the EU; Firebase Authentication processes account data in the US. The app has a privacy page (step 3), and the Firebase project accepts Google's data processing terms |
+| Language | UI in English and German; content in whatever language it is written in (front matter `lang`) |
+| Order | Foundation, content pipeline, accounts, progress, then quizzes (self-paced → publishing → timed → live), flashcards, warmups, dashboard, engagement |
+
+## Steps
+
+Each step ends with typecheck, lint, tests and build passing, the step's acceptance criteria met, docs updated, and a git commit.
+
+| # | Step | Status |
+|---|---|---|
+| 1 | [Foundation: scaffold, CI/CD, app shell, design system, i18n, section registry](plan/01-foundation.md) | open |
+| 2 | [Content pipeline, catalog, search and read-only learning material](plan/02-content-pipeline.md) | open |
+| 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | open |
+| 4 | [Progress tracking core](plan/04-progress-core.md) | open |
+| 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | open |
+| 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | open |
+| 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | open |
+| 8 | [Live quizzes](plan/08-live-quizzes.md) | open |
+| 9 | [Flashcards](plan/09-flashcards.md) | open |
+| 10 | [Warmups: SQL](plan/10-warmups-sql.md) | open |
+| 11 | [Warmups: Python](plan/11-warmups-python.md) | open |
+| 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | open |
+| 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | open |
+| 14 | [Report a problem](plan/14-report-problem.md) | open |
+| 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | open |
+
+Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
+
+## Needed from you
+
+- **Firebase project** (step 3): create it in the console with Firestore in an EU location; the setup checklist is in step 3.
+- **GitHub OAuth app** for the instructor sign-in (step 6), registered under the repository owner.
+- **Museum database dump** for the SQL warmups; decided at the start of step 10. Until then the SQL runner and tests use a small made-up dataset with the same table names (`works`, `product_prices`, `museums`, `artists`).
+- **Access to the KMeans Google Sheet** (step 11): it is downloaded once, student names are replaced by `student_01`, `student_02`, ..., other identifying columns are dropped, and the snapshot is committed as a dataset. The warmup then no longer reads the sheet.
+
+## Known limits
+
+- The repository is public, so hidden quizzes and answer keys can be read there by anyone who looks. Hashes only keep answers out of the running app; for choice questions they stop casual peeking, not a determined student.
+- Self-paced and timed scores are computed in the student's browser. Instructors' views re-score timed and live answers from the stored responses with the answer key, so those scores can't be faked, but a student can still look answers up.
+- Firebase Spark limits: 50,000 document reads and 20,000 writes per day, 1 GiB stored. The data model keeps per-student summaries and batches writes so a class of 30 stays far below them; see [architecture.md](architecture.md#quotas).
+- MySQL-only features (stored procedures, `DELIMITER`, some date functions) don't run on SQLite. Exercises that need them are flagged at import and can't be auto-checked.
+- Fetching data from URLs in Python works only where the server allows cross-origin requests.
+- GitHub Pages serves no Git LFS files and the repo should stay well under 1 GB, so individual datasets should stay below ~50 MB.
+
+## Ideas not yet scheduled
+
+- Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
+- Installable app (PWA) with offline flashcards.
+- Anki export of flashcard packs.
+- Instructor-promoted student quizzes (a student's shared quiz turned into a PR).
+- Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
+- Answer keys in Firestore, readable only after submission, for content that must not be public.

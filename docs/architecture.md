@@ -1,0 +1,161 @@
+# Architecture
+
+Cross-cutting design for PracticeHub. The build order is in [PLAN.md](PLAN.md); each step file refines the parts it builds. Keep this file in step with the code once code exists.
+
+## Overview
+
+```
+GitHub repo ──(GitHub Actions: validate, build content, build app, deploy rules)──► GitHub Pages (static app + content JSON + datasets)
+   ▲                                                                                     │
+   │ pull requests (GitHub REST API, instructor's GitHub token)                          │
+   └──────────────────────────────── browser ◄───────────────────────────────────────────┘
+                                        │
+                                        ▼
+                         Firebase: Auth, Firestore (EU)
+                  accounts · batches · progress · assignments · live sessions · reports
+```
+
+- **Content** (what students practise) lives in the repo and is versioned through pull requests.
+- **State** (who did what, batches, live sessions) lives in Firestore.
+- **Code execution** (Python, SQL) runs in the student's browser in Web Workers.
+
+## Stack
+
+Vite, TypeScript (strict), React, React Router in hash mode (GitHub Pages has no server-side routing), zod for every external input, i18next (EN/DE), CodeMirror 6, MiniSearch for client-side search, `ts-fsrs` for spaced repetition, sql.js and Pyodide in Web Workers, Firebase JS SDK (modular), Vitest, Playwright, Firebase Emulator Suite for local and CI tests. Styling is plain CSS (CSS modules) on design tokens with light and dark mode.
+
+Reuse from `../DataScienceEscapeRooms` where it fits: the Pyodide and sql.js worker runners (`src/runners/`, `pythonCore.ts`, `sqlCore.ts`), the answer-hashing approach (`rooms/answers.ts`), the i18n key-parity test, the deploy workflow, and later the Trystero transport and A/V code (`src/net/`, `src/av/`). Copy and adapt rather than share a package; the projects evolve separately.
+
+## Repository layout (target)
+
+```
+content/
+  site.yml                 # site title, default language, course list
+  courses.yml              # course tags: id, name (EN/DE), colour
+  topics.yml               # topic tags: id, name (EN/DE), courses they belong to
+  instructors.yml          # instructor allowlist: email, GitHub login
+  quizzes/<id>.md
+  flashcards/<packId>/pack.md + <subtopicId>.md
+  warmups/<id>/warmup.md (+ expected.json, starter files)
+  datasets/<datasetId>/dataset.yml + data files (.sqlite, .csv, .parquet)
+  materials/<id>.md
+scripts/                   # Node CLIs: build-content, content ids, importers, mysql2sqlite, rules generation
+src/
+  app/                     # shell, routing, layout, section registry
+  sections/<name>/         # one folder per section: quizzes, flashcards, warmups, materials, live, dashboard, today
+  content/                 # zod schemas, Markdown parsers, catalog loading, search
+  data/                    # the only place that imports Firebase: auth, batches, progress, live, reports
+  publish/                 # GitHub API: branches, commits, pull requests
+  runners/                 # Pyodide and sql.js workers
+  ui/                      # shared components (buttons, dialogs, Markdown view, charts, code editor)
+  i18n/locales/{en,de}.json
+firestore.rules            # generated from scripts/rules/firestore.rules.tmpl + content/instructors.yml
+firestore.indexes.json
+tests/fixtures/            # importer fixtures (the original example inputs)
+tests/e2e/                 # Playwright against the emulators
+docs/
+```
+
+## Section registry
+
+Every top-level area (Quizzes, Flashcards, Warmups, Material, Live, Dashboard, Today) is a section module that registers itself: route(s), navigation entry (icon, label key, order, which roles see it), content type(s) it owns, its progress percentage function, and optional dashboard columns and "Today" contributions. The shell renders navigation and routes from the registry. Adding a new section means adding a folder and one registry line; the layout doesn't change.
+
+## Content pipeline
+
+1. Authors write Markdown files in `content/` by hand or through the in-app editors (which open a PR with the same files).
+2. `scripts/build-content.ts` (also run as a Vite plugin in dev, with watch) parses every file, validates it with the zod schemas in `src/content/`, checks tags against `courses.yml`/`topics.yml`, checks ids are unique and stable, and writes to `public/content/` (git-ignored):
+   - `catalog.json`: every item's key, type, title, tags, language, visibility, counts and a search excerpt. Hidden items are included with `visibility: "hidden"`; the app lists them only where an assignment shares them.
+   - `<type>/<id>.json`: the item for the player, **with answers replaced by salted hashes** (see [Answers](#answers-and-hashing)).
+   - `<type>/<id>.key.json`: plain answers, explanations and reference solutions, fetched only after an attempt is submitted, for instructors, or for revisiting.
+   - Datasets copied (and gzip-compressed where it helps) to `public/content/datasets/`.
+3. `npm run content:check` runs the same validation without writing; CI fails on any error.
+
+**Stable ids.** Every item has an `id` in its front matter, and every question, card and task has a short id (`{#q-3f9a}`). Progress, attempts and live responses are keyed by these ids, so edits keep history. `npm run content:ids` fills in missing ids; the editors do it automatically; the validator rejects duplicates. Deleting a question orphans its old progress (ignored in percentages). Changing the meaning of a question should get a new id.
+
+**Content keys.** An item is addressed as `<type>:<id>`, e.g. `quiz:uml-basics`, `cards:pandas`, `warmup:sql-museum-2`, `material:links`.
+
+**Common front matter** (each type adds its own fields):
+
+```yaml
+id: uml-basics               # kebab-case, unique per type, never changed
+title: Unsupervised ML basics
+courses: [data-science]      # from content/courses.yml
+topics: [uml, kmeans]        # from content/topics.yml
+lang: en                     # en | de
+visibility: public           # public | hidden
+authors: [mhoffmann-wbs]     # GitHub logins, filled in by the editors
+description: Optional one-liner for cards and search.
+```
+
+## Answers and hashing
+
+- The build replaces every correct answer with `sha256(salt + itemKey + questionId + normalizedAnswer)`; the salt is per build and shipped with the item (hashes stop casual reading of the JSON, not brute force).
+- Normalisation per answer kind: choice sets become the sorted option ids joined with commas; text is trimmed, case-folded and whitespace-collapsed (with an author-defined list of accepted answers); numbers are checked against a tolerance range, which can't be hashed, so numeric answers stay in the key file and are checked after submission.
+- The key file is fetched after submission, in review, by instructors, and for live sessions by the host. It is a public URL: this is a convenience boundary, not security (see Known limits in [PLAN.md](PLAN.md)).
+
+## Firebase data model
+
+Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth user id.
+
+| Path | Contents | Who can read / write |
+|---|---|---|
+| `users/{uid}` | displayName, email, locale, createdAt, hideFromLeaderboards, batchIds[] | owner r/w (not batchIds); instructors of a shared batch read |
+| `batches/{batchId}` | name, course, startDate, endDate, instructorEmails[], archived | members and instructors read; instructors write |
+| `batches/{batchId}/members/{uid}` | displayName, joinedAt, joinCode | created by the student when the join code matches; instructors read/delete |
+| `joinCodes/{code}` | batchId, createdBy, expiresAt | `get` by anyone signed in who knows the code (no `list`); instructors write |
+| `progress/{uid}/items/{contentKey}` | openedAt, lastActiveAt, completedAt, percent, score, maxScore, timeSpentSec, details (per question/card/task) | owner r/w; instructors of a shared batch read |
+| `summaries/{uid}` | one document per student: map contentKey → {percent, score, completed, timeSpentSec, lastActiveAt}, plus streak, xp, badges, topic stats | owner r/w; instructors of a shared batch read |
+| `attempts/{attemptId}` | uid, contentKey, mode (self/timed/live), assignmentId?, sessionId?, startedAt, submittedAt, answers, score | owner create/read; instructors read |
+| `assignments/{assignmentId}` | batchId, contentKey, kind (share/timed), opensAt, closesAt, durationMin, releaseResults, createdBy | batch members read; instructors write |
+| `liveSessions/{sessionId}` | batchIds[], quizId, hostUid, phase, questionIndex, questionOpenedAt, questionClosesAt, settings, endedAt | batch members read; host writes |
+| `liveSessions/{sessionId}/responses/{questionId}_{uid}` | uid, answer, answeredAt (= request.time) | owner create while the question is open; host reads |
+| `liveSessions/{sessionId}/results/{questionId}` | aggregated counts, word-cloud terms, leaderboard snapshot | host writes; members read |
+| `liveSessions/{sessionId}/scores/{uid}` | that student's points per question and total | host writes; owner reads |
+| `liveSessions/{sessionId}/qna/{id}`, `reactions/{id}` | anonymous questions with upvotes; emoji reactions | members create; host moderates |
+| `reports/{reportId}` | contentKey, itemId, uid, message, status | signed-in create; instructors read/write |
+
+Students never read other students' documents; aggregated live results reach them only through `results/` documents the host writes.
+
+### Security rules
+
+`scripts/rules/firestore.rules.tmpl` is the hand-written source; `npm run rules:build` injects the instructor email list from `content/instructors.yml` into `isInstructor()` (`request.auth.token.email in [...] && request.auth.token.email_verified`) and writes `firestore.rules`. Rules are tested with `@firebase/rules-unit-testing` against the emulator. The deploy workflow runs `firebase deploy --only firestore:rules,firestore:indexes` with a service-account secret, so adding an instructor is a PR to `instructors.yml`.
+
+Key rules: batch membership is created only when `get(/joinCodes/$(code)).data.batchId == batchId` and the code hasn't expired; live responses only while `request.time < questionClosesAt` and with `answeredAt == request.time` (honest speed points); assignment windows checked on timed attempts.
+
+### Quotas
+
+Spark plan: 50k reads, 20k writes, 20k deletes per day. Rules of thumb that keep a class of ~30 far below them:
+
+- Progress writes are debounced (at most one write per item per 30 s, plus on leaving the page) and update `items/{contentKey}` and `summaries/{uid}` in one batch.
+- Dashboards read `summaries/` (one document per student), not every item document.
+- Flashcard review state is one document per pack, not per card.
+- Live sessions: students listen to the session document and the current `results/` document only; the host listens to `responses/` of the current question.
+- The service shows a quiet banner when Firestore reports quota errors, and practice still works locally (writes retry later via Firestore's offline persistence).
+
+## Authentication
+
+- Students and instructors: Firebase email/password with email verification. Display name at sign-up.
+- Instructors additionally link a GitHub account (`linkWithPopup(GithubAuthProvider)` with scope `public_repo`, or `repo` if the repository is private). The returned OAuth token is kept in memory (and `sessionStorage`) only, never in Firestore. Instructors need write access to the repository so the app can push branches.
+- Role: `isInstructor` is derived on the client from the same `instructors.yml` list (shipped in the build) and enforced in rules.
+
+## Publishing (content → pull request)
+
+`src/publish/` wraps the GitHub REST API: read `main`'s head, create blobs for every changed file (Markdown and datasets, base64 for binary), create a tree and commit, create branch `content/<type>-<id>-<yyyymmdd-hhmm>`, open a PR with a generated title and body (what changed, who, validation summary). Before publishing, the editor runs the same zod validation as CI. The PR's CI run validates again and posts a preview link (Pages preview via an artifact or the PR comment with the built catalog diff).
+
+## Code runners
+
+Ported from the escape rooms: one Web Worker per engine, loaded lazily on first use, with a run timeout and a "Stop" that terminates and restarts the worker.
+
+- **SQL**: sql.js (SQLite). Datasets are `.sqlite` files built from MySQL dumps or CSVs by `scripts/mysql2sqlite.ts` (also usable in the browser for uploads). MySQL compatibility shims are registered as SQLite functions (`CONCAT`, `IF`, `IFNULL`, `YEAR`, `MONTH`, `DAY`, `DATEDIFF`, `DATE_FORMAT` subset, `NOW`, `CURDATE`, ...). Each run starts from a fresh copy of the dataset.
+- **Python**: Pyodide from the jsDelivr CDN, with packages loaded per warmup (`micropip`/`loadPackage`), `pyodide-http` patched in for URL reads, matplotlib on the Agg backend with figures captured as PNG after each run. Within one warmup the namespace persists across tasks (notebook-like); "Restart" resets it.
+
+## Storage in the browser
+
+Every `localStorage`/IndexedDB key starts with `ph.`, and stored data is zod-validated on load (corrupt data counts as missing). Used for: student-made quizzes, editor drafts, UI preferences, cached catalog. Progress itself goes to Firestore (with Firestore's own offline cache).
+
+## Rules that apply everywhere
+
+- Only `src/data/` imports `firebase/*`; only `src/publish/` talks to the GitHub API; only `src/runners/` creates workers. Enforced with ESLint `no-restricted-imports`.
+- Everything from outside (content JSON, Firestore documents, imported files, URL-shared quizzes, worker messages) is `unknown` until parsed with zod.
+- Every user-facing string comes from `src/i18n/locales/{en,de}.json`; a test checks both have the same keys.
+- Assets load through Vite imports or `import.meta.env.BASE_URL`, never absolute `/` paths; hash routing only.
+- Node-run modules (content parsers, schemas, hashing, mysql2sqlite, rules builder) stay free of browser and Vite-only APIs, so scripts and tests can import them.

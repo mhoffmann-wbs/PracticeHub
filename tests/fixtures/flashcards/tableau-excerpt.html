@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Trimmed excerpt of https://raw.githubusercontent.com/Samaardi/Tableau-Desktop-Foundation-Exam-Prep/refs/heads/main/index.html, kept as a format reference for the importer. The real file has the same const arrays inside a larger page (384 cards); card ids there are derived from a hash of the question. -->
+<html><head><title>Tableau Desktop Foundations Flashcards</title></head><body>
+<script>
+const GROUPS = [
+  {"name": "Getting started", "decks": ["exam", "ui"]},
+  {"name": "1 · Connecting to & preparing data", "weight": "23%", "decks": ["conn", "prep", "model", "props"]},
+];
+const DECKS = [
+  {"id": "exam", "name": "Exam format and strategy", "short": "Exam"},
+  {"id": "ui", "name": "Workspace and interface", "short": "Workspace"},
+  {"id": "conn", "name": "Live connections and extracts", "short": "Extracts"},
+];
+const CARDS = [
+  ["exam", "What is the exam called, and what was its old name?", "**Salesforce Certified Tableau Desktop Foundations**, exam code **Analytics-101**.\n\nIt used to be called **Tableau Desktop Specialist**. The topics carried over, so older “Desktop Specialist” material still helps, but check it against the current guide."],
+  ["exam", "What is the exam format?", "- **40** scored questions, plus up to **5 unscored** questions that are not marked\n- Multiple choice and multiple select\n- **70 minutes**\n- Passing score: **48%** (English)\n- Fee: **75 USD** plus tax; retakes are **free**\n- Proctored online or at a test centre\n- No prerequisites"],
+  ["exam", "Can you use Tableau, notes or the internet during the exam?", "**No.** No hard-copy or online materials are allowed, and Tableau is not open. You must know where things are: which menu, which pane, which right-click option."],
+  ["ui", "Name the main parts of the Tableau Desktop workspace.", "- **Toolbar** across the top\n- **Side Bar** with the **Data pane** and **Analytics pane**\n- **Cards and shelves**: Columns, Rows, Pages, Filters, Marks\n- The **view** (canvas)\n- **Sheet tabs** and the **Data Source** tab at the bottom\n- The **status bar** at the very bottom"],
+  ["ui", "What three panes does the Start page have?", "**Connect** (To a File, To a Server, Saved Data Sources), **Open** (recent workbooks) and **Discover** (training and resources). The Tableau icon on the toolbar takes you back to it."],
+  ["conn", "What is the difference between a live connection and an extract?", "**Live**: Tableau sends queries straight to the source every time the view changes. Data is always current; speed depends on the database.\n\n**Extract**: a compressed snapshot of the data saved in a `.hyper` file. Usually faster, works offline, but is only as current as its last refresh."],
+  ["conn", "Give three reasons to use an extract instead of a live connection.", "- The source is slow, or you don’t want to load the production database\n- You need to work **offline** or share a packaged workbook without database access\n- You only need part of the data (extract filters, aggregation, hidden fields)\n\nWorkbooks on **Tableau Public** must also use extracts."],
+].map(c => ({ id: c[0] + "-" + hash(c[1]), deck: c[0], q: c[1], a: c[2] }));
+const KEY = "tableau-flashcards-v2";
+</script>
+</body></html>

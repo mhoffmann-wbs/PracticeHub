@@ -1,0 +1,71 @@
+# Step 9 — Flashcards
+
+Goal: flashcard packs per topic with subtopics, studied with spaced repetition, importable from the existing prep apps' formats, publishable by instructors.
+
+## Pack format
+
+```
+content/flashcards/<packId>/
+  pack.md            # front matter + optional intro; lists subtopics in order
+  <subtopicId>.md    # the cards of one subtopic
+  images/            # optional
+```
+
+`pack.md` front matter (common fields plus):
+
+```yaml
+subtopics:
+  - { id: exam, title: Exam format and strategy, group: Getting started }
+  - { id: conn, title: Live connections and extracts, group: "1 · Connecting to & preparing data" }
+```
+
+`group` is optional and only groups subtopics visually (the Tableau format's `GROUPS`). Subtopics are one level deep.
+
+`<subtopicId>.md`: no front matter needed (an optional one may override `topics`). One card per `##` heading:
+
+```markdown
+## What does `df.groupby("city")` return? {#c-01}
+A `DataFrameGroupBy` object. Nothing is computed until you aggregate (`.mean()`, `.agg(...)`).
+
+## {#c-02}
+Front with code:
+
+    df.loc[df["a"] > 1, "b"]
+???
+Selects column `b` for the rows where `a` > 1, as a Series.
+```
+
+The heading text is the front; if the heading is empty, the front is the body up to a line `???`. The back is Markdown (lists, code, bold, images).
+
+## Study modes
+
+- **Spaced repetition** (default) with `ts-fsrs`: "Study" serves due cards first, then new cards (daily new-card limit per pack, default 20), with Again / Hard / Good / Easy. Keyboard: Space to flip, 1–4 to rate. A card counts as **learned** when its FSRS stability exceeds 21 days; pack progress = learned / total.
+- **Browse**: flip through a subtopic in order or shuffled, no scheduling, with "mark as known".
+- Choose which subtopics to include (all, or ticked ones), like the Tableau reference app.
+- Review state per pack in one Firestore document `progress/{uid}/items/cards:<packId>` (`details` holds the FSRS state per card id), cached locally so studying works offline.
+
+## Importers (`src/content/importers/`)
+
+Each importer produces a pack draft opened in the flashcard editor; by file upload or by URL (GitHub `blob` URLs are rewritten to `raw.githubusercontent.com`, which allows cross-origin reads).
+
+- **Prep-app JSON** (fixture `tests/fixtures/flashcards/clf-c02-1.1.json`, source `https://raw.githubusercontent.com/mhoffmann-wbs/CLF-C02_prep/refs/heads/main/src/content/flashcards/1.1.json`): an array of `{ id, objectiveId, front, back }`. Cards are grouped into subtopics by `objectiveId`; the original `id` is kept as the card id (sanitised). Several files (one per exam domain such as `1.1`, `1.2`) can be imported into one pack.
+- **Single-page HTML app** (fixture `tests/fixtures/flashcards/tableau-excerpt.html`, source `https://raw.githubusercontent.com/Samaardi/Tableau-Desktop-Foundation-Exam-Prep/refs/heads/main/index.html`): a `<script>` with `const GROUPS = [{ name, weight?, decks: [deckId] }]`, `const DECKS = [{ id, name, short }]` and `const CARDS = [[deckId, question, answerMarkdown], ...].map(...)`. The importer extracts the three array literals as text and parses them as JSON (never executes the script). Decks become subtopics, groups become subtopic groups, card ids are generated from a hash of the question (as the original does). The pack title comes from `<title>`.
+- **CSV/TSV** (Anki and Quizlet exports): `front,back[,subtopic]`, delimiter auto-detected.
+- **Pack file**: a zip of the pack folder, for sharing between instructors without GitHub.
+
+## Editor and publishing
+
+- Flashcard editor: pack metadata, subtopic list (add, rename, reorder, group), cards in a table-like list with front/back Markdown fields and preview, move cards between subtopics, duplicate detection on import.
+- Instructors publish as a PR (step 6 service, several files per PR). Imported packs default to `visibility: hidden` until the instructor makes them public.
+- Students can import a pack for themselves (browser only, like student quizzes).
+
+## Seed content
+
+- Import the CLF-C02 prep cards as a pack.
+- The Tableau Desktop Foundations cards (by Samaardi) are **not** copied into the repo: the original app is listed as an external link in the learning material instead. Its format stays supported by the importer (tested with the trimmed fixture), so instructors can import similar decks they are allowed to use.
+
+## Acceptance
+
+- Both fixtures import into valid packs with the right subtopics and card counts.
+- A study session updates due dates; reloading resumes the same queue; progress shows learned/total.
+- Unit tests for the parsers and the scheduling wrapper.
