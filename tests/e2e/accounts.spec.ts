@@ -31,6 +31,19 @@ test('signed-out visitors see the sign-in page; privacy stays public', async ({ 
   await expect(page.getByRole('heading', { name: 'Privacy notice', level: 1 })).toBeVisible();
 });
 
+test('the privacy notice opens over the sign-up form without losing what was typed', async ({ page }) => {
+  await page.goto('./#/account/signup');
+  await page.getByLabel('Display name').fill('Katherine');
+  await page.getByRole('button', { name: 'Privacy notice' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Privacy notice' });
+  await expect(dialog.getByRole('heading', { name: 'What we store' })).toBeVisible();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/#\/account\/signup$/);
+  await expect(page.getByLabel('Display name')).toHaveValue('Katherine');
+});
+
 test('signing in at a protected page shows that page', async ({ page }) => {
   await page.goto('./#/material');
   await page.getByLabel('Email').fill(SEED.student.email);

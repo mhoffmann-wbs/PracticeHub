@@ -48,3 +48,15 @@
     display: none;
   }
 }
+
+/* A button that looks like a link (opens a dialog instead of navigating). */
+.inlineLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

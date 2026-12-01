@@ -7,9 +7,11 @@ import { joinBatch } from '../../data/batches';
 import { toAppError } from '../../data/errors';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
 import { Checkbox, Field, FormError, FormStack, Input } from '../../ui/Field';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
+import { PrivacyNotice } from '../privacy/PrivacyNotice';
 import { AuthLayout } from './AuthLayout';
 import styles from './AuthLayout.module.css';
 
@@ -23,6 +25,7 @@ export function SignUpPage() {
   const next = params.get('next') ?? '/';
   const [form, setForm] = useState({ displayName: '', email: '', password: '', code: params.get('code') ?? '', privacy: false });
   const [done, setDone] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const { pending, error, run } = useAction();
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -82,7 +85,18 @@ export function SignUpPage() {
           onChange={(e) => set({ privacy: e.target.checked })}
           label={
             <>
-              {t('account.privacyConsent')} <Link to="/privacy">{t('privacy.title')}</Link>
+              {t('account.privacyConsent')}{' '}
+              {/* A dialog rather than a link, so the form and what's typed in it stay. */}
+              <button
+                type="button"
+                className={styles.inlineLink}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowPrivacy(true);
+                }}
+              >
+                {t('privacy.title')}
+              </button>
             </>
           }
         />
@@ -94,6 +108,18 @@ export function SignUpPage() {
           <Link to={`/account/signin?next=${encodeURIComponent(next)}`}>{t('account.haveAccount')}</Link>
         </div>
       </FormStack>
+      <Dialog
+        open={showPrivacy}
+        onClose={() => setShowPrivacy(false)}
+        title={t('privacy.title')}
+        footer={
+          <Button variant="primary" onClick={() => setShowPrivacy(false)}>
+            {t('ui.close')}
+          </Button>
+        }
+      >
+        <PrivacyNotice />
+      </Dialog>
     </AuthLayout>
   );
 }
