@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
 import type { RouteObject } from 'react-router';
 
-export type Role = 'student' | 'instructor';
+/** Who is using the app; 'guest' is signed out (only when accounts are enabled). */
+export type Role = 'guest' | 'student' | 'instructor';
 
 export interface SectionNav {
   icon: LucideIcon;
@@ -9,7 +10,7 @@ export interface SectionNav {
   labelKey: string;
   /** Position in the navigation, ascending. */
   order: number;
-  /** Roles that see the entry; everyone when omitted. */
+  /** Roles that see the entry; signed-in users (students and instructors) when omitted. */
   roles?: readonly Role[];
 }
 
@@ -48,8 +49,13 @@ export function contentTypesOf(sections: readonly Section[]): Record<string, Sec
   return Object.fromEntries(sections.flatMap((s) => s.contentTypes ?? []).map((t) => [t.type, t]));
 }
 
+const SIGNED_IN: readonly Role[] = ['student', 'instructor'];
+
+/** Routes with this handle are open to guests (sign-in, privacy, ...); all others need an account. */
+export const PUBLIC_ROUTE = { public: true } as const;
+
 export function navEntries(sections: readonly Section[], role: Role): NavEntry[] {
   return sections
-    .flatMap((s) => (s.nav && (!s.nav.roles || s.nav.roles.includes(role)) ? [{ ...s.nav, id: s.id, to: `/${s.path}` }] : []))
+    .flatMap((s) => (s.nav && (s.nav.roles ?? SIGNED_IN).includes(role) ? [{ ...s.nav, id: s.id, to: `/${s.path}` }] : []))
     .sort((a, b) => a.order - b.order);
 }

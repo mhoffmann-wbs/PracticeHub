@@ -1,10 +1,10 @@
 import { Logo } from '../ui/Logo';
 import styles from './PageLoading.module.css';
 
-/** Full-page placeholder while the app shell or a page's code is loading. */
-export function PageLoading() {
+/** Placeholder while the app or a page's code or data is loading; `inline` inside the content area. */
+export function PageLoading({ inline }: { inline?: boolean }) {
   return (
-    <div className={styles.loading} aria-busy="true">
+    <div className={inline ? styles.inline : styles.loading} aria-busy="true">
       <Logo size={40} />
     </div>
   );

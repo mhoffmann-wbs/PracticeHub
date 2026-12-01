@@ -1,0 +1,7 @@
+# Instructor allowlist by GitHub account. `npm run rules:build` turns it into the Firestore
+# security rules, which recognise an instructor by the numeric id of the GitHub account linked
+# to their PracticeHub account (Profile → Connect GitHub). The deploy workflow deploys the rules,
+# so adding an instructor is a pull request to this file: `npm run instructors:add -- <github login>`.
+- github: mhoffmann-wbs
+  githubId: 231969001
+  name: Markus Hoffmann

@@ -4,12 +4,31 @@ Goal: students sign up, join a batch with the instructor's batch password, and i
 
 ## Manual setup checklist (once, by you)
 
-1. Create a Firebase project (Spark plan). Firestore in an EU location (`eur3` multi-region or `europe-west3` Frankfurt). Location can't be changed later.
-2. Enable Authentication → Email/Password. Add the GitHub Pages domain (and `localhost`) to the authorised domains.
-3. Register a web app; its config (API key, project id, ...) goes into repo variables `VITE_FIREBASE_*`. These values are public by design; security comes from the rules.
-4. Create a service account with the "Firebase Rules Admin" and "Cloud Datastore Index Admin" roles; store its JSON key as the repo secret `FIREBASE_SERVICE_ACCOUNT`.
-5. Project settings → Privacy: accept the Firebase Data Processing and Security Terms (and enter WBS as the data controller if asked), so the WBS agreement with Google covers this project too.
-6. Add your email (and GitHub login) to `content/instructors.yml`.
+1. Create a Firebase project (Spark plan) with your business Google account. Create the Firestore database in an EU location (`eur3` multi-region or `europe-west3` Frankfurt), in production mode; the location can't be changed later.
+2. Authentication → Sign-in method: enable Email/Password. Authentication → Settings → Authorised domains: add `mhoffmann-wbs.github.io` (`localhost` is there by default).
+3. Project settings → General → Your apps: register a web app. Copy its config into **repository variables** (GitHub → Settings → Secrets and variables → Actions → Variables): `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`. These values are public by design; security comes from the rules.
+4. Google Cloud console → IAM → Service accounts: create one with the roles "Firebase Rules Admin" and "Cloud Datastore Index Admin", create a JSON key, and store the whole JSON as the **repository secret** `FIREBASE_SERVICE_ACCOUNT`. Delete the downloaded key file afterwards.
+5. Project settings → General → Data privacy: accept the Firebase Data Processing and Security Terms (and enter WBS as the data controller if asked). For projects in the WBS Google organisation (the case here) the console says these are "managed at the organization level": WBS's Google admins handle them centrally, nothing to do per project.
+6. GitHub sign-in (instructors are recognised by their linked GitHub account):
+   1. Firebase console → Authentication → Sign-in method → **Add new provider** → **GitHub**. Leave the dialog open and copy the **callback URL** it shows (`https://<project>.firebaseapp.com/__/auth/handler`).
+   2. GitHub → your avatar → **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**: name `PracticeHub`, homepage `https://mhoffmann-wbs.github.io/PracticeHub/`, authorization callback URL = the URL from 6.1 → **Register application**.
+   3. On the new app's page: copy the **Client ID**, click **Generate a new client secret** and copy it.
+   4. Back in the Firebase dialog: paste Client ID and Client secret → enable → **Save**.
+7. `content/instructors.yml` already lists your GitHub account (`mhoffmann-wbs`). Push; the deploy workflow then deploys the rules and builds the site with accounts switched on.
+8. Sign up in the app (any email), then Profile → **Connect GitHub** with `mhoffmann-wbs`. The Batches entry appears in the navigation. Further instructors: `npm run instructors:add -- <github login>`, commit, push; they do the same.
+
+Until steps 3–4 are done, deploys skip the rules and the site runs without accounts (content only), so nothing breaks in between. Until step 6 is done, accounts work but nobody can become an instructor.
+
+## As built
+
+Differences from the first version of this plan, all recorded in [architecture.md](../architecture.md):
+
+- No `batchIds` field on the profile: memberships are `batches/{b}/members/{uid}` plus a mirror `users/{uid}/batches/{b}` for the student's own list, written together.
+- Instructors read all student data instead of only their batches' (rules can't check shared batches without a second index); the app scopes views to the batch an instructor opens.
+- Instructors are recognised by their linked GitHub account (allowlist of GitHub ids), not by email, so no emails are published in the repo. This moves the GitHub provider setup (OAuth app) from step 6 to here.
+- The client learns the role from the rules (a probe document only instructors may read), so instructor emails aren't shipped in the app bundle.
+- The Firebase SDK loads lazily after the first page is shown; without configuration the app runs without accounts.
+- Local development needs Java (21+) on the `PATH` for the emulators; the privacy notice is Markdown per language in `src/sections/privacy/` (a draft for WBS to check).
 
 ## Scope
 

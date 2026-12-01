@@ -1,0 +1,118 @@
+import {
+  createUserWithEmailAndPassword,
+  EmailAuthProvider,
+  GithubAuthProvider,
+  linkWithPopup,
+  reauthenticateWithCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  unlink,
+  updatePassword,
+  updateProfile,
+} from 'firebase/auth';
+import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { AppError, guarded } from './errors';
+import { firebase } from './firebase';
+import { refreshSessionUser } from './sessionFirebase';
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+const appUrl = () => `${location.origin}${location.pathname}`;
+
+export interface SignUpInput {
+  displayName: string;
+  email: string;
+  password: string;
+  locale: 'en' | 'de';
+}
+
+export function signUp({ displayName, email, password, locale }: SignUpInput) {
+  return guarded(async () => {
+    if (password.length < MIN_PASSWORD_LENGTH) throw new AppError('weakPassword');
+    const { auth, db } = firebase();
+    const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    await updateProfile(user, { displayName: displayName.trim() });
+    await setDoc(doc(db, 'users', user.uid), {
+      displayName: displayName.trim(),
+      email: user.email,
+      locale,
+      hideFromLeaderboards: false,
+      createdAt: serverTimestamp(),
+    });
+    await sendEmailVerification(user, { url: appUrl() }).catch(() => undefined);
+  });
+}
+
+export const signIn = (email: string, password: string) =>
+  guarded(async () => {
+    await signInWithEmailAndPassword(firebase().auth, email.trim(), password);
+  });
+
+export const signOut = () => guarded(() => firebaseSignOut(firebase().auth));
+
+export const sendPasswordReset = (email: string) => guarded(() => sendPasswordResetEmail(firebase().auth, email.trim(), { url: appUrl() }));
+
+export const resendVerification = () =>
+  guarded(async () => {
+    const user = firebase().auth.currentUser;
+    if (user) await sendEmailVerification(user, { url: appUrl() });
+  });
+
+export const checkVerification = () => guarded(refreshSessionUser);
+
+function currentUser() {
+  const user = firebase().auth.currentUser;
+  if (!user) throw new AppError('unknown');
+  return user;
+}
+
+/** Sensitive changes need the password again (Firebase requires a recent sign-in). */
+async function reauthenticate(password: string) {
+  const user = currentUser();
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
+  return user;
+}
+
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  guarded(async () => {
+    if (newPassword.length < MIN_PASSWORD_LENGTH) throw new AppError('weakPassword');
+    const user = await reauthenticate(currentPassword);
+    await updatePassword(user, newPassword);
+  });
+
+export interface ProfileChanges {
+  displayName?: string;
+  locale?: 'en' | 'de';
+  hideFromLeaderboards?: boolean;
+}
+
+export const updateMyProfile = (changes: ProfileChanges) =>
+  guarded(async () => {
+    const user = currentUser();
+    const name = changes.displayName?.trim();
+    await updateDoc(doc(firebase().db, 'users', user.uid), { ...changes, ...(name ? { displayName: name } : {}) });
+    if (name) {
+      await updateProfile(user, { displayName: name });
+      await refreshSessionUser();
+    }
+  });
+
+/**
+ * Links a GitHub account. Instructors are recognised by it (content/instructors.yml); later it
+ * also lets them publish content as pull requests.
+ */
+export const connectGitHub = () =>
+  guarded(async () => {
+    await linkWithPopup(currentUser(), new GithubAuthProvider());
+    await refreshSessionUser();
+  });
+
+export const disconnectGitHub = () =>
+  guarded(async () => {
+    await unlink(currentUser(), GithubAuthProvider.PROVIDER_ID);
+    await refreshSessionUser();
+  });
+
+export { reauthenticate };

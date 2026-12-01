@@ -5,3 +5,7 @@ dist/
 coverage/
 test-results/
 playwright-report/
+
+# Generated for the emulators by `npm run rules:build -- --test`
+firestore.test.rules
+*-debug.log

@@ -13,5 +13,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["vite.config.ts", "eslint.config.js", "playwright.config.ts", "tests/e2e/**/*.ts", "scripts/**/*.ts"]
+  "include": ["vite.config.ts", "vitest.rules.config.ts", "eslint.config.js", "playwright.config.ts", "tests/e2e/**/*.ts", "tests/rules/**/*.ts", "scripts/**/*.ts"]
 }

@@ -1,12 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests run against a production build served under a sub-path,
-// the way GitHub Pages serves it, so base-path mistakes show up here.
+// End-to-end tests run against a production build served under a sub-path, the way GitHub
+// Pages serves it, so base-path mistakes show up here. Accounts and data use the Firebase
+// emulators: run through `npm run test:e2e`, which starts them.
 const BASE = '/PracticeHub/';
 const PORT = 4173;
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -21,7 +23,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    env: { VITE_BASE: BASE },
+    env: { VITE_BASE: BASE, VITE_USE_EMULATORS: '1' },
     url: `http://localhost:${PORT}${BASE}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

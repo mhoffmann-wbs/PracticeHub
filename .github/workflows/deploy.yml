@@ -17,7 +17,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Firestore security rules first, so the new site never runs against older rules. Skipped
+  # until the FIREBASE_SERVICE_ACCOUNT secret and FIREBASE_PROJECT_ID variable are set.
+  firestore:
+    runs-on: ubuntu-24.04
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run rules:check
+      - name: Deploy Firestore rules and indexes
+        if: env.FIREBASE_SERVICE_ACCOUNT != '' && env.FIREBASE_PROJECT_ID != ''
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/service-account.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json" \
+            npx firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT_ID" --non-interactive
+          rm "$RUNNER_TEMP/service-account.json"
+
   build:
+    needs: firestore
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -30,9 +54,14 @@ jobs:
       - run: npm run content:check
       - run: npm test
       # Served at https://<owner>.github.io/<repo>/, so the base path follows the repo name.
+      # Without the Firebase variables the site runs without accounts (content only).
       - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

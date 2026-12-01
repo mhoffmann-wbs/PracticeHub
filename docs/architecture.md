@@ -103,12 +103,14 @@ Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth
 
 | Path | Contents | Who can read / write |
 |---|---|---|
-| `users/{uid}` | displayName, email, locale, createdAt, hideFromLeaderboards, batchIds[] | owner r/w (not batchIds); instructors of a shared batch read |
-| `batches/{batchId}` | name, course, startDate, endDate, instructorEmails[], archived | members and instructors read; instructors write |
-| `batches/{batchId}/members/{uid}` | displayName, joinedAt, joinCode | created by the student when the join code matches; instructors read/delete |
-| `joinCodes/{code}` | batchId, createdBy, expiresAt | `get` by anyone signed in who knows the code (no `list`); instructors write |
-| `progress/{uid}/items/{contentKey}` | openedAt, lastActiveAt, completedAt, percent, score, maxScore, timeSpentSec, details (per question/card/task) | owner r/w; instructors of a shared batch read |
-| `summaries/{uid}` | one document per student: map contentKey → {percent, score, completed, timeSpentSec, lastActiveAt}, plus streak, xp, badges, topic stats | owner r/w; instructors of a shared batch read |
+| `meta/instructorProbe` | never exists | `get` only for instructors: the app's role check (see Authentication) |
+| `users/{uid}` | displayName, email, locale, hideFromLeaderboards, createdAt | owner create (own email, server time) / update (not email, createdAt) / delete; instructors read |
+| `users/{uid}/batches/{batchId}` | joinedAt: the student's own list of batches, mirroring the member document | owner create (only together with the member document) / delete; instructors read/delete |
+| `batches/{batchId}` | name, course, startDate?, endDate?, instructorEmails[] (informational), archived, createdAt, createdBy | members and instructors read; instructors create/update; never deleted (archived instead) |
+| `batches/{batchId}/members/{uid}` | uid, displayName, code, joinedAt | created by the student with a valid, unexpired code of this batch while it isn't archived; instructors list/delete; the student deletes (leaves) |
+| `joinCodes/{code}` | batchId, expiresAt, createdBy, createdAt; id = the normalised batch password | `get` by anyone signed in who knows the code (no `list`); instructors write |
+| `progress/{uid}/items/{contentKey}` | openedAt, lastActiveAt, completedAt, percent, score, maxScore, timeSpentSec, details (per question/card/task) | owner r/w; instructors read |
+| `summaries/{uid}` | one document per student: map contentKey → {percent, score, completed, timeSpentSec, lastActiveAt}, plus streak, xp, badges, topic stats | owner r/w; instructors read |
 | `attempts/{attemptId}` | uid, contentKey, mode (self/timed/live), assignmentId?, sessionId?, startedAt, submittedAt, answers, score | owner create/read; instructors read |
 | `assignments/{assignmentId}` | batchId, contentKey, kind (share/timed), opensAt, closesAt, durationMin, releaseResults, createdBy | batch members read; instructors write |
 | `liveSessions/{sessionId}` | batchIds[], quizId, hostUid, phase, questionIndex, questionOpenedAt, questionClosesAt, settings, endedAt | batch members read; host writes |
@@ -120,9 +122,11 @@ Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth
 
 Students never read other students' documents; aggregated live results reach them only through `results/` documents the host writes.
 
+**Instructors read all student data**, not only their batches'. Firestore rules can't look up "does this student share a batch with this instructor" without a second, synchronised index, and instructors are a short allowlist of staff, so the rules grant them read access to every profile, membership and (later) progress document; the app shows each instructor the batches they open. Batch membership is stored twice (`batches/{b}/members/{uid}` for instructors, `users/{uid}/batches/{b}` for the student's own list) and always written and deleted together in one batch write; the rules only allow the mirror when the member document exists after the write.
+
 ### Security rules
 
-`scripts/rules/firestore.rules.tmpl` is the hand-written source; `npm run rules:build` injects the instructor email list from `content/instructors.yml` into `isInstructor()` (`request.auth.token.email in [...] && request.auth.token.email_verified`) and writes `firestore.rules`. Rules are tested with `@firebase/rules-unit-testing` against the emulator. The deploy workflow runs `firebase deploy --only firestore:rules,firestore:indexes` with a service-account secret, so adding an instructor is a PR to `instructors.yml`.
+`scripts/rules/firestore.rules.tmpl` is the hand-written source; `npm run rules:build` (`scripts/rules.ts`) injects the GitHub ids from `content/instructors.yml` into `isInstructor()` (`request.auth.token.firebase.identities['github.com'].hasAny([...])`, i.e. the GitHub account linked to the user's Firebase account) and writes `firestore.rules`, which is committed; CI fails when it is out of date (`rules:check`). `npm run instructors:add -- <login>` looks up a GitHub login's id and adds it. The allowlist holds no emails, so nothing personal beyond public GitHub accounts is in the repo. For the emulators, `rules:build --test` writes `firestore.test.rules` (git-ignored) with the test instructors instead. Rules are tested with `@firebase/rules-unit-testing` against the emulator (`tests/rules/`, `npm run test:rules`). Everything not explicitly allowed is denied; documents are strict (`keys().hasOnly`), timestamps are `request.time`. The deploy workflow deploys the rules before the site, with a service-account secret, so adding an instructor is a PR to `instructors.yml`.
 
 Key rules: batch membership is created only when `get(/joinCodes/$(code)).data.batchId == batchId` and the code hasn't expired; live responses only while `request.time < questionClosesAt` and with `answeredAt == request.time` (honest speed points); assignment windows checked on timed attempts.
 
@@ -139,8 +143,11 @@ Spark plan: 50k reads, 20k writes, 20k deletes per day. Rules of thumb that keep
 ## Authentication
 
 - Students and instructors: Firebase email/password with email verification. Display name at sign-up.
-- Instructors additionally link a GitHub account (`linkWithPopup(GithubAuthProvider)` with scope `public_repo`, or `repo` if the repository is private). The returned OAuth token is kept in memory (and `sessionStorage`) only, never in Firestore. Instructors need write access to the repository so the app can push branches.
-- Role: `isInstructor` is derived on the client from the same `instructors.yml` list (shipped in the build) and enforced in rules.
+- Instructors additionally link their GitHub account in the profile (`linkWithPopup(GithubAuthProvider)`, step 3). Its numeric id makes them instructors (see Security rules). For publishing (step 6) the link is renewed with scope `public_repo` (or `repo` for a private repository); that OAuth token is kept in memory (and `sessionStorage`) only, never in Firestore. Instructors need write access to the repository so the app can push branches.
+- Role: the app reads `meta/instructorProbe`, which only `isInstructor()` may read: success means instructor, `permission-denied` means student (offline, the last known role from `ph.role.<uid>`). So the role always matches what the rules enforce, and instructor emails aren't shipped in the app. After linking or unlinking GitHub (and after verifying the email), the user's ID token is refreshed so the rules see the change at once.
+- Signed out, only routes with `handle: PUBLIC_ROUTE` (sign-in, sign-up, reset, privacy) are open; every other route shows the sign-in page at its own URL, so signing in reveals the requested page. Without Firebase configuration (`VITE_FIREBASE_*` unset) the app runs in content-only mode: no accounts, everything open.
+- Loading: `src/data/session.ts` and `config.ts` are light and part of the initial bundle; the Firebase SDK (~200 KB gzipped) is loaded with a dynamic import when the session starts (`sessionFirebase.ts`), and the shell's account actions go through `actions.ts`, which loads `auth.ts` on demand. Pages may import `src/data/*` directly because they are lazy chunks.
+- Account deletion removes the member documents, mirrors and profile in one batch write, then the Auth user, with the session's listeners paused so the profile isn't recreated meanwhile. `exportMyData` and `deleteMyAccount` in `src/data/account.ts` must grow with every new collection that holds student data.
 
 ## Publishing (content → pull request)
 

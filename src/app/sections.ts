@@ -1,7 +1,10 @@
+import { accountSection } from '../sections/account';
+import { batchesSection } from '../sections/batches';
 import { devUiSection } from '../sections/dev-ui';
 import { flashcardsSection } from '../sections/flashcards';
 import { homeSection } from '../sections/home';
 import { materialsSection } from '../sections/materials';
+import { privacySection } from '../sections/privacy';
 import { quizzesSection } from '../sections/quizzes';
 import { searchSection } from '../sections/search';
 import { topicSection } from '../sections/topic';
@@ -17,5 +20,8 @@ export const sections: Section[] = [
   materialsSection,
   searchSection,
   topicSection,
+  batchesSection,
+  accountSection,
+  privacySection,
   ...(import.meta.env.DEV ? [devUiSection] : []),
 ];

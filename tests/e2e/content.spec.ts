@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { SEED } from '../../scripts/emulatorSeed';
+import { signIn } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, SEED.student.email);
+});
 
 test('material list, filters and a material page with link cards and contents', async ({ page }) => {
   await page.goto('./#/material');

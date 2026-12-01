@@ -1,0 +1,29 @@
+PracticeHub is a practice platform run by WBS Coding School for its students and instructors. This page explains what the app stores about you, why, and what you can do about it. It is a draft: WBS's official privacy notice takes precedence.
+
+## What we store
+
+- **Your account** (email address, password hash, display name, sign-in times) in Firebase Authentication, a Google service. Google processes this data in the United States.
+- **Your profile** (display name, language, whether you appear on leaderboards) and **your batch memberships** in Cloud Firestore, stored in the European Union.
+- **Your practice progress** (which items you opened and completed, answers, scores and time spent) once those features are available, also in Cloud Firestore.
+- **For instructors only:** the GitHub account they link (its user id and public name), which identifies them as instructors.
+- **Settings in your browser** (theme, language, a copy of the content catalog) stay on your device.
+
+The learning content itself (quizzes, flashcards, warmups, material) is public on GitHub and contains no personal data.
+
+## Why
+
+To let you sign in, to show you your batch's content and your own progress, and to let your instructors follow how the batch is doing and support you.
+
+## Who can see it
+
+- **You** see your own data.
+- **Instructors** of WBS Coding School (a fixed list of staff, published as GitHub accounts in the app's repository) can see students' profiles, batch memberships and progress.
+- **Other students** never see your data, except your display name on a live quiz leaderboard, which you can switch off in your profile.
+
+## Your choices
+
+In your profile you can change your display name, hide yourself from leaderboards, **download all your data** as a file and **delete your account**, which removes your profile, memberships and progress.
+
+## Contact
+
+Questions about your data go to WBS Coding School's data protection contact.

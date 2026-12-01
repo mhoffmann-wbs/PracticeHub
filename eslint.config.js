@@ -36,7 +36,9 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': 'off' },
   },
   {
-    files: ['*.config.{js,ts}', 'scripts/**/*.ts', 'tests/e2e/**/*.ts'],
+    files: ['*.config.{js,ts}', 'scripts/**/*.ts', 'tests/e2e/**/*.ts', 'tests/rules/**/*.ts'],
     languageOptions: { globals: globals.node },
+    // Node-side code (seeding, rules tests) talks to the emulators directly.
+    rules: { 'no-restricted-imports': 'off' },
   },
 );

@@ -16,13 +16,13 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Data store | Firebase Spark plan: Authentication, Cloud Firestore (EU location), Realtime Database only if needed for A/V signalling. No Cloud Functions (they need the paid Blaze plan) |
 | Swappability | All Firebase access goes through `src/data/`; nothing else imports the Firebase SDK, so the backend can be replaced later |
 | Student login | Email and password (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches |
-| Instructors | Allowlist in the repo (`content/instructors.yml`). The deploy workflow generates the Firestore security rules from it. Instructors also link a GitHub account to publish content |
+| Instructors | Allowlist of GitHub accounts in the repo (`content/instructors.yml`: login and numeric id, no emails). Instructors sign in like everyone else and link their GitHub account in the profile; the Firestore security rules (generated from the allowlist, deployed by the deploy workflow) recognise them by the linked account's id, and the app learns the role from the rules themselves. The same link later lets them publish content as pull requests. Instructors can read every student's data (the app shows them the batches they open); see [architecture.md](architecture.md#firebase-data-model) for why |
 | Content → PR | Instructors sign in with GitHub through Firebase Auth's GitHub provider, which hands the app a GitHub token; the app creates branch, commit and pull request with the GitHub REST API. No server |
 | Offline authoring | Content can be written directly in the repo; the same files the editors produce. CI validates every file |
 | Content format | One Markdown file per quiz, flashcard subtopic, warmup and material page, with YAML front matter. Datasets stored next to the content in the repo |
 | Visibility | Content is public or hidden. Hidden content is listed only for batches it is shared with. This is UI hiding: the repo is public |
 | Answers | Correct answers are written in the source files (public in the repo, like the escape rooms' solutions) but are stripped from the app's data at build time: the app checks answers against salted hashes and loads the plain answer key only after an attempt is submitted |
-| Batches | Every logged-in student sees all public content. The batch decides which instructors see their progress and which hidden, timed and live quizzes they get |
+| Batches | Every logged-in student sees all public content. The batch groups students for instructors (members, progress) and decides which hidden, timed and live quizzes they get. Batch passwords are random 10-character codes (or the instructor's own, at least 8 characters), valid 30 days and extendable; archived batches can't be joined |
 | Progress | Opened, completed and percentage per item; scores and per-question correctness; time spent and last activity; weak topics by tag |
 | Quiz types | Info slide, single choice, multiple select, word cloud, scale, ranking, open text, numeric; live extras: reactions and anonymous Q&A |
 | Quiz modes | Self-paced, timed (window set by the instructor), live (instructor-driven, results after each question or at the end, optional leaderboard with speed points). Every past attempt and live session can be revisited |
@@ -43,7 +43,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 |---|---|---|
 | 1 | [Foundation: scaffold, CI/CD, app shell, design system, i18n, section registry](plan/01-foundation.md) | done ✅ |
 | 2 | [Content pipeline, catalog, search and read-only learning material](plan/02-content-pipeline.md) | done ✅ |
-| 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | open |
+| 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | done ✅ (live once the Firebase project is set up) |
 | 4 | [Progress tracking core](plan/04-progress-core.md) | open |
 | 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | open |
 | 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | open |
@@ -61,7 +61,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 ## Needed from you
 
-- **Firebase project** (step 3): create it in the console with Firestore in an EU location; the setup checklist is in step 3.
+- **Firebase project** (step 3): create it in the console with Firestore in an EU location, then set the repository variables and secret listed in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you). Until then the deployed site runs without accounts.
 - **GitHub OAuth app** for the instructor sign-in (step 6), registered under the repository owner.
 - **Museum database dump** for the SQL warmups; decided at the start of step 10. Until then the SQL runner and tests use a small made-up dataset with the same table names (`works`, `product_prices`, `museums`, `artists`).
 - **Access to the KMeans Google Sheet** (step 11): it is downloaded once, student names are replaced by `student_01`, `student_02`, ..., other identifying columns are dropped, and the snapshot is committed as a dataset. The warmup then no longer reads the sheet.

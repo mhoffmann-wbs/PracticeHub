@@ -4,16 +4,16 @@ Goal: instructors create, import and edit content in the app, and publishing ope
 
 ## Manual setup checklist (once, by you)
 
-1. Register a GitHub OAuth app under the repository owner, with the callback URL Firebase shows for the GitHub provider (`https://<project>.firebaseapp.com/__/auth/handler`).
-2. Firebase console → Authentication → enable GitHub with that app's client id and secret.
-3. Give every instructor write access to the repository (collaborator or team).
+The GitHub OAuth app and Firebase's GitHub provider were already set up in step 3, and instructors already link their GitHub account there.
+
+1. Give every instructor write access to the repository (collaborator or team).
 
 ## Scope
 
 ### GitHub sign-in (`src/data/auth.ts`, `src/publish/`)
 
-- Instructor profile: "Connect GitHub" links the GitHub provider to their account (`linkWithPopup`, scope `public_repo`, or `repo` for a private repository). The token from the credential is kept in memory and `sessionStorage` only; when it's missing, publishing asks to reconnect (`reauthenticateWithPopup`).
-- The GitHub login is checked against `instructors.yml` and against write permission on the repository (`GET /repos/{owner}/{repo}/collaborators/{login}/permission`).
+- The GitHub account is already linked (step 3). Publishing needs a token with scope `public_repo` (or `repo` for a private repository): obtained with `reauthenticateWithPopup` on the GitHub provider with that scope, kept in memory and `sessionStorage` only; when it's missing, publishing asks to reconnect.
+- Write permission on the repository is checked before publishing (`GET /repos/{owner}/{repo}/collaborators/{login}/permission`).
 
 ### Pull request service (`src/publish/github.ts`)
 

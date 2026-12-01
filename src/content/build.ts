@@ -11,8 +11,8 @@ export interface BuildResult {
   catalog?: Catalog;
 }
 
-// Files in content/ that aren't content items.
-const IGNORED = new Set(['README.md']);
+// Files in content/ that aren't content items. instructors.yml is read by scripts/rules.ts.
+const IGNORED = new Set(['README.md', 'instructors.yml']);
 
 /**
  * Turns the files of content/ into catalog.json and one JSON file per item. Pure and Node-safe:

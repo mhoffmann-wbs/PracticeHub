@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early build: steps 1–2 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material). Quizzes, flashcards and warmups are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
+Early build: steps 1–3 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material; accounts, batches, instructors, Firestore security rules). Quizzes, flashcards and warmups are placeholders. The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
 
 ## Commands
 
@@ -22,7 +22,14 @@ npm run test:e2e                       # Playwright: builds with VITE_BASE=/Prac
 npx playwright install chromium        # once, before the first e2e run
 npm run content:check                  # validate content/ (file:line errors); CI runs it
 npm run content:ids                    # add missing ids to content files in place
+npm run rules:build                    # regenerate firestore.rules after editing scripts/rules/firestore.rules.tmpl or content/instructors.yml (commit it)
+npm run test:rules                     # security rules tests against the Firestore emulator
+npm run emulators                      # local Auth + Firestore emulators (keep running), then:
+npm run emulators:seed                 #   test accounts (password practice-hub-2026), batch DS-2026-09, batch password practice2026
+VITE_USE_EMULATORS=1 npm run dev       #   the app against the emulators
 ```
+
+The emulators, `test:rules` and `test:e2e` (which starts the emulators itself) need Java 21+ on the `PATH` (Homebrew: `export PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH`). The e2e suite seeds its own data (`scripts/emulatorSeed.ts`); the seeded instructor is `instructor@practicehub.test`, recognised through a linked fake GitHub account with id `1001` (`TEST_INSTRUCTOR_GITHUB_IDS` in `scripts/rules.ts`). Instructors are an allowlist of GitHub accounts (`npm run instructors:add -- <login>`); never put emails in the repo.
 
 CI (`.github/workflows/ci.yml`) runs lint, unit tests, build and e2e on PRs and pushes to `main`; `deploy.yml` deploys `main` to GitHub Pages (Pages source must be "GitHub Actions").
 
@@ -36,13 +43,15 @@ Static site on GitHub Pages; content as Markdown with YAML front matter in the r
 
 - **Subagents run on Sonnet** (`model: "sonnet"`) whenever that is reasonable: searches, reviews, doc updates. Use a stronger model only for work that needs it.
 - Boundaries: only `src/data/` imports Firebase and only `src/runners/` creates workers (both ESLint errors elsewhere); only `src/publish/` calls the GitHub API. Everything from outside is `unknown` until parsed with zod.
+- Keep the Firebase SDK out of the initial bundle: code that runs in the shell imports only `src/data/session.ts`, `config.ts`, `errors.ts` and `actions.ts` (dynamic-import wrappers); modules that import `firebase/*` may only be imported from lazily loaded pages or via dynamic import. Check the build output's `index-*.js` size after touching `src/app/`.
+- Every Firestore read or write is checked by the rules in `scripts/rules/firestore.rules.tmpl` (deny by default, strict field lists, `request.time` for timestamps). New collections need rules and tests in `tests/rules/` in the same change, and student data must be added to `exportMyData`/`deleteMyAccount` in `src/data/account.ts`.
+- Pages that need no account (sign-in, privacy) set `handle: PUBLIC_ROUTE`; all other routes are behind sign-in when Firebase is configured.
 - Sections plug in through the registry: a folder in `src/sections/<name>/` exporting a `Section` (`src/app/section.ts`) and one line in `src/app/sections.ts`. The shell builds routes and navigation (side nav on desktop, bottom nav on phones) from it; adding a section must not require layout changes. Extend the `Section` interface when a step needs a new hook (progress, dashboard columns, Today items) rather than special-casing sections in the shell.
 - Styling: CSS modules on the tokens in `src/ui/tokens.css` (light and dark, course colours); no hard-coded colours in components. Shared components live in `src/ui/` and are shown in the dev gallery (`src/sections/dev-ui/`); add new ones there. Markdown is rendered only through `src/ui/Markdown.tsx` (raw HTML disabled).
 - Full-page states (placeholders, not found) use `EmptyState` with `headingLevel={1}`, so every page has one `h1`; set the tab title with `usePageTitle`.
 - Content items, questions, cards and tasks have stable ids; progress is keyed by them. Never renumber or regenerate existing ids.
 - Content: `src/content/` is Node-safe (no DOM, no Vite APIs, explicit `.ts` import extensions) because `scripts/` runs it under plain Node; browser code for content goes in `src/catalog/`. A new content type is a `ContentTypeDef` in `src/content/types/` registered in `types/index.ts`, plus a `contentTypes` entry on the section that shows it. Keep schemas the app loads (`*Item.ts`, `schema.ts`, `vocabSchema.ts`) free of the YAML parser. Formats for authors are documented in `content/README.md`; update it with every new type. Details: [docs/architecture.md](docs/architecture.md#content-pipeline).
 - Correct answers must never appear in the built item JSON; they go to the `.key.json` files.
-- Security lives in Firestore rules, generated from `scripts/rules/firestore.rules.tmpl` and `content/instructors.yml`; every rules change needs a rules test.
 - Keep Firestore reads and writes cheap (debounced progress, one summary document per student, see [docs/architecture.md](docs/architecture.md#quotas)).
 - Every UI string in `src/i18n/locales/{en,de}.json`; hash routing; assets via Vite imports or `import.meta.env.BASE_URL` (the base path comes from the deploy workflow, the repo owner isn't fixed).
 - Browser storage keys start with `ph.` and are zod-validated on load.

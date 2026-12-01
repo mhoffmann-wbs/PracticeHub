@@ -23,6 +23,14 @@
   top: var(--space-2);
 }
 
+/* Signed out: no navigation, so the content takes the full width. */
+.layout[data-no-nav] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'top'
+    'main';
+}
+
 /* Top bar */
 
 .topBar {

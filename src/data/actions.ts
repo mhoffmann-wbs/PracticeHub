@@ -1,0 +1,9 @@
+import type { ProfileChanges } from './auth';
+
+// Account actions the app shell needs (menu, banner, language switch). They load the Firebase
+// code on demand, so the shell itself stays small. Lazily loaded pages import auth.ts directly.
+
+export const signOut = async () => (await import('./auth')).signOut();
+export const updateMyProfile = async (changes: ProfileChanges) => (await import('./auth')).updateMyProfile(changes);
+export const resendVerification = async () => (await import('./auth')).resendVerification();
+export const checkVerification = async () => (await import('./auth')).checkVerification();

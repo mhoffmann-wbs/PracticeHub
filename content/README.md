@@ -5,6 +5,7 @@ Everything students practise lives here as files. The app builds them into its c
 - `site.yml`: site title and default content language.
 - `courses.yml`: course tags. A new course also needs a colour token `--course-<id>` in `src/ui/tokens.css`.
 - `topics.yml`: topic tags, each belonging to one or more courses. Content may only use listed tags; add new ones together with the content that needs them.
+- `instructors.yml`: the instructor allowlist as GitHub accounts (login, numeric id, name). Add one with `npm run instructors:add -- <github login>`, which also regenerates `firestore.rules`; commit both. Instructors link that GitHub account in their profile to be recognised.
 - `materials/<id>.md`: learning material pages.
 
 Formats of the other content types are added here as they are built (see `docs/plan/`).

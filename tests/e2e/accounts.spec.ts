@@ -1,0 +1,176 @@
+import { expect, test, type Page } from '@playwright/test';
+import { collectionGroup, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { asAdmin, SEED } from '../../scripts/emulatorSeed';
+import { signIn, uniqueEmail } from './helpers';
+
+async function signUp(page: Page, email: string, name: string, code = '') {
+  await page.goto('./#/account/signup');
+  await page.getByLabel('Display name').fill(name);
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(SEED.password);
+  if (code) await page.getByLabel('Batch password').fill(code);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('button', { name: `Account menu for ${name}` })).toBeVisible();
+  // The sign-up page navigates on by itself once it's done; wait for that before going elsewhere.
+  await expect(page).not.toHaveURL(/signup/);
+}
+
+async function openMenu(page: Page) {
+  await page.getByRole('button', { name: /^Account menu for/ }).click();
+}
+
+test('signed-out visitors see the sign-in page; privacy stays public', async ({ page }) => {
+  await page.goto('./#/material');
+  await expect(page.getByRole('heading', { name: 'Practise data and cloud skills' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Interactive learning apps' })).toHaveCount(0);
+
+  await page.goto('./#/privacy');
+  await expect(page.getByRole('heading', { name: 'Privacy notice', level: 1 })).toBeVisible();
+});
+
+test('signing in at a protected page shows that page', async ({ page }) => {
+  await page.goto('./#/material');
+  await page.getByLabel('Email').fill(SEED.student.email);
+  await page.getByLabel('Password', { exact: true }).fill('wrong-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Email or password is wrong.')).toBeVisible();
+
+  await page.getByLabel('Password', { exact: true }).fill(SEED.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Material', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/#\/material$/);
+});
+
+test('sign-up with a batch password joins the batch; the profile lists it', async ({ page }) => {
+  await signUp(page, uniqueEmail('new'), 'Grace', SEED.joinCode);
+  await expect(page.getByText('You joined DS-2026-09.')).toBeVisible();
+  await expect(page.getByText(/Please confirm your email address/)).toBeVisible();
+
+  await openMenu(page);
+  await page.getByRole('menuitem', { name: 'Profile' }).click();
+  await expect(page.getByRole('region', { name: 'Your batches' }).getByText('DS-2026-09')).toBeVisible();
+});
+
+test('wrong, archived and repeated batch passwords are rejected', async ({ page }) => {
+  await signIn(page, SEED.student.email, './#/account/profile');
+  const batches = page.getByRole('region', { name: 'Your batches' });
+  const field = batches.getByLabel('Batch password');
+
+  await field.fill('nope-nope-nope');
+  await batches.getByRole('button', { name: 'Join batch' }).click();
+  await expect(batches.getByText("This batch password doesn't exist.")).toBeVisible();
+
+  await field.fill(SEED.archivedCode);
+  await batches.getByRole('button', { name: 'Join batch' }).click();
+  await expect(batches.getByText("This batch password doesn't exist.")).toBeVisible();
+
+  await field.fill(SEED.joinCode.toUpperCase());
+  await batches.getByRole('button', { name: 'Join batch' }).click();
+  await expect(batches.getByText("You're already in this batch.")).toBeVisible();
+});
+
+test('an instructor creates a batch and sees a new student join', async ({ page, browser }) => {
+  await signIn(page, SEED.instructor.email);
+  await page.getByRole('navigation', { name: 'Main navigation' }).filter({ visible: true }).getByRole('link', { name: 'Batches' }).click();
+  await expect(page.getByRole('link', { name: SEED.batch.name })).toBeVisible();
+
+  const name = `DA-${Date.now()}`;
+  await page.getByRole('button', { name: 'New batch' }).click();
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Course').selectOption({ label: 'Data Analytics' });
+  await page.getByRole('button', { name: 'Create batch' }).click();
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+
+  const code = (await page.locator('code').first().textContent()) ?? '';
+  expect(code).toMatch(/^[a-z0-9]{5}-[a-z0-9]{5}$/);
+  await expect(page.getByRole('heading', { name: '0 members' })).toBeVisible();
+
+  const student = await browser.newPage();
+  await signUp(student, uniqueEmail('joiner'), 'Linus', code);
+  await expect(student.getByText(`You joined ${name}.`)).toBeVisible();
+  await student.close();
+
+  await expect(page.getByRole('heading', { name: '1 member' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Linus', exact: true })).toBeVisible();
+});
+
+test('students cannot open instructor pages', async ({ page }) => {
+  await signIn(page, SEED.loneStudent.email, './#/batches');
+  await expect(page.getByRole('heading', { name: 'For instructors only' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Batches' })).toHaveCount(0);
+});
+
+test('deleting an account removes its profile and memberships', async ({ page }) => {
+  const email = uniqueEmail('leaver');
+  const name = `Temp ${Date.now() % 1e6}`;
+  await signUp(page, email, name, SEED.joinCode);
+  await expect(page.getByText('You joined DS-2026-09.')).toBeVisible();
+  const uid = await asAdmin(async (db) => (await getDocs(query(collectionGroup(db, 'members'), where('displayName', '==', name)))).docs[0]?.id);
+  expect(uid).toBeTruthy();
+
+  await openMenu(page);
+  await page.getByRole('menuitem', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete your account?' });
+  await dialog.getByLabel('Password').fill(SEED.password);
+  await dialog.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+
+  const left = await asAdmin(async (db) => ({
+    profile: (await getDoc(doc(db, 'users', uid!))).exists(),
+    member: (await getDoc(doc(db, 'batches', SEED.batch.id, 'members', uid!))).exists(),
+    mirror: (await getDoc(doc(db, 'users', uid!, 'batches', SEED.batch.id))).exists(),
+  }));
+  expect(left).toEqual({ profile: false, member: false, mirror: false });
+
+  await page.goto('./#/account/signin');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(SEED.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Email or password is wrong.')).toBeVisible();
+});
+
+test('connecting GitHub: unknown accounts stay students; accounts linked elsewhere are refused', async ({ page }) => {
+  await signUp(page, uniqueEmail('linker'), 'Margaret');
+  await page.goto('./#/account/profile');
+  const card = page.getByRole('region', { name: 'GitHub (instructors)' });
+
+  // The Auth emulator shows its own GitHub sign-in window with a form for a new fake account.
+  let popupPromise = page.waitForEvent('popup');
+  await card.getByRole('button', { name: 'Connect GitHub' }).click();
+  let popup = await popupPromise;
+  await popup.waitForLoadState();
+  // The widget wires up its buttons after loading; retry until the form opens.
+  await expect(async () => {
+    await popup.getByText('Add new account').click();
+    await expect(popup.locator('#email-input')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await popup.locator('#email-input').fill(uniqueEmail('gh'));
+  await popup.locator('#display-name-input').fill('margaret-gh');
+  await popup.locator('#sign-in').click();
+
+  await expect(card.getByText('Connected to the GitHub account margaret-gh.')).toBeVisible();
+  await expect(card.getByText(/is not on the instructor list/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Batches' })).toHaveCount(0);
+
+  await card.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(card.getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
+
+  // The seeded instructor's GitHub account can't be taken over by another PracticeHub account.
+  popupPromise = page.waitForEvent('popup');
+  await card.getByRole('button', { name: 'Connect GitHub' }).click();
+  popup = await popupPromise;
+  await popup.waitForLoadState();
+  await popup.getByText(SEED.instructor.githubName).click();
+  await expect(card.getByText('This GitHub account is already connected to another PracticeHub account.')).toBeVisible();
+});
+
+test('the seeded instructor is recognised through the linked GitHub account', async ({ page }) => {
+  await signIn(page, SEED.instructor.email, './#/account/profile');
+  const card = page.getByRole('region', { name: 'GitHub (instructors)' });
+  await expect(card.getByText(`Connected to the GitHub account ${SEED.instructor.githubName}.`)).toBeVisible();
+  await expect(card.getByText('You are recognised as an instructor.')).toBeVisible();
+});
