@@ -1,4 +1,6 @@
-import { ArrowLeft, Check, CircleCheck } from 'lucide-react';
+import { ArrowLeft, Check, CircleCheck, ExternalLink, Pencil } from 'lucide-react';
+import { InstructorOnly } from '../../app/RequireInstructor';
+import { repoUrl, REPO } from '../../publish/config';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -47,7 +49,21 @@ function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
         <ArrowLeft size={16} aria-hidden="true" />
         {t('material.back')}
       </Link>
-      <h1>{entry.title}</h1>
+      <div className={styles.titleRow}>
+        <h1>{entry.title}</h1>
+        <InstructorOnly>
+          <span className={styles.instructorActions}>
+            <Link to={`/material/${entry.id}/edit`} className={styles.editLink}>
+              <Pencil size={16} aria-hidden="true" /> {t('quiz.edit')}
+            </Link>
+            {entry.source && (
+              <a href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer" className={styles.editLink}>
+                <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}
+              </a>
+            )}
+          </span>
+        </InstructorOnly>
+      </div>
       {entry.description && <p className="lead">{entry.description}</p>}
       <div className={styles.tags}>
         {entry.courses.map((c) => (

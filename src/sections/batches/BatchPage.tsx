@@ -32,7 +32,7 @@ import { useAction } from '../../ui/useAction';
 import { BatchForm } from './BatchForm';
 import { BatchProgress } from './BatchProgress';
 import styles from './Batches.module.css';
-import { RequireInstructor } from './RequireInstructor';
+import { RequireInstructor } from '../../app/RequireInstructor';
 
 export function BatchPage() {
   const { batchId = '' } = useParams();

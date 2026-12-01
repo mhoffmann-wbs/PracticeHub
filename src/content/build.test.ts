@@ -22,7 +22,7 @@ describe('buildContent', () => {
     const { outputs, catalog, messages } = build(material('links.md', 'id: links\ntitle: Links\ncourses: [data-science]\ntopics: [pandas]\npinned: true', '## Pandas\n\nRead the [docs](https://pandas.pydata.org).'));
     expect(messages).toEqual([]);
     expect(catalog?.entries).toEqual([
-      expect.objectContaining({ key: 'material:links', type: 'material', title: 'Links', lang: 'en', visibility: 'public', pinned: true, excerpt: 'Pandas Read the docs.' }),
+      expect.objectContaining({ key: 'material:links', type: 'material', title: 'Links', lang: 'en', visibility: 'public', pinned: true, excerpt: 'Pandas Read the docs.', source: 'materials/links.md' }),
     ]);
     expect(JSON.parse(outputs.get('material/links.json')!)).toMatchObject({ id: 'links', body: '## Pandas\n\nRead the [docs](https://pandas.pydata.org).' });
     expect(outputs.has('catalog.json')).toBe(true);

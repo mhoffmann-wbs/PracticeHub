@@ -15,7 +15,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { BatchForm } from './BatchForm';
 import styles from './Batches.module.css';
-import { RequireInstructor } from './RequireInstructor';
+import { RequireInstructor } from '../../app/RequireInstructor';
 
 export function BatchListPage() {
   const { t } = useTranslation();

@@ -1,4 +1,5 @@
-import { Download, FileUp, Pencil, Play, Plus, Share2, Trash2 } from 'lucide-react';
+import { Download, FileUp, GitPullRequest, Pencil, Play, Plus, Share2, Trash2 } from 'lucide-react';
+import { InstructorOnly } from '../../app/RequireInstructor';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -23,6 +24,7 @@ type Tab = (typeof TABS)[number];
 
 export function QuizzesPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   usePageTitle(t('nav.quizzes'));
   const [params, setParams] = useSearchParams();
   const tab: Tab = (TABS as readonly string[]).includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : 'library';
@@ -44,6 +46,15 @@ export function QuizzesPage() {
         ))}
       </div>
       <div role="tabpanel" className="tabPanel">
+        {tab === 'library' && (
+          <InstructorOnly>
+            <div className={styles.toolbar}>
+              <Button icon={<GitPullRequest size={18} />} onClick={() => navigate('/quizzes/repo/new')}>
+                {t('quiz.newLibraryQuiz')}
+              </Button>
+            </div>
+          </InstructorOnly>
+        )}
         {tab === 'library' && (
           <WithCatalog>
             {(catalog) => <CatalogBrowser catalog={catalog} entries={visibleEntries(catalog).filter((e) => e.type === 'quiz')} sort={compareEntries} />}

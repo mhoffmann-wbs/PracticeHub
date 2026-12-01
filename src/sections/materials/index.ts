@@ -7,6 +7,8 @@ export const materialsSection: Section = {
   // Pages load on first visit, so the Markdown renderer isn't part of the initial download.
   routes: [
     { index: true, lazy: async () => ({ Component: (await import('./MaterialListPage')).MaterialListPage }) },
+    { path: 'repo/new', lazy: async () => ({ Component: (await import('./MaterialEditorPage')).RepoNewMaterialPage }) },
+    { path: ':id/edit', lazy: async () => ({ Component: (await import('./MaterialEditorPage')).RepoEditMaterialPage }) },
     { path: ':id', lazy: async () => ({ Component: (await import('./MaterialPage')).MaterialPage }) },
   ],
   nav: { icon: BookOpen, labelKey: 'nav.materials', order: 40 },

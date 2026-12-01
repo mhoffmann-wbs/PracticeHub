@@ -152,7 +152,7 @@ Spark plan: 50k reads, 20k writes, 20k deletes per day. Rules of thumb that keep
 
 ## Publishing (content → pull request)
 
-`src/publish/` wraps the GitHub REST API: read `main`'s head, create blobs for every changed file (Markdown and datasets, base64 for binary), create a tree and commit, create branch `content/<type>-<id>-<yyyymmdd-hhmm>`, open a PR with a generated title and body (what changed, who, validation summary). Before publishing, the editor runs the same zod validation as CI. The PR's CI run validates again and posts a preview link (Pages preview via an artifact or the PR comment with the built catalog diff).
+`src/publish/` wraps the GitHub REST API: read `main`'s head, create blobs for every changed file (UTF-8 text now; base64 for binary datasets later), create a tree and one commit, create branch `content/<hint>-<yyyymmdd-hhmm>`, open a PR with a generated title and body (what changed, files, who). Editing starts from the file on `main` (with its blob sha); before publishing, the dialog checks the sha again and shows both versions if someone changed the file meanwhile. Before that, the editor validates the file with the content type's own build (`validate.ts`), so a PR the app opens passes `content:check`. The PR's CI run validates again and comments the result. The repository comes from `VITE_GITHUB_REPO` (set by the deploy workflow), the API base from `VITE_GITHUB_API`.
 
 ## Code runners
 

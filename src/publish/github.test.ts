@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { branchName, createGitHub, decodeBase64, encodeBase64, GitHubError } from './github';
+
+const repo = { owner: 'acme', name: 'hub', base: 'main' };
+const api = 'https://api.test';
+
+/** A fake GitHub answering by method and path; records every request. */
+function fakeGitHub(routes: Record<string, (body: unknown) => [number, unknown]>) {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const fetchFake = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input));
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, path: url.pathname + url.search, body });
+    const route = routes[`${method} ${url.pathname}`];
+    const [status, json] = route ? route(body) : [404, { message: 'Not Found' }];
+    return new Response(JSON.stringify(json), { status, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  return { calls, github: createGitHub({ token: 't0k', repo, api, fetch: fetchFake }) };
+}
+
+describe('GitHub client', () => {
+  it('publishes all changes as one commit on a new branch and opens a pull request', async () => {
+    let blob = 0;
+    const { calls, github } = fakeGitHub({
+      'GET /repos/acme/hub/git/ref/heads/main': () => [200, { object: { sha: 'head1' } }],
+      'GET /repos/acme/hub/git/commits/head1': () => [200, { sha: 'head1', tree: { sha: 'tree1' } }],
+      'POST /repos/acme/hub/git/blobs': () => [201, { sha: `blob${++blob}` }],
+      'POST /repos/acme/hub/git/trees': () => [201, { sha: 'tree2' }],
+      'POST /repos/acme/hub/git/commits': () => [201, { sha: 'commit2' }],
+      'POST /repos/acme/hub/git/refs': () => [201, { object: { sha: 'commit2' } }],
+      'POST /repos/acme/hub/pulls': () => [201, { number: 7, html_url: 'https://github.com/acme/hub/pull/7', title: 'T', state: 'open', created_at: 'now', user: { login: 'me' }, head: { ref: 'content/x' } }],
+    });
+    const pr = await github.publish({
+      title: 'Update quiz',
+      body: 'Body',
+      branchHint: 'Quiz uml-clustering',
+      files: [
+        { path: 'content/quizzes/a.md', content: 'Größe ✓' },
+        { path: 'content/topics.yml', content: 'topics' },
+        { path: 'content/old.md', content: null },
+      ],
+    });
+    expect(pr.number).toBe(7);
+    const tree = calls.find((c) => c.path.endsWith('/git/trees'))!.body as { base_tree: string; tree: unknown[] };
+    expect(tree.base_tree).toBe('tree1');
+    expect(tree.tree).toEqual([
+      { path: 'content/quizzes/a.md', mode: '100644', type: 'blob', sha: 'blob1' },
+      { path: 'content/topics.yml', mode: '100644', type: 'blob', sha: 'blob2' },
+      { path: 'content/old.md', mode: '100644', type: 'blob', sha: null },
+    ]);
+    expect(calls.find((c) => c.path.endsWith('/git/commits') && c.method === 'POST')!.body).toMatchObject({ parents: ['head1'], tree: 'tree2' });
+    const ref = calls.find((c) => c.path.endsWith('/git/refs'))!.body as { ref: string };
+    expect(ref.ref).toMatch(/^refs\/heads\/content\/quiz-uml-clustering-\d{8}-\d{4}$/);
+    expect(calls.find((c) => c.path.endsWith('/pulls'))!.body).toMatchObject({ title: 'Update quiz', base: 'main', head: ref.ref.replace('refs/heads/', '') });
+  });
+
+  it('reads files from the base branch and reports missing ones as undefined', async () => {
+    const { github } = fakeGitHub({
+      'GET /repos/acme/hub/contents/content/quizzes/a.md': () => [200, { sha: 's1', content: encodeBase64('Hällo\n'), encoding: 'base64' }],
+    });
+    await expect(github.getFile('content/quizzes/a.md')).resolves.toEqual({ text: 'Hällo\n', sha: 's1' });
+    await expect(github.getFile('content/quizzes/missing.md')).resolves.toBeUndefined();
+  });
+
+  it('checks write permission and turns API errors into GitHubErrors', async () => {
+    const { github } = fakeGitHub({
+      'GET /repos/acme/hub/collaborators/me/permission': () => [200, { permission: 'write' }],
+      'GET /repos/acme/hub/collaborators/guest/permission': () => [403, { message: 'Must have push access' }],
+      'GET /user': () => [401, { message: 'Bad credentials' }],
+    });
+    await expect(github.canWrite('me')).resolves.toBe(true);
+    await expect(github.canWrite('guest')).resolves.toBe(false);
+    await expect(github.user()).rejects.toEqual(new GitHubError(401, 'Bad credentials'));
+  });
+
+  it('lists only the user’s content pull requests', async () => {
+    const pr = (n: number, login: string, ref: string) => ({ number: n, html_url: `u${n}`, title: `t${n}`, state: 'open', created_at: 'now', user: { login }, head: { ref } });
+    const { github } = fakeGitHub({ 'GET /repos/acme/hub/pulls': () => [200, [pr(1, 'me', 'content/a'), pr(2, 'me', 'feature/x'), pr(3, 'other', 'content/b')]] });
+    expect((await github.myPulls('me')).map((p) => p.number)).toEqual([1]);
+  });
+});
+
+describe('helpers', () => {
+  it('round-trips UTF-8 through base64 and makes safe branch names', () => {
+    expect(decodeBase64(encodeBase64('Übung: ✓ 🚀'))).toBe('Übung: ✓ 🚀');
+    expect(branchName('Quiz: Ünsupervised & co', new Date('2026-12-01T19:05:00Z'))).toBe('content/quiz-unsupervised-co-20261201-1905');
+  });
+});

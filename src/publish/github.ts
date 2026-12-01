@@ -1,0 +1,139 @@
+import { z } from 'zod';
+import { slugify } from '../content/markdown';
+
+// A small GitHub REST client for publishing content as pull requests. `fetch` is injected, so the
+// tests run against a fake GitHub. Only src/publish/ talks to GitHub.
+
+export class GitHubError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export interface Repo {
+  owner: string;
+  name: string;
+  base: string;
+}
+
+export interface FileChange {
+  /** Path in the repository, e.g. "content/quizzes/x.md". */
+  path: string;
+  /** New text content; null deletes the file. */
+  content: string | null;
+}
+
+export interface PublishRequest {
+  files: FileChange[];
+  title: string;
+  body: string;
+  /** Becomes part of the branch name, e.g. "quiz-uml-clustering". */
+  branchHint: string;
+  commitMessage?: string;
+}
+
+const userSchema = z.object({ login: z.string(), id: z.number() });
+const refSchema = z.object({ object: z.object({ sha: z.string() }) });
+const commitSchema = z.object({ sha: z.string(), tree: z.object({ sha: z.string() }) });
+const shaSchema = z.object({ sha: z.string() });
+const contentSchema = z.object({ sha: z.string(), content: z.string(), encoding: z.literal('base64') });
+const pullSchema = z.object({
+  number: z.number(),
+  html_url: z.string(),
+  title: z.string(),
+  state: z.string(),
+  merged_at: z.string().nullable().optional(),
+  created_at: z.string(),
+  user: z.object({ login: z.string() }).nullable(),
+  head: z.object({ ref: z.string() }),
+});
+export type PullRequest = z.infer<typeof pullSchema>;
+
+/** Text ↔ base64 for the contents API, UTF-8 safe. */
+export const encodeBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+export const decodeBase64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+
+export function branchName(hint: string, now = new Date()): string {
+  const stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, '').replace(/^(\d{8})/, '$1-');
+  return `content/${slugify(hint).slice(0, 60)}-${stamp}`;
+}
+
+export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch }: { token: string; repo: Repo; api: string; fetch?: typeof fetch }) {
+  const base = `${api}/repos/${repo.owner}/${repo.name}`;
+
+  async function call<T>(url: string, schema: z.ZodType<T>, init?: { method?: string; body?: unknown }): Promise<T> {
+    const res = await fetchImpl(url.startsWith('http') ? url : `${base}${url}`, {
+      method: init?.method ?? 'GET',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: init?.body ? JSON.stringify(init.body) : undefined,
+    });
+    if (!res.ok) {
+      const message = await res.json().then((j: { message?: string }) => j.message ?? '', () => '');
+      throw new GitHubError(res.status, message || res.statusText);
+    }
+    return schema.parse(await res.json());
+  }
+
+  return {
+    /** The signed-in GitHub user. */
+    user: () => call(`${api}/user`, userSchema),
+
+    /** Whether the user may push to the repository (write, maintain or admin). */
+    async canWrite(login: string): Promise<boolean> {
+      try {
+        const { permission } = await call(`/collaborators/${encodeURIComponent(login)}/permission`, z.object({ permission: z.string() }));
+        return ['admin', 'maintain', 'write'].includes(permission);
+      } catch (err) {
+        if (err instanceof GitHubError && (err.status === 403 || err.status === 404)) return false;
+        throw err;
+      }
+    },
+
+    /** A file on the base branch with its blob sha (to detect later changes), or undefined. */
+    async getFile(path: string): Promise<{ text: string; sha: string } | undefined> {
+      try {
+        const file = await call(`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${repo.base}`, contentSchema);
+        return { text: decodeBase64(file.content), sha: file.sha };
+      } catch (err) {
+        if (err instanceof GitHubError && err.status === 404) return undefined;
+        throw err;
+      }
+    },
+
+    /** One commit with all changes on a new branch, and a pull request into the base branch. */
+    async publish(request: PublishRequest): Promise<PullRequest> {
+      const head = await call(`/git/ref/heads/${repo.base}`, refSchema);
+      const parent = await call(`/git/commits/${head.object.sha}`, commitSchema);
+      const tree = await Promise.all(
+        request.files.map(async (f) => {
+          if (f.content === null) return { path: f.path, mode: '100644', type: 'blob', sha: null };
+          const blob = await call('/git/blobs', shaSchema, { method: 'POST', body: { content: f.content, encoding: 'utf-8' } });
+          return { path: f.path, mode: '100644', type: 'blob', sha: blob.sha };
+        }),
+      );
+      const newTree = await call('/git/trees', shaSchema, { method: 'POST', body: { base_tree: parent.tree.sha, tree } });
+      const commit = await call('/git/commits', shaSchema, {
+        method: 'POST',
+        body: { message: request.commitMessage ?? request.title, tree: newTree.sha, parents: [parent.sha] },
+      });
+      const branch = branchName(request.branchHint);
+      await call('/git/refs', shaSchema.or(z.object({ object: z.object({ sha: z.string() }) })), { method: 'POST', body: { ref: `refs/heads/${branch}`, sha: commit.sha } });
+      return call('/pulls', pullSchema, { method: 'POST', body: { title: request.title, head: branch, base: repo.base, body: request.body } });
+    },
+
+    /** Recent content pull requests by this user (branches the app created). */
+    async myPulls(login: string): Promise<PullRequest[]> {
+      const pulls = await call(`/pulls?state=all&per_page=50&sort=created&direction=desc`, z.array(pullSchema));
+      return pulls.filter((p) => p.user?.login === login && p.head.ref.startsWith('content/'));
+    },
+  };
+}
+
+export type GitHub = ReturnType<typeof createGitHub>;

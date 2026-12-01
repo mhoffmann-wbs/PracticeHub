@@ -8,6 +8,19 @@ The GitHub OAuth app and Firebase's GitHub provider were already set up in step 
 
 1. Give every instructor write access to the repository (collaborator or team).
 
+## As built
+
+- `src/publish/` (the only code that calls the GitHub API): `github.ts` (REST client with injected `fetch`: one commit per publish through the Git Data API, branch `content/<hint>-<yyyymmdd-hhmm>`, pull request; reading files from `main` with their blob sha; write-permission check; the user's content PRs), `session.ts` (`usePublisher`: token via `requestGitHubToken` in `src/data/auth.ts` — `reauthenticateWithPopup` on the linked GitHub account with scope `public_repo` — kept in memory and `sessionStorage` `ph.github` only), `PublishDialog.tsx` (connect, title and note, conflict check, PR link), `validate.ts` (runs the content type's own build on the edited file with the catalog's vocabulary plus new topics; id clashes), `summary.ts` (PR description: questions added/changed/removed), `useDraft.ts` (unpublished edits in `ph.drafts`), `editorParts.tsx` (connect card, new-topic form, loading a file from `main`).
+- Quiz editor targets: own quiz (browser), new library quiz (`/quizzes/repo/new`, also from an own quiz via "Publish to library"), library quiz (`/quizzes/:id/edit`, loaded from `main`). Library mode adds id (fixed once published), visibility, modes, shuffling, time per question and new topics.
+- Material editor (`/material/repo/new`, `/material/:id/edit`): fields, Markdown with live preview, link-card helper.
+- New topics are created inline in the editors and appended to `content/topics.yml` in the same pull request (no separate tag editor).
+- Publishing page (`/publishing`, instructors): create links, GitHub connection, the instructor's content PRs.
+- The editors write the canonical format (`serializeQuiz`, `serializeMaterial`); for files written by them the diff of an edit is just the edited lines plus the author list (end-to-end tested). The first edit of a hand-written file may reformat it.
+- Catalog entries carry their `source` path; instructors get "Edit" and "On GitHub" on quiz and material pages.
+- CI: a `content-report` job comments the `content:check` result on every pull request (and updates that comment on later pushes).
+- Tests: the GitHub client against a fake `fetch`; end-to-end tests intercept `api.github.com` (`tests/e2e/github.ts`) and inject the token the popup would give. The real popup and GitHub API were not exercised by tests.
+- Fixed on the way: YAML values longer than 80 characters were folded over two lines in written front matter (`lineWidth: 0` now).
+
 ## Scope
 
 ### GitHub sign-in (`src/data/auth.ts`, `src/publish/`)

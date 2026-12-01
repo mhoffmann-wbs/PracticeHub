@@ -1,0 +1,29 @@
+import type { Catalog } from '../content/schema';
+import type { Issue } from '../content/issues';
+import { contentTypes } from '../content/types';
+import type { Topic } from '../content/vocabSchema';
+import { stringify } from 'yaml';
+
+// Checks a file the way the content build will, before it is published, using the vocabulary
+// from the catalog plus any new topics that go into the same pull request.
+
+export function validateContentFile(path: string, text: string, catalog: Catalog, newTopics: Topic[] = []): Issue[] {
+  const relative = path.replace(/^content\//, '');
+  const type = contentTypes.find((t) => relative.startsWith(`${t.dir}/`));
+  if (!type) return [{ severity: 'error', file: relative, message: 'not a content file' }];
+  const vocab = { site: { title: '', defaultLanguage: catalog.defaultLanguage }, courses: catalog.courses, topics: [...catalog.topics, ...newTopics] };
+  const { issues, items } = type.build([{ path: relative, text }], { vocab });
+  // Ids are unique per type: another file must not use this one's id.
+  for (const item of items) {
+    const clash = catalog.entries.find((e) => e.key === item.entry.key && e.source !== relative);
+    if (clash) issues.push({ severity: 'error', file: relative, message: `id "${item.entry.id}" is already used by ${clash.source ?? clash.key}` });
+  }
+  return issues;
+}
+
+/** New topics as an entry appended to content/topics.yml (same style as the file). */
+export function topicsYamlAppend(current: string, topics: Topic[]): string {
+  const scalar = (v: unknown) => stringify(v, { lineWidth: 0 }).trimEnd();
+  const entries = topics.map((t) => `- id: ${t.id}\n  name: { en: ${scalar(t.name.en)}, de: ${scalar(t.name.de)} }\n  courses: [${t.courses.join(', ')}]\n`);
+  return `${current.replace(/\n*$/, '\n')}${entries.join('')}`;
+}

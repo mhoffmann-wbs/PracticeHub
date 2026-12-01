@@ -1,4 +1,5 @@
-import { Download, Pencil, Share2 } from 'lucide-react';
+import { Download, GitPullRequest, Pencil, Share2 } from 'lucide-react';
+import { InstructorOnly } from '../../app/RequireInstructor';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -52,6 +53,11 @@ export function OwnQuizPage() {
             <Button size="s" icon={<Download size={16} />} onClick={() => downloadQuiz(parsed)}>
               {t('quiz.download')}
             </Button>
+            <InstructorOnly>
+              <Button size="s" icon={<GitPullRequest size={16} />} onClick={() => navigate('/quizzes/repo/new', { state: { source: stored.source } })}>
+                {t('quiz.publishToLibrary')}
+              </Button>
+            </InstructorOnly>
           </>
         }
       />

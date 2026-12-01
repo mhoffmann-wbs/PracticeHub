@@ -98,3 +98,24 @@
   color: var(--good);
   font-weight: 600;
 }
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.instructorActions {
+  display: inline-flex;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.editLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+}

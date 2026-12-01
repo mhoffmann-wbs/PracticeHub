@@ -64,6 +64,16 @@ describe('parseQuiz', () => {
 });
 
 describe('serializeQuiz', () => {
+  it('keeps long values on one line', () => {
+    const quiz = parseQuiz(SAMPLE, 'x.md').quiz!;
+    const long = 'What unsupervised learning can do, scaling, KMeans, PCA and t-SNE, DBSCAN and hierarchical clustering: a long description.';
+    const text = serializeQuiz({ ...quiz, meta: { ...quiz.meta, description: long, title: `${long} (title)` } });
+    // One line each (quoted where YAML needs it, e.g. for ": ").
+    expect(text.split('\n').find((l) => l.startsWith('description:'))).toContain(long);
+    expect(text.split('\n').find((l) => l.startsWith('title:'))).toContain(`${long} (title)`);
+    expect(parseQuiz(text, 'x.md').quiz?.meta.description).toBe(long);
+  });
+
   it('writes a quiz that parses back to the same quiz', () => {
     const { quiz } = parse(SAMPLE);
     const text = serializeQuiz(quiz!);

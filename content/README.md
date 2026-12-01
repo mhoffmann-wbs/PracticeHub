@@ -1,6 +1,6 @@
 # Content
 
-Everything students practise lives here as files. The app builds them into its catalog; `npm run content:check` validates them (CI runs it on every pull request), and `npm run content:ids` fills in missing ids.
+Everything students practise lives here as files. Instructors can also create and edit quizzes and material pages in the app (Publishing); that opens a pull request with the same files. The app builds them into its catalog; `npm run content:check` validates them (CI runs it on every pull request), and `npm run content:ids` fills in missing ids.
 
 - `site.yml`: site title and default content language.
 - `courses.yml`: course tags. A new course also needs a colour token `--course-<id>` in `src/ui/tokens.css`.

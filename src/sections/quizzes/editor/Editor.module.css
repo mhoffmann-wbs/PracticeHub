@@ -128,3 +128,9 @@
   background: color-mix(in srgb, var(--warn) 10%, var(--surface));
   font-size: var(--text-s);
 }
+
+.newTopics {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--text-s);
+}

@@ -1,6 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { ExternalLink, Pencil } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router';
+import { InstructorOnly } from '../../app/RequireInstructor';
+import { repoUrl, REPO } from '../../publish/config';
+import styles from './Quizzes.module.css';
 import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
 import { useContentItem, useVocabulary, visibleEntries } from '../../catalog/useCatalog';
@@ -33,6 +37,7 @@ export function CatalogQuizPage() {
 
 function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   usePageTitle(entry.title);
   const vocab = useVocabulary(catalog);
   const item = useContentItem(catalog, entry, quizItemSchema);
@@ -48,7 +53,25 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       ))}
     </>
   );
-  const header = <QuizHeader title={entry.title} description={entry.description} tags={tags} />;
+  const header = (
+    <QuizHeader
+      title={entry.title}
+      description={entry.description}
+      tags={tags}
+      actions={
+        <InstructorOnly>
+          <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/quizzes/${entry.id}/edit`)}>
+            {t('quiz.edit')}
+          </Button>
+          {entry.source && (
+            <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}
+            </a>
+          )}
+        </InstructorOnly>
+      }
+    />
+  );
   return (
     <>
       {item.status !== 'ready' && header}

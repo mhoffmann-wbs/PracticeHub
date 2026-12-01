@@ -25,3 +25,21 @@ describe('content/README.md', () => {
     expect(quiz?.questions.map((q) => q.type)).toEqual(['info', 'single', 'multi', 'single', 'wordcloud', 'scale', 'rank', 'text', 'number']);
   });
 });
+
+describe('validation before publishing', () => {
+  it('checks a file like the build does, including ids and new topics', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { validateContentFile } = await import('../src/publish/validate.ts');
+    const { catalog } = buildContent(readContentFiles(resolve('content')));
+    const text = readFileSync('content/quizzes/uml-clustering.md', 'utf8');
+    expect(validateContentFile('content/quizzes/uml-clustering.md', text, catalog!)).toEqual([]);
+
+    const copy = validateContentFile('content/quizzes/copy.md', text, catalog!);
+    expect(copy.map((i) => i.message)).toEqual(['id "uml-clustering" is already used by quizzes/uml-clustering.md']);
+
+    const withNewTopic = text.replace('topics: [machine-learning,', 'topics: [k-means, machine-learning,');
+    expect(validateContentFile('content/quizzes/uml-clustering.md', withNewTopic, catalog!).map((i) => i.message)).toEqual(['unknown topic "k-means" (add it to topics.yml)']);
+    const newTopic = { id: 'k-means', name: { en: 'KMeans', de: 'KMeans' }, courses: ['data-science'] };
+    expect(validateContentFile('content/quizzes/uml-clustering.md', withNewTopic, catalog!, [newTopic])).toEqual([]);
+  });
+});

@@ -24,6 +24,8 @@ export const catalogEntrySchema = z.object({
   count: z.number().optional(),
   /** Rough time needed, in minutes. */
   minutes: z.number().optional(),
+  /** The source file, relative to content/ (for editing and links to GitHub). */
+  source: z.string().optional(),
 });
 
 export const catalogSchema = z.object({

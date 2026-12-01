@@ -4,6 +4,7 @@ import {
   GithubAuthProvider,
   linkWithPopup,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -116,6 +117,21 @@ export const disconnectGitHub = () =>
   guarded(async () => {
     await unlink(currentUser(), GithubAuthProvider.PROVIDER_ID);
     await refreshSessionUser();
+  });
+
+/**
+ * Asks GitHub (popup) for a token that may write to public repositories, for publishing content
+ * as pull requests. Uses the GitHub account linked to this PracticeHub account. The token is
+ * returned, never stored in Firestore.
+ */
+export const requestGitHubToken = (scope: 'public_repo' | 'repo' = 'public_repo') =>
+  guarded(async () => {
+    const provider = new GithubAuthProvider();
+    provider.addScope(scope);
+    const result = await reauthenticateWithPopup(currentUser(), provider);
+    const token = GithubAuthProvider.credentialFromResult(result)?.accessToken;
+    if (!token) throw new AppError('unknown');
+    return token;
   });
 
 export { reauthenticate };

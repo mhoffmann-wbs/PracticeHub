@@ -23,3 +23,24 @@ export function writeStored(key: string, value: unknown): void {
     // storage unavailable or full; the app keeps working without persistence
   }
 }
+
+/** Like readStored/writeStored, but for this browser tab only (sessionStorage). */
+export function readSession<T>(key: string, schema: z.ZodType<T>): T | undefined {
+  try {
+    const raw = sessionStorage.getItem(PREFIX + key);
+    if (raw === null) return undefined;
+    const parsed = schema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeSession(key: string, value: unknown): void {
+  try {
+    if (value === undefined) sessionStorage.removeItem(PREFIX + key);
+    else sessionStorage.setItem(PREFIX + key, JSON.stringify(value));
+  } catch {
+    // storage unavailable
+  }
+}

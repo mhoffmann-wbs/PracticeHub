@@ -66,6 +66,7 @@ export const quizType: ContentTypeDef = {
           excerpt: plainText([quiz.intro, ...quiz.questions.map((q) => q.title)].join('\n')).slice(0, EXCERPT_LENGTH),
           count: answerable,
           minutes: Math.max(1, Math.round(answerable * 0.5 + (quiz.questions.length - answerable) * 0.25)),
+          source: file.path,
         },
       });
     }

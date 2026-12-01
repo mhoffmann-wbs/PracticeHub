@@ -4,7 +4,8 @@ import { isScorable, type Question, type Quiz, type QuizMeta } from './model.ts'
 // Quiz → Markdown, the inverse of parse.ts (parseQuiz(serializeQuiz(q)) gives q back). Used by the
 // Mentimeter importer, the editor, downloads and share links, so they all produce the repo format.
 
-const scalar = (value: unknown) => stringify(value).trimEnd();
+// lineWidth 0: never fold long strings over several lines (the front matter is written line by line).
+const scalar = (value: unknown) => stringify(value, { lineWidth: 0 }).trimEnd();
 const list = (values: readonly unknown[]) => `[${values.map(scalar).join(', ')}]`;
 
 function frontMatter(meta: QuizMeta): string {

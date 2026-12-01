@@ -60,6 +60,7 @@ export const materialType: ContentTypeDef = {
           excerpt: plainText(body).slice(0, EXCERPT_LENGTH),
           pinned: data.pinned,
           order: data.order,
+          source: file.path,
         },
       });
     }

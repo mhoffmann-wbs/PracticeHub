@@ -29,6 +29,46 @@ jobs:
       # The build includes the typecheck (tsc -b).
       - run: npm run build
 
+  # Content pull requests (e.g. from the app's editors) get a comment with the content check.
+  content-report:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check content
+        id: check
+        run: |
+          set +e
+          npm run --silent content:check > content-check.txt 2>&1
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+      - name: Comment on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          STATUS: ${{ steps.check.outputs.status }}
+        run: |
+          {
+            echo "### Content check"
+            echo
+            if [ "$STATUS" = "0" ]; then echo "✅ All content is valid."; else echo "❌ The content has errors; fix them before merging."; fi
+            echo
+            echo '```'
+            tail -n 40 content-check.txt
+            echo '```'
+          } > comment.md
+          # Pull requests from forks get a read-only token; the check below still reports.
+          gh pr comment "$PR" --body-file comment.md --edit-last --create-if-none || echo "Could not comment on the pull request."
+      - if: steps.check.outputs.status != '0'
+        run: exit 1
+
   # Security rules tests and end-to-end tests run against the Firebase emulators (need Java).
   rules:
     runs-on: ubuntu-24.04

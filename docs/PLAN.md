@@ -46,7 +46,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | done ✅ (live once the Firebase project is set up) |
 | 4 | [Progress tracking core](plan/04-progress-core.md) | done ✅ |
 | 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | done ✅ |
-| 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | open |
+| 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | done ✅ |
 | 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | open |
 | 8 | [Live quizzes](plan/08-live-quizzes.md) | open |
 | 9 | [Flashcards](plan/09-flashcards.md) | open |
