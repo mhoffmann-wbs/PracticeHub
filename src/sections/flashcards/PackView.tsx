@@ -10,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Checkbox } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
+import { packImages } from './images';
 import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { formatRelative } from '../../ui/format';
@@ -84,7 +85,7 @@ function Overview({
 
   return (
     <>
-      {item.intro && <Markdown source={item.intro} />}
+      {item.intro && <Markdown source={item.intro} images={packImages(item)} />}
       <Card as="section" aria-labelledby="pack-progress" className={styles.overview}>
         <h2 id="pack-progress" className="visually-hidden">
           {t('cards.progress')}
@@ -260,11 +261,11 @@ export function Study({ title, sources, onDone, doneLabel }: { title: string; so
       <section className={styles.flashcard} aria-label={t('cards.card')} aria-live="polite">
         <p className={styles.subtopicLabel}>{sources.length > 1 ? `${source!.item.title} · ${card.subtopic}` : card.subtopic}</p>
         <div className={styles.front}>
-          <Markdown source={card.front} />
+          <Markdown source={card.front} images={packImages(source!.item)} />
         </div>
         {flipped && (
           <div className={styles.back}>
-            <Markdown source={card.back} />
+            <Markdown source={card.back} images={packImages(source!.item)} />
           </div>
         )}
       </section>
@@ -379,7 +380,7 @@ function Browse({ item, ids, store, onDone }: { item: CardsItem; ids: string[]; 
           <section className={styles.flashcard} aria-label={flipped ? t('cards.backSide') : t('cards.frontSide')} aria-live="polite">
             <p className={styles.subtopicLabel}>{card.subtopic}</p>
             <div className={flipped ? styles.backOnly : styles.front}>
-              <Markdown source={flipped ? card.back : card.front} />
+              <Markdown source={flipped ? card.back : card.front} images={packImages(item)} />
             </div>
           </section>
           <div className={styles.actions}>

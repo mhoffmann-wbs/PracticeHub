@@ -11,10 +11,11 @@ describe('strategyFor', () => {
     expect(get('manifest.webmanifest')).toBe('asset');
   });
 
-  it('takes content JSON from the network first, but never datasets', () => {
+  it('takes content JSON and pack images from the network first, but never datasets', () => {
     expect(get('content/catalog.json')).toBe('content');
     expect(get('content/cards/pcep-prep.json?v=42')).toBe('content');
     expect(get('content/quiz/test.key.json?v=42')).toBe('content');
+    expect(get('content/cards/pcep-prep/images/loop.png', 'no-cors')).toBe('content');
     expect(get('content/datasets/museum/museum.json')).toBe('bypass');
     expect(get('content/datasets/museum/museum.sqlite')).toBe('bypass');
   });

@@ -38,11 +38,34 @@ function createRenderer({ document }: { document: boolean }) {
     return defaultLinkOpen(tokens, idx, options, env, self);
   };
 
+  // Relative image paths (a pack's images/…) are resolved by the caller (env.images).
+  const defaultImage = md.renderer.rules.image ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
+  md.renderer.rules.image = (tokens, idx, options, env, self) => {
+    const token = tokens[idx];
+    const src = String(token?.attrGet('src') ?? '');
+    const images = (env as RenderEnv | undefined)?.images;
+    if (images && isRelative(src)) {
+      const resolved = images(src);
+      if (resolved) token?.attrSet('src', resolved);
+    }
+    token?.attrSet('loading', 'lazy');
+    return defaultImage(tokens, idx, options, env, self);
+  };
+
   if (document) {
     md.use(headingIds).use(linkCards);
   }
   return md;
 }
+
+/** Turns a relative image path (e.g. "images/vpc.png") into a URL, or undefined to leave it. */
+export type ImageResolver = (src: string) => string | undefined;
+
+interface RenderEnv {
+  images?: ImageResolver;
+}
+
+const isRelative = (src: string) => src !== '' && !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(src);
 
 export interface TocEntry {
   level: 2 | 3;
@@ -112,8 +135,8 @@ const linkCards = (md: MarkdownIt) => {
 const inlineRenderer = createRenderer({ document: false });
 const documentRenderer = createRenderer({ document: true });
 
-export function renderMarkdown(source: string): string {
-  return inlineRenderer.render(source);
+export function renderMarkdown(source: string, images?: ImageResolver): string {
+  return inlineRenderer.render(source, { images } satisfies RenderEnv as Record<string, unknown>);
 }
 
 /** For whole pages: heading ids with a table of contents, and link cards. */

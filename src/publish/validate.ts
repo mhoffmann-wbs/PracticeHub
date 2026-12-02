@@ -1,3 +1,4 @@
+import type { SourceFile } from '../content/contentType';
 import type { Catalog } from '../content/schema';
 import type { Issue } from '../content/issues';
 import { contentTypes } from '../content/types';
@@ -11,9 +12,12 @@ export function validateContentFile(path: string, text: string, catalog: Catalog
   return validateContentFiles([{ path, text }], catalog, newTopics);
 }
 
-/** The files of one item of one type (e.g. a flashcard pack's folder), checked together. */
-export function validateContentFiles(files: readonly { path: string; text: string }[], catalog: Catalog, newTopics: Topic[] = []): Issue[] {
-  const relative = files.map((f) => ({ path: f.path.replace(/^content\//, ''), text: f.text }));
+/**
+ * The files of one item of one type (e.g. a flashcard pack's folder), checked together. Images
+ * come with their bytes, or without (only the name) when they are already on main.
+ */
+export function validateContentFiles(files: readonly SourceFile[], catalog: Catalog, newTopics: Topic[] = []): Issue[] {
+  const relative = files.map((f) => ({ ...f, path: f.path.replace(/^content\//, '') }));
   const first = relative[0]?.path ?? '';
   const type = contentTypes.find((t) => first.startsWith(`${t.dir}/`));
   if (!type || relative.some((f) => !f.path.startsWith(`${type.dir}/`))) return [{ severity: 'error', file: first, message: 'not a content file' }];

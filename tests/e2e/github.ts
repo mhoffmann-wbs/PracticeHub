@@ -8,7 +8,7 @@ import { SEED } from '../../scripts/emulatorSeed';
  */
 export async function fakeGitHub(page: Page, files: Record<string, string>) {
   const shas: Record<string, string> = Object.fromEntries(Object.keys(files).map((p) => [p, 'sha-1']));
-  const recorded = { blobs: [] as string[], trees: [] as { path: string; sha: string | null }[][], pulls: [] as { title: string; body: string; head: string }[] };
+  const recorded = { blobs: [] as string[], encodings: [] as string[], trees: [] as { path: string; sha: string | null }[][], pulls: [] as { title: string; body: string; head: string }[] };
 
   await page.addInitScript((login) => {
     sessionStorage.setItem('ph.github', JSON.stringify({ token: 'test-token', login, canWrite: true }));
@@ -25,6 +25,8 @@ export async function fakeGitHub(page: Page, files: Record<string, string>) {
     if (path.startsWith('/collaborators/')) return json(200, { permission: 'write' });
     if (method === 'GET' && path.startsWith('/contents/')) {
       const file = decodeURIComponent(path.slice('/contents/'.length));
+      const inFolder = Object.keys(files).filter((f) => f.startsWith(`${file}/`) && !f.slice(file.length + 1).includes('/'));
+      if (!(file in files) && inFolder.length) return json(200, inFolder.map((f) => ({ name: f.slice(file.length + 1), path: f, type: 'file', sha: shas[f] })));
       if (!(file in files)) return json(404, { message: 'Not Found' });
       return json(200, { sha: shas[file], encoding: 'base64', content: Buffer.from(files[file]!).toString('base64') });
     }
@@ -32,6 +34,7 @@ export async function fakeGitHub(page: Page, files: Record<string, string>) {
     if (path === '/git/commits/head-1') return json(200, { sha: 'head-1', tree: { sha: 'tree-1' } });
     if (method === 'POST' && path === '/git/blobs') {
       recorded.blobs.push(String(body?.content));
+      recorded.encodings.push(String(body?.encoding));
       return json(201, { sha: `blob-${recorded.blobs.length}` });
     }
     if (method === 'POST' && path === '/git/trees') {

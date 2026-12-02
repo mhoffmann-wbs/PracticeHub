@@ -1,19 +1,20 @@
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { buildContent, type BuildResult } from '../src/content/build.ts';
+import { extensionOf, IMAGE_TYPES } from '../src/content/cards/images.ts';
 import { formatIssue, hasErrors } from '../src/content/issues.ts';
 import { readContentFiles } from './contentFiles.ts';
 import { buildDatasetAssets } from './datasets.ts';
 
 /**
- * Builds content/ into catalog.json and item JSON, and datasets into SQLite files, and publishes
+ * Builds content/ into catalog.json, item JSON and pack images, and datasets into SQLite files, and publishes
  * them under <base>content/. Dev server: served from memory, rebuilt and reloaded on every change
  * to content/, errors shown in Vite's overlay. Production build: emitted as assets; any content
  * error fails the build.
  */
 export function contentPlugin(): Plugin {
   let contentDir = '';
-  let result: BuildResult = { outputs: new Map(), issues: [] };
+  let result: BuildResult = { outputs: new Map(), assets: new Map(), issues: [] };
   let datasets = new Map<string, Uint8Array>();
 
   const errorText = () => result.issues.filter((i) => i.severity === 'error').map(formatIssue).join('\n');
@@ -65,6 +66,13 @@ export function contentPlugin(): Plugin {
             res.setHeader('Cache-Control', 'no-store');
             return res.end(Buffer.from(data));
           }
+          const asset = result.assets.get(path);
+          if (asset) {
+            res.setHeader('Content-Type', IMAGE_TYPES[extensionOf(path)] ?? 'application/octet-stream');
+            res.setHeader('Content-Length', String(asset.length));
+            res.setHeader('Cache-Control', 'no-store');
+            return res.end(Buffer.from(asset));
+          }
           const body = result.outputs.get(path);
           if (body === undefined) return next();
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -87,6 +95,7 @@ export function contentPlugin(): Plugin {
 
     generateBundle() {
       for (const [path, source] of result.outputs) this.emitFile({ type: 'asset', fileName: `content/${path}`, source });
+      for (const [path, source] of result.assets) this.emitFile({ type: 'asset', fileName: `content/${path}`, source });
       for (const [path, source] of datasets) this.emitFile({ type: 'asset', fileName: `content/${path}`, source });
     },
   };

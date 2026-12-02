@@ -81,6 +81,8 @@ export const cardsItemSchema = z.object({
   intro: z.string(),
   newPerDay: z.number(),
   importedFrom: importedFromSchema.optional(),
+  /** File names in the pack's images/ folder, published at cards/<id>/images/<name>. */
+  images: z.array(z.string()).optional(),
   subtopics: z.array(
     z.object({
       id: z.string(),
@@ -94,7 +96,7 @@ export const cardsItemSchema = z.object({
 export type CardsItem = z.infer<typeof cardsItemSchema>;
 
 /** What the app shows of a pack (the build writes it for repo packs). */
-export function toCardsItem(pack: Pack, key: string, lang: (typeof LANGUAGES)[number]): CardsItem {
+export function toCardsItem(pack: Pack, key: string, lang: (typeof LANGUAGES)[number], images: readonly string[] = []): CardsItem {
   const { meta } = pack;
   return {
     key,
@@ -107,6 +109,7 @@ export function toCardsItem(pack: Pack, key: string, lang: (typeof LANGUAGES)[nu
     intro: pack.intro,
     newPerDay: meta.newPerDay,
     ...(meta.importedFrom ? { importedFrom: meta.importedFrom } : {}),
+    ...(images.length ? { images: [...images] } : {}),
     subtopics: pack.subtopics,
   };
 }

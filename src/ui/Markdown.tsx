@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { renderMarkdown } from './renderMarkdown';
+import { renderMarkdown, type ImageResolver } from './renderMarkdown';
 import styles from './Markdown.module.css';
 
-export function Markdown({ source }: { source: string }) {
-  const html = useMemo(() => renderMarkdown(source), [source]);
+/** `images` resolves relative image paths (a flashcard pack's images/…); pass a stable function. */
+export function Markdown({ source, images }: { source: string; images?: ImageResolver }) {
+  const html = useMemo(() => renderMarkdown(source, images), [source, images]);
   return <MarkdownHtml html={html} />;
 }
 

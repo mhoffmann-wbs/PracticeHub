@@ -39,6 +39,7 @@ describe('GitHub client', () => {
         { path: 'content/quizzes/a.md', content: 'Größe ✓' },
         { path: 'content/topics.yml', content: 'topics' },
         { path: 'content/old.md', content: null },
+        { path: 'content/flashcards/p/images/a.png', content: null, bytes: new Uint8Array([137, 80, 78, 71]) },
       ],
     });
     expect(pr.number).toBe(7);
@@ -48,11 +49,22 @@ describe('GitHub client', () => {
       { path: 'content/quizzes/a.md', mode: '100644', type: 'blob', sha: 'blob1' },
       { path: 'content/topics.yml', mode: '100644', type: 'blob', sha: 'blob2' },
       { path: 'content/old.md', mode: '100644', type: 'blob', sha: null },
+      { path: 'content/flashcards/p/images/a.png', mode: '100644', type: 'blob', sha: 'blob3' },
     ]);
+    const blobs = calls.filter((c) => c.path.endsWith('/git/blobs')).map((c) => c.body);
+    expect(blobs[2]).toEqual({ content: 'iVBORw==', encoding: 'base64' });
     expect(calls.find((c) => c.path.endsWith('/git/commits') && c.method === 'POST')!.body).toMatchObject({ parents: ['head1'], tree: 'tree2' });
     const ref = calls.find((c) => c.path.endsWith('/git/refs'))!.body as { ref: string };
     expect(ref.ref).toMatch(/^refs\/heads\/content\/quiz-uml-clustering-\d{8}-\d{4}$/);
     expect(calls.find((c) => c.path.endsWith('/pulls'))!.body).toMatchObject({ title: 'Update quiz', base: 'main', head: ref.ref.replace('refs/heads/', '') });
+  });
+
+  it('lists the files of a folder, and none for a missing folder', async () => {
+    const { github } = fakeGitHub({
+      'GET /repos/acme/hub/contents/content/flashcards/p/images': () => [200, [{ name: 'a.png', type: 'file' }, { name: 'sub', type: 'dir' }]],
+    });
+    expect(await github.listFiles('content/flashcards/p/images')).toEqual(['a.png']);
+    expect(await github.listFiles('content/flashcards/q/images')).toEqual([]);
   });
 
   it('reads files from the base branch and reports missing ones as undefined', async () => {

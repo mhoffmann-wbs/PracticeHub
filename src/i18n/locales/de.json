@@ -1071,7 +1071,9 @@
     "allDue": "Alle fälligen Karten",
     "backToToday": "Zurück zu Heute",
     "nothingDueAnywhere": "Keine Karten fällig",
-    "nothingDueAnywhereHint": "In keinem deiner Kartenstapel sind gerade Karten fällig."
+    "nothingDueAnywhereHint": "In keinem deiner Kartenstapel sind gerade Karten fällig.",
+    "importedImages_one": "Mit {{count}} Bild: Es bleibt erhalten, wenn du das Paket bearbeitest und in der Bibliothek veröffentlichst, nicht in deinen eigenen Paketen.",
+    "importedImages_other": "Mit {{count}} Bildern: Sie bleiben erhalten, wenn du das Paket bearbeitest und in der Bibliothek veröffentlichst, nicht in deinen eigenen Paketen."
   },
   "cardEditor": {
     "newTitle": "Neuer Bibliotheksstapel",
@@ -1108,7 +1110,16 @@
     "needsSubtopicTitle": "Jedes Unterthema braucht einen Titel.",
     "needsFrontBack": "{{subtopic}}, Karte {{n}}: Vorder- und Rückseite sind nötig.",
     "prNew": "Neuer Karteikartenstapel: {{title}}",
-    "prUpdate": "Karteikartenstapel aktualisieren: {{title}}"
+    "prUpdate": "Karteikartenstapel aktualisieren: {{title}}",
+    "images": "Bilder",
+    "imagesHint": "Füge Bilder hinzu und zeige sie auf einer Karte mit ![Beschreibung](images/name.png) (die Zeile kopiert der Button). PNG, JPG, GIF, WebP oder SVG, je bis {{kb}} KB. Neue Bilder landen nicht im Entwurf: Veröffentliche, bevor du die Seite schließt.",
+    "addImages": "Bilder hinzufügen",
+    "copyImage": "Markdown für {{name}} kopieren",
+    "removeImage": "{{name}} entfernen",
+    "imageCopied": "Kopiert. Füge es in eine Karte ein.",
+    "copyFailed": "Kopieren hat nicht geklappt. Schreib stattdessen ![](images/name).",
+    "imageType": "{{name}}: Nimm eine PNG-, JPG-, GIF-, WebP- oder SVG-Datei.",
+    "imageTooBig": "{{name}} ist zu groß: Bilder dürfen bis zu {{kb}} KB haben."
   },
   "cardSource": {
     "title": "Quelle",

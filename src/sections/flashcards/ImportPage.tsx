@@ -129,6 +129,7 @@ export function ImportPage() {
             </p>
           )}
           {pack?.meta.importedFrom && <p className={styles.muted}>{t('cards.sourceKept')}</p>}
+          {pack && result.images && <p className={styles.muted}>{t('cards.importedImages', { count: Object.keys(result.images).length })}</p>}
           {result.issues.length > 0 && (
             <ul className={pack ? styles.warnings : styles.errors}>
               {result.issues.slice(0, 20).map((i, n) => (
@@ -145,7 +146,7 @@ export function ImportPage() {
                 <Button
                   icon={<GitPullRequest size={18} />}
                   onClick={() => {
-                    handOverImport(serializePack(pack));
+                    handOverImport(serializePack(pack), result.images);
                     navigate('/flashcards/repo/new');
                   }}
                 >

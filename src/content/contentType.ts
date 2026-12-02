@@ -11,6 +11,8 @@ export interface SourceFile {
   /** Path relative to content/, with forward slashes. */
   path: string;
   text: string;
+  /** Binary files (images) come as bytes, with empty text. */
+  bytes?: Uint8Array;
 }
 
 export interface BuildContext {
@@ -28,6 +30,8 @@ export interface BuiltItem {
   file: string;
   /** Line of the item's id, for duplicate-id reports. */
   idLine?: number;
+  /** Binary files published as they are, by path relative to the published content/ folder. */
+  assets?: Record<string, Uint8Array>;
 }
 
 /**

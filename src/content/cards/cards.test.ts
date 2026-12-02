@@ -4,6 +4,7 @@ import type { SourceFile } from '../contentType';
 import { blueprintTitles } from '../importers/blueprint';
 import { importDelimited, importHtmlDeck, importPrepJson, packFromZip, packToZip, parseDelimited } from '../importers/cards';
 import { formatIssue } from '../issues';
+import { imageName, imageRefs, MAX_IMAGE_BYTES } from './images';
 import { cardCount, cardsItemSchema } from './model';
 import { parsePack } from './parse';
 import { serializePack } from './serialize';
@@ -129,6 +130,29 @@ describe('flashcard packs', () => {
     expect(buildContent([...vocab, ...packFiles('flashcards/other')]).issues.map(formatIssue)).toEqual(['flashcards/other/pack.md:2: id "pandas-basics" must match the folder name "other"']);
   });
 
+  it('publishes images next to the pack and checks them', () => {
+    const dir = 'flashcards/pandas-basics';
+    const png = new Uint8Array([137, 80, 78, 71]);
+    const withImage = packFiles().map((f) => (f.path.endsWith('select.md') ? { ...f, text: f.text.replace('`df[df["a"] > 1]`', '`df[df["a"] > 1]`\n\n![Mask](images/mask.png)') } : f));
+    const result = buildContent([...vocab, ...withImage, { path: `${dir}/images/mask.png`, text: '', bytes: png }, { path: `${dir}/images/spare.svg`, text: '', bytes: png }]);
+    expect(result.issues.map(formatIssue)).toEqual(['flashcards/pandas-basics/images/spare.svg: warning: image not used by any card']);
+    expect(result.assets.get('cards/pandas-basics/images/mask.png')).toEqual(png);
+    expect(cardsItemSchema.parse(JSON.parse(result.outputs.get('cards/pandas-basics.json')!)).images).toEqual(['mask.png', 'spare.svg']);
+
+    const broken = buildContent([...vocab, ...withImage, { path: `${dir}/images/Big Photo.png`, text: '', bytes: new Uint8Array(MAX_IMAGE_BYTES + 1) }]);
+    expect(broken.issues.map(formatIssue)).toEqual([
+      expect.stringContaining('images/Big Photo.png: image names use lowercase letters'),
+      'flashcards/pandas-basics/select.md: card c-03: image "images/mask.png" not found in the pack\'s images folder',
+    ]);
+    expect(broken.outputs.has('cards/pandas-basics.json')).toBe(false);
+  });
+
+  it('names uploaded images safely', () => {
+    expect(imageName('My Chart (1).PNG', new Set())).toBe('my-chart-1.png');
+    expect(imageName('photo.jpeg', new Set(['photo.jpg']))).toBe('photo-2.jpg');
+    expect(imageRefs('![a](images/x.png) and ![b](./images/y%20z.svg) ![c](https://e.com/images/n.png) ![a](images/x.png)')).toEqual(['x.png', 'y z.svg']);
+  });
+
   it('adds missing pack and card ids', () => {
     expect(cardsType.addIds!('---\ntitle: X\n---\n', 'flashcards/my-pack/pack.md')).toBe('---\nid: my-pack\ntitle: X\n---\n');
     const added = cardsType.addIds!('## Front\nback\n\n##\nfront\n???\nback\n', 'flashcards/my-pack/a.md')!;
@@ -247,6 +271,8 @@ describe('flashcard importers', () => {
   it('pack zip files round-trip', () => {
     const { pack } = parsePack(packFiles(), 'flashcards/pandas-basics');
     expect(packFromZip(packToZip(pack!)).pack).toEqual(pack);
+    const images = { 'mask.png': new Uint8Array([1, 2, 3]) };
+    expect(packFromZip(packToZip(pack!, images)).images).toEqual(images);
     expect(packFromZip(new Uint8Array([1, 2, 3])).issues[0]?.message).toBe('not a zip file');
   });
 });

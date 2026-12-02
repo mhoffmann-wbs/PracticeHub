@@ -16,6 +16,7 @@ import { Tag } from '../../ui/Tag';
 import { ItemSharing } from '../batches/ItemSharing';
 import { QuizHeader } from '../quizzes/QuizHeader';
 import { downloadPack } from './download';
+import { packImageUrls } from './images';
 import { deleteMyPack, getMyPack } from './local';
 import { PackView } from './PackView';
 import { useLibraryReview, useOwnReview } from './review';
@@ -54,7 +55,7 @@ function CatalogPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       actions={
         <>
           {item.status === 'ready' && (
-            <Button size="s" icon={<Download size={16} />} onClick={() => downloadPack(fromCardsItem(item.item))}>
+            <Button size="s" icon={<Download size={16} />} onClick={() => void downloadPack(fromCardsItem(item.item), packImageUrls(item.item))}>
               {t('cards.download')}
             </Button>
           )}
@@ -133,7 +134,7 @@ function OwnPack({ id, item }: { id: string; item: CardsItem }) {
           <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/flashcards/mine/${id}/edit`)}>
             {t('quiz.edit')}
           </Button>
-          <Button size="s" icon={<Download size={16} />} onClick={() => downloadPack(fromCardsItem(item))}>
+          <Button size="s" icon={<Download size={16} />} onClick={() => void downloadPack(fromCardsItem(item))}>
             {t('cards.download')}
           </Button>
           <SourceLink item={item} />

@@ -23,6 +23,8 @@ export interface FileChange {
   path: string;
   /** New text content; null deletes the file. */
   content: string | null;
+  /** Binary content (an image) instead of text. */
+  bytes?: Uint8Array;
 }
 
 export interface PublishRequest {
@@ -53,6 +55,11 @@ export type PullRequest = z.infer<typeof pullSchema>;
 
 /** Text ↔ base64 for the contents API, UTF-8 safe. */
 export const encodeBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+export const bytesToBase64 = (bytes: Uint8Array) => {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+};
 export const decodeBase64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
 export function branchName(hint: string, now = new Date()): string {
@@ -107,12 +114,27 @@ export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch }: { t
       }
     },
 
+    /** The names of the files in a folder on the base branch (none when it doesn't exist). */
+    async listFiles(path: string): Promise<string[]> {
+      try {
+        const entries = await call(`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${repo.base}`, z.array(z.object({ name: z.string(), type: z.string() })));
+        return entries.filter((e) => e.type === 'file').map((e) => e.name);
+      } catch (err) {
+        if (err instanceof GitHubError && err.status === 404) return [];
+        throw err;
+      }
+    },
+
     /** One commit with all changes on a new branch, and a pull request into the base branch. */
     async publish(request: PublishRequest): Promise<PullRequest> {
       const head = await call(`/git/ref/heads/${repo.base}`, refSchema);
       const parent = await call(`/git/commits/${head.object.sha}`, commitSchema);
       const tree = await Promise.all(
         request.files.map(async (f) => {
+          if (f.bytes) {
+            const blob = await call('/git/blobs', shaSchema, { method: 'POST', body: { content: bytesToBase64(f.bytes), encoding: 'base64' } });
+            return { path: f.path, mode: '100644', type: 'blob', sha: blob.sha };
+          }
           if (f.content === null) return { path: f.path, mode: '100644', type: 'blob', sha: null };
           const blob = await call('/git/blobs', shaSchema, { method: 'POST', body: { content: f.content, encoding: 'utf-8' } });
           return { path: f.path, mode: '100644', type: 'blob', sha: blob.sha };

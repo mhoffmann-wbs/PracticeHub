@@ -1071,7 +1071,9 @@
     "allDue": "All due cards",
     "backToToday": "Back to Today",
     "nothingDueAnywhere": "No cards due",
-    "nothingDueAnywhereHint": "None of your flashcard packs has cards due right now."
+    "nothingDueAnywhereHint": "None of your flashcard packs has cards due right now.",
+    "importedImages_one": "With {{count}} image: it is kept when you edit and publish the pack to the library, not in your own packs.",
+    "importedImages_other": "With {{count}} images: they are kept when you edit and publish the pack to the library, not in your own packs."
   },
   "cardEditor": {
     "newTitle": "New library pack",
@@ -1108,7 +1110,16 @@
     "needsSubtopicTitle": "Every subtopic needs a title.",
     "needsFrontBack": "{{subtopic}}, card {{n}}: front and back are both needed.",
     "prNew": "New flashcard pack: {{title}}",
-    "prUpdate": "Update flashcard pack: {{title}}"
+    "prUpdate": "Update flashcard pack: {{title}}",
+    "images": "Images",
+    "imagesHint": "Add images and show them on a card with ![description](images/name.png) (copy the line with the button). PNG, JPG, GIF, WebP or SVG, up to {{kb}} KB each. New images aren't kept in the draft: publish before you close the page.",
+    "addImages": "Add images",
+    "copyImage": "Copy the Markdown for {{name}}",
+    "removeImage": "Remove {{name}}",
+    "imageCopied": "Copied. Paste it into a card.",
+    "copyFailed": "Copying didn't work. Type ![](images/name) instead.",
+    "imageType": "{{name}}: use a PNG, JPG, GIF, WebP or SVG file.",
+    "imageTooBig": "{{name}} is too large: images can be up to {{kb}} KB."
   },
   "cardSource": {
     "title": "Source",

@@ -10,6 +10,8 @@ import { parseVocabulary, VOCAB_FILES } from './vocab.ts';
 export interface BuildResult {
   /** Output files by path relative to the published content/ folder. */
   outputs: Map<string, string>;
+  /** Binary files (pack images), by path relative to the published content/ folder. */
+  assets: Map<string, Uint8Array>;
   issues: Issue[];
   catalog?: Catalog;
 }
@@ -65,10 +67,12 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   });
 
   const outputs = new Map<string, string>();
-  if (!vocab) return { outputs, issues };
+  const assets = new Map<string, Uint8Array>();
+  if (!vocab) return { outputs, assets, issues };
 
   for (const b of unique) {
     outputs.set(itemPath(b.entry.type, b.entry.id), JSON.stringify(b.item));
+    for (const [path, bytes] of Object.entries(b.assets ?? {})) assets.set(path, bytes);
     for (const [suffix, data] of Object.entries(b.extra ?? {})) outputs.set(itemPath(b.entry.type, `${b.entry.id}.${suffix}`), JSON.stringify(data));
   }
   const entries = unique.map((b) => b.entry).sort((a, b) => a.key.localeCompare(b.key));
@@ -82,5 +86,5 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
     entries,
   });
   outputs.set('catalog.json', JSON.stringify(catalog));
-  return { outputs, issues, catalog };
+  return { outputs, assets, issues, catalog };
 }

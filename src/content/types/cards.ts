@@ -1,4 +1,5 @@
 import type { BuiltItem, ContentTypeDef, SourceFile } from '../contentType.ts';
+import { checkPackImages, IMAGES_DIR, isImagePath } from '../cards/images.ts';
 import { cardCount, newCardId, toCardsItem } from '../cards/model.ts';
 import { parsePack } from '../cards/parse.ts';
 import { addMissingHeadingIds } from '../ids.ts';
@@ -7,7 +8,7 @@ import { plainText, splitFrontMatter } from '../markdown.ts';
 import { contentKey } from '../schema.ts';
 
 // Flashcard packs: one folder per pack in content/flashcards/ (format: content/README.md). The
-// build writes the whole pack as cards/<id>.json.
+// build writes the whole pack as cards/<id>.json, and its images as cards/<id>/images/<name>.
 
 const EXCERPT_LENGTH = 1500;
 const DIR = 'flashcards';
@@ -38,6 +39,7 @@ export const cardsType: ContentTypeDef = {
       const { pack, lineOf } = parsed;
       if (!pack || !lineOf) continue;
       const packPath = `${dir}/pack.md`;
+      const images = own.filter((f) => f.path.startsWith(`${dir}/${IMAGES_DIR}/`) && isImagePath(f.path));
 
       const before = issues.length;
       pack.meta.courses.forEach((c, i) => {
@@ -51,12 +53,15 @@ export const cardsType: ContentTypeDef = {
           if (!topicIds.has(t)) issues.push({ severity: 'error', file: `${dir}/${s.id}.md`, message: `unknown topic "${t}" (add it to topics.yml)` });
         }
       }
-      if (issues.length > before) continue;
+      const imageIssues = checkPackImages(pack, images.map((f) => ({ path: f.path, size: f.bytes?.length })), dir);
+      issues.push(...imageIssues);
+      if (issues.length > before && issues.slice(before).some((i) => i.severity === 'error')) continue;
 
       const { meta } = pack;
       const lang = meta.lang ?? ctx.vocab.site.defaultLanguage;
       const key = contentKey('cards', meta.id);
-      const item = toCardsItem(pack, key, lang);
+      const names = images.map((f) => f.path.slice(`${dir}/${IMAGES_DIR}/`.length)).sort();
+      const item = toCardsItem(pack, key, lang, names);
       const count = cardCount(pack);
       items.push({
         file: packPath,
@@ -77,6 +82,8 @@ export const cardsType: ContentTypeDef = {
           minutes: Math.max(1, Math.round(count * 0.2)),
           source: packPath,
         },
+        // The editor checks images it knows only by name (no bytes): nothing to publish then.
+        assets: Object.fromEntries(images.flatMap((f) => (f.bytes ? [[`cards/${meta.id}/${f.path.slice(dir.length + 1)}`, f.bytes]] : []))),
       });
     }
     return { items, issues };

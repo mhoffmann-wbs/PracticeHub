@@ -93,7 +93,7 @@ function MyPacks() {
               <span className={styles.rowActions}>
                 <IconButton label={t('cards.studyPack')} icon={<GraduationCap size={18} />} onClick={() => navigate(`/flashcards/mine/${id}`)} />
                 <IconButton label={t('quiz.edit')} icon={<Pencil size={18} />} onClick={() => navigate(`/flashcards/mine/${id}/edit`)} />
-                <IconButton label={t('cards.download')} icon={<Download size={18} />} onClick={() => downloadPack(pack)} />
+                <IconButton label={t('cards.download')} icon={<Download size={18} />} onClick={() => void downloadPack(pack)} />
                 <IconButton
                   label={t('quiz.delete')}
                   icon={<Trash2 size={18} />}

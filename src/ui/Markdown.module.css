@@ -145,3 +145,12 @@
 .markdown h2 {
   margin-top: var(--space-6);
 }
+
+.markdown img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  height: auto;
+  margin: var(--space-2) 0;
+  border-radius: var(--radius-s);
+}

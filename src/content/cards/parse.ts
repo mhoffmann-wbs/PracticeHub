@@ -3,6 +3,7 @@ import type { SourceFile } from '../contentType.ts';
 import type { Issue } from '../issues.ts';
 import { eachLine, splitFrontMatter, splitSections } from '../markdown.ts';
 import { parseYaml, type YamlPath } from '../yaml.ts';
+import { IMAGES_DIR, isImagePath } from './images.ts';
 import { packDraftFrontMatterSchema, packFrontMatterSchema, subtopicFrontMatterSchema, type Card, type Pack, type PackMeta, type Subtopic } from './model.ts';
 
 // Pack folder → Pack (format: content/README.md, "Flashcard packs"). serialize.ts is the inverse.
@@ -67,8 +68,8 @@ export function parsePack(files: readonly SourceFile[], dir: string, { draft = f
     const name = dir ? f.path.slice(dir.length + 1) : f.path;
     if (name.endsWith('.md') && !name.includes('/') && !seenSubtopics.has(name.slice(0, -3))) {
       issues.push({ severity: 'warning', file: f.path, message: 'ignored: not listed in the subtopics of pack.md' });
-    } else if (!name.endsWith('.md')) {
-      issues.push({ severity: 'warning', file: f.path, message: 'ignored: packs contain Markdown files only (images are not supported yet; link them by URL)' });
+    } else if (!name.endsWith('.md') && !(name.startsWith(`${IMAGES_DIR}/`) && isImagePath(name))) {
+      issues.push({ severity: 'warning', file: f.path, message: 'ignored: packs contain Markdown files and images in images/' });
     }
   }
 

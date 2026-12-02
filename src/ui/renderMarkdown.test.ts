@@ -16,6 +16,13 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('[docs](https://pandas.pydata.org)')).toContain('target="_blank" rel="noopener noreferrer"');
   });
 
+  it('resolves relative image paths with the given resolver and leaves absolute ones', () => {
+    const resolve = (src: string) => `/base/content/cards/p/${src}`;
+    expect(renderMarkdown('![VPC](images/vpc.png)', resolve)).toContain('src="/base/content/cards/p/images/vpc.png"');
+    expect(renderMarkdown('![x](https://example.com/a.png)', resolve)).toContain('src="https://example.com/a.png"');
+    expect(renderMarkdown('![VPC](images/vpc.png)')).toContain('src="images/vpc.png"');
+  });
+
   it('highlights known languages', () => {
     expect(renderMarkdown('```sql\nSELECT 1;\n```')).toContain('hljs-keyword');
   });

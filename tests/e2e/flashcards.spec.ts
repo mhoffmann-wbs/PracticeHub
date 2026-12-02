@@ -51,6 +51,16 @@ test('studying a library pack: subtopics, daily limit, ratings saved across relo
   await expect(page.getByRole('region', { name: 'Front of the card' })).toContainText('Which operator matches a pattern?');
 });
 
+test('a pack shows its images, also when browsing', async ({ page }) => {
+  await signIn(page, SEED.student.email, './#/flashcards/sql-basics');
+  await page.getByRole('button', { name: 'Browse' }).click();
+  await expect(page.getByRole('region', { name: 'Front of the card' })).toContainText('Which clause filters rows before grouping?');
+  await page.keyboard.press('Space');
+  const image = page.getByRole('img', { name: 'Rows filtered by WHERE' });
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
+});
+
 test('importing prep-app JSON into my own packs', async ({ page }) => {
   await signIn(page, SEED.student.email, './#/flashcards/import');
   await page.getByLabel('Pack title').fill('Cloud concepts');
@@ -88,7 +98,7 @@ test('an instructor imports a flashcard web page and publishes it as a hidden li
 });
 
 test('editing a library pack publishes only the changed file', async ({ page }) => {
-  const files = Object.fromEntries(['pack.md', 'filtering.md', 'grouping.md'].map((f) => [`content/flashcards/sql-basics/${f}`, readFileSync(`${PACK_DIR}/${f}`, 'utf8')]));
+  const files = Object.fromEntries(['pack.md', 'filtering.md', 'grouping.md', 'images/where.svg'].map((f) => [`content/flashcards/sql-basics/${f}`, readFileSync(`${PACK_DIR}/${f}`, 'utf8')]));
   const github = await fakeGitHub(page, files);
   await signIn(page, SEED.instructor.email, './#/flashcards/sql-basics');
   await page.getByRole('button', { name: 'Edit' }).click();
@@ -102,6 +112,39 @@ test('editing a library pack publishes only the changed file', async ({ page }) 
   // pack.md changes too: the instructor is added to the authors.
   expect(github.recorded.trees[0]!.map((f) => f.path).sort()).toEqual(['content/flashcards/sql-basics/filtering.md', 'content/flashcards/sql-basics/pack.md']);
   expect(github.recorded.blobs.join('\n')).toContain('`LIKE`: `%` stands for any characters');
+});
+
+test('adding an image to a library pack publishes it with the cards', async ({ page }) => {
+  const files = Object.fromEntries(['pack.md', 'filtering.md', 'grouping.md', 'images/where.svg'].map((f) => [`content/flashcards/sql-basics/${f}`, readFileSync(`${PACK_DIR}/${f}`, 'utf8')]));
+  const github = await fakeGitHub(page, files);
+  await signIn(page, SEED.instructor.email, './#/flashcards/sql-basics/edit');
+  const images = page.getByRole('region', { name: 'Images' });
+  await expect(images.getByText('images/where.svg')).toBeVisible();
+  await images.locator('input[type=file]').setInputFiles({ name: 'Group By.PNG', mimeType: 'image/png', buffer: readFileSync('public/icons/icon-192.png') });
+  await expect(images.getByText('images/group-by.png')).toBeVisible();
+
+  // A card that shows it; the preview finds the new image.
+  const back = page.getByLabel('Card 1: back').nth(1);
+  await back.fill(`${await back.inputValue()}\n\n![Groups](images/group-by.png)`);
+  await page.getByRole('checkbox', { name: 'Show preview' }).check();
+  await expect.poll(() => page.getByRole('img', { name: 'Groups' }).evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
+
+  // A card can't show an image the pack doesn't have.
+  await back.fill(`${await back.inputValue()}\n\n![Missing](images/missing.png)`);
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await expect(page.getByText(/image "images\/missing.png" not found/)).toBeVisible();
+  await back.fill((await back.inputValue()).replace('\n\n![Missing](images/missing.png)', ''));
+
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  expect(github.recorded.trees[0]!.map((f) => f.path).sort()).toEqual([
+    'content/flashcards/sql-basics/grouping.md',
+    'content/flashcards/sql-basics/images/group-by.png',
+    'content/flashcards/sql-basics/pack.md',
+  ]);
+  expect(github.recorded.encodings).toContain('base64');
+  expect(github.recorded.pulls[0]!.body).toContain('New image(s): group-by.png.');
 });
 
 test('importing a GitHub folder of prep-app JSON, one subtopic per task', async ({ page }) => {

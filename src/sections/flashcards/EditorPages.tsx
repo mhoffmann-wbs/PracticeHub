@@ -6,6 +6,7 @@ import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { WithCatalog } from '../../catalog/WithCatalog';
+import { IMAGES_DIR, isImagePath } from '../../content/cards/images';
 import type { Pack } from '../../content/cards/model';
 import type { SourceFile } from '../../content/contentType';
 import { parsePack } from '../../content/cards/parse';
@@ -21,10 +22,13 @@ import { emptyPack, PackEditor } from './PackEditor';
 
 const IMPORT_KEY = 'cardImport';
 const importedSchema = z.array(z.object({ path: z.string(), text: z.string() }));
+// Images are too big for browser storage: they are handed over in memory (the editor opens in the same tab).
+let importedImages: Record<string, Uint8Array> | undefined;
 
-/** Hands an imported pack (as files) to the library editor. */
-export function handOverImport(files: { path: string; text: string }[]) {
+/** Hands an imported pack (as files, and its images) to the library editor. */
+export function handOverImport(files: { path: string; text: string }[], images?: Record<string, Uint8Array>) {
   writeStored(IMPORT_KEY, files);
+  importedImages = images;
 }
 
 /** Instructors: a new library pack (/flashcards/repo/new), empty or from the importer. */
@@ -34,12 +38,16 @@ export function RepoNewPackPage() {
   const [initial] = useState(() => {
     const files = readStored(IMPORT_KEY, importedSchema);
     writeStored(IMPORT_KEY, null);
-    return files ? parsePack(files, '', { draft: true }).pack : undefined;
+    const images = importedImages;
+    importedImages = undefined;
+    return files ? { pack: parsePack(files, '', { draft: true }).pack, images } : undefined;
   });
   return (
     <RequireInstructor>
       <WithCatalog>
-        {(catalog) => <PackEditor initial={initial ?? emptyPack(catalog.courses[0]?.id)} target={{ kind: 'repo', catalog }} fixedIds={false} />}
+        {(catalog) => (
+          <PackEditor initial={initial?.pack ?? emptyPack(catalog.courses[0]?.id)} target={{ kind: 'repo', catalog, newImages: initial?.images }} fixedIds={false} />
+        )}
       </WithCatalog>
     </RequireInstructor>
   );
@@ -62,7 +70,7 @@ export function RepoEditPackPage() {
   );
 }
 
-type Loaded = { status: 'loading' } | { status: 'error'; path: string } | { status: 'ready'; pack: Pack; packSha: string; files: SourceFile[] };
+type Loaded = { status: 'loading' } | { status: 'error'; path: string } | { status: 'ready'; pack: Pack; packSha: string; files: SourceFile[]; images: string[] };
 
 function LoadPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
   const { t } = useTranslation();
@@ -86,7 +94,8 @@ function LoadPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry })
       }
       const pack = parsePack(files, '', { draft: true }).pack;
       if (!pack) throw new Error(dir);
-      if (!cancelled) setLoaded({ status: 'ready', pack, packSha: packFile.sha, files });
+      const images = (await github.listFiles(`${dir}/${IMAGES_DIR}`)).filter(isImagePath);
+      if (!cancelled) setLoaded({ status: 'ready', pack, packSha: packFile.sha, files, images });
     })().catch(() => !cancelled && setLoaded({ status: 'error', path: dir }));
     return () => {
       cancelled = true;
@@ -99,7 +108,7 @@ function LoadPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry })
   return (
     <PackEditor
       initial={loaded.pack}
-      target={{ kind: 'repo', catalog, editing: { packSha: loaded.packSha, files: loaded.files } }}
+      target={{ kind: 'repo', catalog, editing: { packSha: loaded.packSha, files: loaded.files, images: loaded.images } }}
       fixedIds
     />
   );

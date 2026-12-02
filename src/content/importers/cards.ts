@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { z } from 'zod';
 import { DEFAULT_NEW_PER_DAY, sanitizeCardId, type Card, type Pack, type PrepGrouping, type Subtopic } from '../cards/model.ts';
+import { IMAGES_DIR, isImageName } from '../cards/images.ts';
 import { parsePack } from '../cards/parse.ts';
 import { serializePack } from '../cards/serialize.ts';
 import type { Issue } from '../issues.ts';
@@ -14,6 +15,8 @@ export type { PrepGrouping } from '../cards/model.ts';
 
 export interface ImportResult {
   pack?: Pack;
+  /** Images of an imported pack folder (a zip), by name in images/. */
+  images?: Record<string, Uint8Array>;
   /** Problems worth showing (skipped rows, unreadable files). */
   issues: Issue[];
 }
@@ -293,11 +296,15 @@ export function importDelimited(text: string, title: string, fileName = 'cards.c
 
 // ---- Pack files: a zip of the pack folder ----
 
-/** The pack's folder as a zip (pack.md and one file per subtopic, in a folder named after the pack). */
-export function packToZip(pack: Pack): Uint8Array {
+/** The pack's folder as a zip (pack.md, one file per subtopic and its images, in a folder named after the pack). */
+export function packToZip(pack: Pack, images: Readonly<Record<string, Uint8Array>> = {}): Uint8Array {
   // fflate tells files from folders with `instanceof Uint8Array`: copy into this realm's array
   // (the text encoder's may come from another one, e.g. in tests).
-  return zipSync(Object.fromEntries(serializePack(pack).map((f) => [`${pack.meta.id}/${f.path}`, new Uint8Array(strToU8(f.text))])));
+  const id = pack.meta.id || 'flashcards';
+  return zipSync({
+    ...Object.fromEntries(serializePack(pack).map((f) => [`${id}/${f.path}`, new Uint8Array(strToU8(f.text))])),
+    ...Object.fromEntries(Object.entries(images).map(([name, bytes]) => [`${id}/${IMAGES_DIR}/${name}`, [new Uint8Array(bytes), { level: 0 }] as const])),
+  });
 }
 
 export function packFromZip(bytes: Uint8Array, fileName = 'pack.zip'): ImportResult {
@@ -313,7 +320,13 @@ export function packFromZip(bytes: Uint8Array, fileName = 'pack.zip'): ImportRes
   const files = Object.entries(entries)
     .filter(([p]) => p.endsWith('.md') && p.startsWith(dir))
     .map(([path, data]) => ({ path, text: strFromU8(data).replace(/\r\n?/g, '\n') }));
+  const imageDir = dir ? `${dir}/${IMAGES_DIR}/` : `${IMAGES_DIR}/`;
+  const images = Object.fromEntries(
+    Object.entries(entries)
+      .filter(([p]) => p.startsWith(imageDir) && isImageName(p.slice(imageDir.length)))
+      .map(([p, data]) => [p.slice(imageDir.length), data]),
+  );
   // Drafts: the folder name doesn't have to match the id (zips get renamed).
   const parsed = parsePack(files, dir, { draft: true });
-  return { pack: parsed.pack, issues: parsed.issues };
+  return { pack: parsed.pack, issues: parsed.issues, ...(Object.keys(images).length ? { images } : {}) };
 }

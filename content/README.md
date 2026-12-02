@@ -92,7 +92,7 @@ answer: 4 ± 0.5
 
 ## Flashcard packs
 
-A folder `flashcards/<id>/` (the folder name is the pack's id) with `pack.md` and one Markdown file per subtopic. Images aren't supported in the folder yet; link them by URL.
+A folder `flashcards/<id>/` (the folder name is the pack's id) with `pack.md`, one Markdown file per subtopic and, optionally, an `images/` folder. A card (or the intro) shows an image with a relative link, `![What it shows](images/vpc-subnets.png)`; images elsewhere can still be linked by URL. Image names use lowercase letters, digits, `.`, `_` and `-`; PNG, JPG, GIF, WebP or SVG, up to 1 MB each (smaller is better: students download every pack for offline use). `content:check` reports images a card links that don't exist, and warns about images no card uses. The pack editor adds and removes images too.
 
 `pack.md` has the common front matter plus the subtopics in order, and optionally `newPerDay` (new cards a student starts per day in spaced repetition, default 20). `group` only groups subtopics visually, e.g. by exam domain. Text below the front matter is the pack's introduction.
 

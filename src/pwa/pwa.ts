@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { z } from 'zod';
 import { catalogStore, contentUrl } from '../catalog/store';
 import { itemPath, type Catalog } from '../content/schema';
 
@@ -108,10 +109,11 @@ export async function install(): Promise<void> {
   set({ canInstall: false, installed: outcome === 'accepted' || state.installed });
 }
 
+const packImagesSchema = z.object({ images: z.array(z.string()).optional() });
 const packUrl = (catalog: Catalog, id: string) => `${contentUrl(itemPath('cards', id))}?v=${catalog.version}`;
 let warmedVersion: string | undefined;
 
-/** Fetches the catalog and every flashcard pack through the service worker, which keeps a copy (once per catalog version). */
+/** Fetches the catalog and every flashcard pack with its images through the service worker, which keeps a copy (once per catalog version). */
 function warmFlashcards(): void {
   const s = catalogStore.getState();
   if (s.status !== 'ready' || !navigator.serviceWorker?.controller || !navigator.onLine || warmedVersion === s.catalog.version) return;
@@ -120,7 +122,13 @@ function warmFlashcards(): void {
   void (async () => {
     // The catalog too (the app keeps its own copy, but the first one may have come before the service worker).
     await fetch(contentUrl('catalog.json'), { cache: 'no-cache' }).catch(() => undefined);
-    for (const entry of catalog.entries.filter((e) => e.type === 'cards')) await fetch(packUrl(catalog, entry.id)).catch(() => undefined);
+    for (const entry of catalog.entries.filter((e) => e.type === 'cards')) {
+      const pack = await fetch(packUrl(catalog, entry.id))
+        .then((res) => res.json())
+        .catch(() => undefined);
+      const images = packImagesSchema.safeParse(pack).data?.images ?? [];
+      for (const name of images) await fetch(contentUrl(`cards/${entry.id}/images/${encodeURIComponent(name)}`)).catch(() => undefined);
+    }
     set({ cacheVersion: state.cacheVersion + 1 });
   })();
 }

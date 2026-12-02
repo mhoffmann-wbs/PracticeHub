@@ -21,6 +21,17 @@ test('the app installs and works offline: a pack never opened can be studied, an
   await page.waitForFunction(() => (navigator as unknown as { serviceWorker: { controller: unknown } }).serviceWorker.controller !== null, undefined, { timeout: 30_000 });
   await page.goto('./#/account/profile');
   await expect(page.getByText('Flashcards available offline: 1 of 1 packs.')).toBeVisible({ timeout: 30_000 });
+  // The pack's images are fetched right after it.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const w = globalThis as unknown as { caches: { match: (url: string) => Promise<unknown> }; location: { href: string } };
+          return !!(await w.caches.match(new URL('content/cards/sql-basics/images/where.svg', w.location.href).href));
+        }),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
 
   await context.setOffline(true);
   await page.reload();
@@ -31,6 +42,7 @@ test('the app installs and works offline: a pack never opened can be studied, an
   await page.getByRole('button', { name: 'Study (3 cards)' }).click();
   await expect(page.getByRole('region', { name: 'Flashcard' })).toContainText('Which clause filters rows before grouping?');
   await page.keyboard.press('Space');
+  await expect.poll(() => page.getByRole('img', { name: 'Rows filtered by WHERE' }).evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
   await page.getByRole('button', { name: /^Easy/ }).click();
   await expect(page.getByRole('region', { name: 'Flashcard' })).toContainText('Which operator matches a pattern?');
 
