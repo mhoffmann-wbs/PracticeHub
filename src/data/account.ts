@@ -1,5 +1,5 @@
 import { deleteUser } from 'firebase/auth';
-import { collection, doc, getDoc, getDocs, query, Timestamp, where, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { collection, collectionGroup, doc, getDoc, getDocs, query, Timestamp, where, writeBatch, type DocumentReference, type Firestore } from 'firebase/firestore';
 import { reauthenticate } from './auth';
 import { myBatchIds } from './batches';
 import { guarded } from './errors';
@@ -18,6 +18,26 @@ function plain(value: unknown): unknown {
   return value;
 }
 
+/** Live sessions the student joined, with their documents in each. */
+async function myLiveData(db: Firestore, uid: string) {
+  const joined = await getDocs(query(collectionGroup(db, 'participants'), where('uid', '==', uid)));
+  return Promise.all(
+    joined.docs.flatMap((p) => {
+      const sessionId = p.ref.parent.parent?.id;
+      if (!sessionId) return [];
+      const inSession = (name: string) => collection(db, 'liveSessions', sessionId, name);
+      return (async () => ({
+        sessionId,
+        participant: p,
+        responses: (await getDocs(query(inSession('responses'), where('uid', '==', uid)))).docs,
+        questions: (await getDocs(query(inSession('qna'), where('authorUid', '==', uid)))).docs,
+        score: await getDoc(doc(inSession('scores'), uid)),
+        reaction: await getDoc(doc(inSession('reactions'), uid)),
+      }))();
+    }),
+  );
+}
+
 /** The student's data as JSON, for "Download my data". */
 export const exportMyData = () =>
   guarded(async () => {
@@ -33,6 +53,14 @@ export const exportMyData = () =>
     );
     const progress = (await getDocs(collection(db, 'progress', user.uid, 'items'))).docs.map((d) => d.data());
     const attempts = (await getDocs(query(collection(db, 'attempts'), where('uid', '==', user.uid)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+    const live = (await myLiveData(db, user.uid)).map((l) => ({
+      sessionId: l.sessionId,
+      joined: l.participant.data(),
+      answers: l.responses.map((d) => d.data()),
+      questionsAsked: l.questions.map((d) => ({ text: d.data().text, createdAt: d.data().createdAt })),
+      score: l.score.data(),
+      lastReaction: l.reaction.data(),
+    }));
     const data = {
       exportedAt: new Date().toISOString(),
       account: { uid: user.uid, email: user.email, emailVerified: user.emailVerified, createdAt: user.metadata.creationTime },
@@ -41,6 +69,7 @@ export const exportMyData = () =>
       progress,
       progressSummary: (await getDoc(doc(db, 'summaries', user.uid))).data(),
       quizAttempts: attempts,
+      liveSessions: live,
     };
     return JSON.stringify(plain(data), null, 2);
   });
@@ -58,6 +87,9 @@ export const deleteMyAccount = (password: string) =>
       }
       refs.push(...(await getDocs(collection(db, 'progress', user.uid, 'items'))).docs.map((d) => d.ref));
       refs.push(...(await getDocs(query(collection(db, 'attempts'), where('uid', '==', user.uid)))).docs.map((d) => d.ref));
+      for (const l of await myLiveData(db, user.uid)) {
+        refs.push(...l.responses.map((d) => d.ref), ...l.questions.map((d) => d.ref), l.score.ref, l.reaction.ref, l.participant.ref);
+      }
       refs.push(doc(db, 'summaries', user.uid), doc(db, 'users', user.uid));
       // A batch write holds at most 500 operations.
       for (let i = 0; i < refs.length; i += 450) {

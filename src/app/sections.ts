@@ -3,6 +3,7 @@ import { batchesSection } from '../sections/batches';
 import { devUiSection } from '../sections/dev-ui';
 import { flashcardsSection } from '../sections/flashcards';
 import { homeSection } from '../sections/home';
+import { liveSection } from '../sections/live';
 import { materialsSection } from '../sections/materials';
 import { privacySection } from '../sections/privacy';
 import { publishingSection } from '../sections/publishing';
@@ -17,6 +18,7 @@ import type { Section } from './section';
 export const sections: Section[] = [
   homeSection,
   quizzesSection,
+  liveSection,
   flashcardsSection,
   warmupsSection,
   materialsSection,

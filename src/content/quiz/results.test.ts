@@ -49,7 +49,7 @@ describe('rescoreAttempts', () => {
     expect(questions['q-tx01']).toEqual({ answered: 2, correct: 2, values: { inertia: 1, wcss: 1 } });
     expect(questions['q-nm01']).toEqual({ answered: 2, correct: 1, values: { '4.4': 1, '5': 1 } });
     expect(questions['q-wc01']).toEqual({ answered: 1, correct: 0, values: { scaling: 1, size: 1 } });
-    expect(questions['q-rk01']).toEqual({ answered: 2, correct: 1 });
+    expect(questions['q-rk01']).toEqual({ answered: 2, correct: 1, positions: { [order[0]!]: 1.5, [order[1]!]: 1.5, [order[2]!]: 3 } });
     expect(questions['s-01']).toBeUndefined();
     expect(questions['q-xx99']).toBeUndefined();
   });

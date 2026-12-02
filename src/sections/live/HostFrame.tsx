@@ -1,0 +1,182 @@
+import { ShieldAlert } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { NotFound } from '../../app/NotFound';
+import { RequireInstructor } from '../../app/RequireInstructor';
+import { useContentItem } from '../../catalog/useCatalog';
+import { WithCatalog } from '../../catalog/WithCatalog';
+import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
+import type { Catalog, CatalogEntry } from '../../content/schema';
+import { closesAt, nextAction, type HostAction, type LiveSession } from '../../data/liveModel';
+import {
+  closeQuestion,
+  endLiveSession,
+  extendQuestion,
+  fetchAllResponses,
+  openQuestion,
+  publishLive,
+  saveLiveAttempts,
+  useLiveResults,
+  useLiveSession,
+  useParticipants,
+  useResponses,
+  useScores,
+} from '../../data/liveSessions';
+import type { LiveResponseDoc, LiveResult, LiveScore, Participant } from '../../data/schemas';
+import { useSession } from '../../data/session';
+import { EmptyState } from '../../ui/EmptyState';
+import { Skeleton } from '../../ui/Skeleton';
+import { useAction } from '../../ui/useAction';
+import { catalogKeyLoader } from '../quizzes/sources';
+import { liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
+
+export interface HostContext {
+  session: LiveSession;
+  item: QuizItem;
+  key: QuizKey;
+  participants: Participant[];
+  /** Responses to the current question. */
+  responses: LiveResponseDoc[];
+  scores: Record<string, LiveScore>;
+  results: Record<string, LiveResult>;
+}
+
+export interface HostActions {
+  /** What "Next" does now. */
+  next: HostAction | undefined;
+  advance: () => void;
+  close: () => void;
+  extend: () => void;
+  end: () => void;
+  pending: boolean;
+  error?: string;
+}
+
+/** Seconds "+ time" adds to the open question. */
+export const EXTEND_SEC = 15;
+
+/** The host's views (presenter, controls): the session, its quiz and answers, and the actions. */
+export function HostFrame({ sessionId, children }: { sessionId: string; children: (ctx: HostContext, actions: HostActions) => ReactNode }) {
+  return (
+    <RequireInstructor>
+      <WithCatalog>{(catalog) => <SessionLoader catalog={catalog} sessionId={sessionId} render={children} />}</WithCatalog>
+    </RequireInstructor>
+  );
+}
+
+type Render = (ctx: HostContext, actions: HostActions) => ReactNode;
+
+function SessionLoader({ catalog, sessionId, render }: { catalog: Catalog; sessionId: string; render: Render }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const live = useLiveSession(sessionId);
+  if (live.status === 'loading') return <Skeleton lines={8} height={24} />;
+  const s = live.status === 'ready' ? live.data : null;
+  const entry = s && catalog.entries.find((e) => e.key === s.contentKey);
+  if (!s || !entry) return <NotFound />;
+  if (session.status !== 'signedIn' || session.user.uid !== s.hostUid) {
+    return (
+      <EmptyState icon={<ShieldAlert size={28} />} title={t('live.hostOnly')} headingLevel={1}>
+        <p>
+          <Link to={`/live/${s.id}/results`}>{t('live.toResults')}</Link>
+        </p>
+      </EmptyState>
+    );
+  }
+  return <ItemLoader catalog={catalog} entry={entry} session={s} render={render} />;
+}
+
+function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession; render: Render }) {
+  const { t } = useTranslation();
+  const item = useContentItem(catalog, entry, quizItemSchema);
+  const [key, setKey] = useState<QuizKey | 'error'>();
+  useEffect(() => {
+    catalogKeyLoader(entry.id, catalog.version)().then(setKey, () => setKey('error'));
+  }, [entry.id, catalog.version]);
+  const participants = useParticipants(session.id);
+  const responses = useResponses(session.id, session.questionId);
+  const scores = useScores(session.id);
+  const results = useLiveResults(session.id);
+
+  if ([item.status, participants.status, scores.status, results.status].includes('error') || key === 'error') return <p role="alert">{t('live.loadError')}</p>;
+  if (item.status !== 'ready' || !key || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready') return <Skeleton lines={8} height={24} />;
+  const ctx: HostContext = {
+    session,
+    item: item.item,
+    key,
+    participants: participants.data,
+    // Between questions the listener still holds the previous question's answers for a moment.
+    responses: responses.status === 'ready' ? responses.data.filter((r) => r.questionId === session.questionId) : [],
+    scores: scores.data,
+    results: results.data,
+  };
+  return <WithActions ctx={ctx} render={render} />;
+}
+
+function WithActions({ ctx, render }: { ctx: HostContext; render: Render }) {
+  const actions = useHostActions(ctx);
+  return <>{render(ctx, actions)}</>;
+}
+
+function useHostActions(ctx: HostContext): HostActions {
+  const { session: s, item, key, participants, responses, scores } = ctx;
+  const { pending, error, run } = useAction();
+  const next = nextAction(s, (id) => questionOf(item, id)?.type === 'info');
+
+  // Answers to a question are scored when the host leaves it (not at the close), so answers the
+  // server accepted just before the close have reached this browser by then.
+  const scoreLeaving = () => (s.phase === 'closed' ? scoreCurrentQuestion(item, key, s, participants, responses, scores) : { results: {}, scores: {} });
+
+  const perform = (action: HostAction) =>
+    void run(async () => {
+      switch (action.kind) {
+        case 'open': {
+          const writes = scoreLeaving();
+          await publishLive(s, writes.results, writes.scores);
+          await openQuestion(s, action.index, timeFor(questionOf(item, s.questionIds[action.index] ?? null), s));
+          break;
+        }
+        case 'close':
+          await closeQuestion(s);
+          break;
+        case 'reveal': {
+          const writes = scoreLeaving();
+          await publishLive(s, writes.results, writes.scores, 'revealed');
+          break;
+        }
+        case 'final': {
+          const writes = scoreLeaving();
+          await publishLive(s, writes.results, writes.scores, 'final');
+          const all = await fetchAllResponses(s.id);
+          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }));
+          break;
+        }
+        case 'end':
+          // Again, in case the host reloaded at the final results; existing entries are refused.
+          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, await fetchAllResponses(s.id), scores));
+          await endLiveSession(s);
+          break;
+      }
+    });
+
+  // Time's up: close the question (every host window does it; the second write changes nothing).
+  const deadline = closesAt(s);
+  const sessionForClose = s;
+  useEffect(() => {
+    if (deadline === null) return;
+    const id = window.setTimeout(() => void closeQuestion(sessionForClose).catch(() => undefined), Math.max(0, deadline - Date.now()));
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deadline, s.id]);
+
+  return {
+    next,
+    advance: () => next && !pending && perform(next),
+    close: () => s.phase === 'open' && !pending && perform({ kind: 'close' }),
+    extend: () => void (s.phase === 'open' && s.questionTimeSec !== null && run(() => extendQuestion(s, EXTEND_SEC))),
+    end: () => !pending && perform({ kind: 'end' }),
+    pending,
+    error,
+  };
+}

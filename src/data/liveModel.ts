@@ -1,0 +1,93 @@
+// Live sessions (liveSessions/{id}) as the app uses them: plain values with times in
+// milliseconds, and how the host moves a session on. No Firebase here, so the session and the
+// shell can use it.
+
+export type LivePhase = 'lobby' | 'open' | 'closed' | 'revealed' | 'final' | 'ended';
+
+export interface LiveSettings {
+  /** Show results after each question, or all at the end. */
+  resultsMode: 'each' | 'end';
+  leaderboard: boolean;
+  speedPoints: boolean;
+  /** Seconds per question, unless the question sets its own time. */
+  timePerQuestion: number;
+  qna: boolean;
+  reactions: boolean;
+}
+
+export interface LiveSession {
+  id: string;
+  contentKey: string;
+  title: string;
+  batchIds: string[];
+  hostUid: string;
+  createdAt: number | null;
+  settings: LiveSettings;
+  /** The quiz's questions when the session started, in order. */
+  questionIds: string[];
+  phase: LivePhase;
+  /** -1 in the lobby. */
+  questionIndex: number;
+  questionId: string | null;
+  /** Server time the current question opened. */
+  questionOpenedAt: number | null;
+  /** Null for info slides, which have no answers and no timer. */
+  questionTimeSec: number | null;
+  endedAt: number | null;
+}
+
+/** "Live now": a session a student's batch is invited to (batches/{b}/live/current). */
+export interface LiveNotice {
+  batchId: string;
+  sessionId: string;
+  contentKey: string;
+  title: string;
+  createdAt: number;
+}
+
+/** Sessions left running (host closed the tab) stop being announced after this long. */
+export const NOTICE_MAX_AGE_MS = 12 * 3_600_000;
+
+export const freshNotices = (notices: readonly LiveNotice[] | undefined, now: number) => (notices ?? []).filter((n) => now - n.createdAt < NOTICE_MAX_AGE_MS);
+
+export const REACTIONS = ['👍', '👏', '😂', '😮', '🤔', '❤️'] as const;
+
+/** When the open question stops taking answers (null: no timer). */
+export function closesAt(s: LiveSession): number | null {
+  return s.phase === 'open' && s.questionOpenedAt !== null && s.questionTimeSec !== null ? s.questionOpenedAt + s.questionTimeSec * 1000 : null;
+}
+
+/** Whether results of the current question (or all, at the end) are visible to students. */
+export function resultsVisible(s: LiveSession): boolean {
+  return s.phase === 'final' || s.phase === 'ended' || (s.phase === 'revealed' && s.settings.resultsMode === 'each');
+}
+
+export type HostAction =
+  | { kind: 'open'; index: number }
+  | { kind: 'close' }
+  | { kind: 'reveal' }
+  | { kind: 'final' }
+  | { kind: 'end' };
+
+/**
+ * What "Next" does: open the first question; close an open one (info slides go straight on);
+ * reveal its results (or, with results at the end, go on); after the last question, the final
+ * results; then end.
+ */
+export function nextAction(s: LiveSession, isInfo: (questionId: string) => boolean): HostAction | undefined {
+  const onward = (): HostAction => (s.questionIndex + 1 < s.questionIds.length ? { kind: 'open', index: s.questionIndex + 1 } : { kind: 'final' });
+  switch (s.phase) {
+    case 'lobby':
+      return { kind: 'open', index: 0 };
+    case 'open':
+      return s.questionId && isInfo(s.questionId) ? onward() : { kind: 'close' };
+    case 'closed':
+      return s.settings.resultsMode === 'each' ? { kind: 'reveal' } : onward();
+    case 'revealed':
+      return onward();
+    case 'final':
+      return { kind: 'end' };
+    case 'ended':
+      return undefined;
+  }
+}

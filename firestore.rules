@@ -172,6 +172,220 @@ service cloud.firestore {
           allow delete: if isInstructor();
         }
       }
+
+      // The live session the batch is invited to. Students listen here: a query on liveSessions
+      // by batch couldn't be checked by the rules.
+      match /live/{docId} {
+        function validPointer() {
+          let d = request.resource.data;
+          return docId == 'current'
+            && d.keys().hasOnly(['sessionId', 'contentKey', 'title', 'createdAt'])
+            && d.keys().hasAll(['sessionId', 'contentKey', 'title', 'createdAt'])
+            && isText(d.sessionId, 1, 100)
+            && isText(d.contentKey, 3, 200)
+            && isText(d.title, 1, 200)
+            && d.createdAt == request.time;
+        }
+
+        allow read: if isInstructor() || isMember(batchId);
+        allow create, update: if isInstructor() && validPointer();
+        allow delete: if isInstructor();
+      }
+    }
+
+    // Live quizzes. The host (an instructor) drives the session; students join through their
+    // batch, and from then on the participant document is what lets them in. Answers are
+    // accepted only while the current question is open, by server time.
+    match /liveSessions/{sessionId} {
+      function session() {
+        return get(docPath('liveSessions', sessionId)).data;
+      }
+
+      function isHost() {
+        return signedIn() && session().hostUid == request.auth.uid;
+      }
+
+      function isParticipant() {
+        return signedIn() && exists(/databases/$(database)/documents/liveSessions/$(sessionId)/participants/$(request.auth.uid));
+      }
+
+      function validSession() {
+        let d = request.resource.data;
+        let st = d.settings;
+        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt'])
+          && d.keys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt'])
+          && d.contentKey.matches('^quiz:.+')
+          && isText(d.title, 1, 200)
+          && d.batchIds is list && d.batchIds.size() >= 1 && d.batchIds.size() <= 10
+          && d.questionIds is list && d.questionIds.size() >= 1 && d.questionIds.size() <= 200
+          && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
+          && st.keys().hasAll(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
+          && st.resultsMode in ['each', 'end']
+          && st.leaderboard is bool && st.speedPoints is bool && st.qna is bool && st.reactions is bool
+          && st.timePerQuestion is int && st.timePerQuestion >= 5 && st.timePerQuestion <= 600
+          && d.phase in ['lobby', 'open', 'closed', 'revealed', 'final', 'ended']
+          && d.questionIndex is int && d.questionIndex >= -1 && d.questionIndex < d.questionIds.size()
+          && (d.questionId == null || d.questionId == d.questionIds[d.questionIndex])
+          && (d.questionOpenedAt == null || d.questionOpenedAt is timestamp)
+          && (d.questionTimeSec == null || (d.questionTimeSec is int && d.questionTimeSec >= 1 && d.questionTimeSec <= 3600))
+          && (d.endedAt == null || d.endedAt == request.time || d.endedAt == resource.data.endedAt);
+      }
+
+      allow get: if isInstructor() || isParticipant();
+      allow list: if isInstructor();
+      allow create: if isInstructor() && validSession()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.phase == 'lobby'
+        && request.resource.data.questionIndex == -1
+        && request.resource.data.endedAt == null;
+      // Opening a question stamps it with the server time; what was fixed at the start stays.
+      allow update: if isHost() && resource.data.phase != 'ended' && validSession()
+        && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds'])
+        && (request.resource.data.questionOpenedAt == resource.data.questionOpenedAt
+          || request.resource.data.questionOpenedAt == request.time
+          || request.resource.data.questionOpenedAt == null)
+        && (request.resource.data.phase == 'ended') == (request.resource.data.endedAt != null);
+
+      // Who joined (through which of the session's batches). Display name as the student chose
+      // it; `anonymous` keeps them off the leaderboard.
+      match /participants/{uid} {
+        function validJoin() {
+          let d = request.resource.data;
+          let s = session();
+          return d.keys().hasOnly(['uid', 'displayName', 'anonymous', 'batchId', 'joinedAt'])
+            && d.keys().hasAll(['uid', 'displayName', 'anonymous', 'batchId', 'joinedAt'])
+            && d.uid == uid
+            && isText(d.displayName, 1, 60)
+            && d.anonymous is bool
+            && d.batchId in s.batchIds
+            && isMember(d.batchId)
+            && s.phase != 'ended'
+            && d.joinedAt == request.time;
+        }
+
+        allow get: if isSelf(uid) || isInstructor();
+        allow list: if isInstructor();
+        allow create: if isSelf(uid) && validJoin();
+        allow delete: if isSelf(uid);
+      }
+
+      // One answer per student and question, while the question is open (server time).
+      match /responses/{responseId} {
+        function validResponse() {
+          let d = request.resource.data;
+          let s = session();
+          return d.keys().hasOnly(['uid', 'questionId', 'answer', 'answeredAt'])
+            && d.keys().hasAll(['uid', 'questionId', 'answer', 'answeredAt'])
+            && d.uid == request.auth.uid
+            && responseId == d.questionId + '_' + request.auth.uid
+            && ((d.answer is string && d.answer.size() <= 500) || (d.answer is list && d.answer.size() <= 20) || d.answer is number)
+            && d.answeredAt == request.time
+            && s.phase == 'open'
+            && s.questionId == d.questionId
+            && s.questionTimeSec is int
+            && request.time < s.questionOpenedAt + duration.value(s.questionTimeSec, 's');
+        }
+
+        allow get, list: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if isParticipant() && validResponse();
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+
+      // What the host reveals per question: answer distribution, the right answer and the
+      // leaderboard after it.
+      match /results/{questionId} {
+        function validResult() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['stats', 'key', 'participants', 'leaderboard', 'updatedAt'])
+            && d.keys().hasAll(['stats', 'key', 'participants', 'leaderboard', 'updatedAt'])
+            && questionId in session().questionIds
+            && d.stats is map
+            && (d.key == null || d.key is map)
+            && d.participants is int
+            && (d.leaderboard == null || (d.leaderboard is list && d.leaderboard.size() <= 10))
+            && d.updatedAt == request.time;
+        }
+
+        allow read: if isInstructor() || isParticipant();
+        allow create, update: if isHost() && validResult();
+      }
+
+      // Each student's points per question, total and rank; only they and instructors read them.
+      match /scores/{uid} {
+        function validScore() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['points', 'correct', 'total', 'rank', 'updatedAt'])
+            && d.keys().hasAll(['points', 'correct', 'total', 'rank', 'updatedAt'])
+            && d.points is map && d.correct is map
+            && d.total is number && d.total >= 0
+            && d.rank is int && d.rank >= 1
+            && d.updatedAt == request.time;
+        }
+
+        allow get: if isSelf(uid) || isInstructor();
+        allow list: if isInstructor();
+        allow create, update: if isHost() && validScore();
+        allow delete: if isSelf(uid);
+      }
+
+      // One document per student, rewritten with each reaction: at most one every 3 seconds.
+      match /reactions/{uid} {
+        function validReaction() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['emoji', 'at'])
+            && d.keys().hasAll(['emoji', 'at'])
+            && d.emoji in ['👍', '👏', '😂', '😮', '🤔', '❤️']
+            && d.at == request.time
+            && session().settings.reactions == true
+            && session().phase != 'ended';
+        }
+
+        allow get: if isSelf(uid) || isInstructor();
+        allow list: if isInstructor();
+        allow create: if isSelf(uid) && isParticipant() && validReaction();
+        allow update: if isSelf(uid) && isParticipant() && validReaction()
+          && request.time > resource.data.at + duration.value(3, 's');
+        allow delete: if isSelf(uid);
+      }
+
+      // Anonymous questions to the host. The author is stored for moderation; students see the
+      // questions the host hasn't hidden and upvote each once.
+      match /qna/{questionId} {
+        function validQuestion() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['text', 'authorUid', 'createdAt', 'votes', 'voters', 'answered', 'hidden'])
+            && d.keys().hasAll(['text', 'authorUid', 'createdAt', 'votes', 'voters', 'answered', 'hidden'])
+            && isText(d.text, 1, 300)
+            && d.authorUid == request.auth.uid
+            && d.createdAt == request.time
+            && d.votes == 0 && d.voters.size() == 0
+            && d.answered == false && d.hidden == false
+            && session().settings.qna == true
+            && session().phase != 'ended';
+        }
+
+        function isVote() {
+          let d = request.resource.data;
+          return d.diff(resource.data).affectedKeys().hasOnly(['votes', 'voters'])
+            && !(request.auth.uid in resource.data.voters)
+            && d.voters == resource.data.voters.concat([request.auth.uid])
+            && d.votes == resource.data.votes + 1;
+        }
+
+        function isModeration() {
+          let d = request.resource.data;
+          return d.diff(resource.data).affectedKeys().hasOnly(['answered', 'hidden'])
+            && d.answered is bool && d.hidden is bool;
+        }
+
+        allow get, list: if isInstructor()
+          || (signedIn() && resource.data.authorUid == request.auth.uid)
+          || (isParticipant() && resource.data.hidden == false);
+        allow create: if isParticipant() && validQuestion();
+        allow update: if (isParticipant() && isVote()) || (isHost() && isModeration());
+        allow delete: if signedIn() && (resource.data.authorUid == request.auth.uid || isHost());
+      }
     }
 
     // Practice progress: one document per item a student opened, written by the student only.
@@ -207,13 +421,14 @@ service cloud.firestore {
     }
 
     // Submitted quiz attempts: written once by the student (submission time = server time), then
-    // read-only. Students query their own with where('uid', '==', <their uid>).
+    // read-only; live ones by the session's host for each participant. Students query their own
+    // with where('uid', '==', <their uid>).
     match /attempts/{attemptId} {
       function validAttempt() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
+        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && d.keys().hasAll(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
-          && d.uid == request.auth.uid
+          && (d.uid == request.auth.uid || d.mode == 'live')
           && isText(d.contentKey, 3, 200)
           && isText(d.title, 1, 200)
           && d.startedAt is timestamp && d.startedAt <= request.time
@@ -222,7 +437,23 @@ service cloud.firestore {
           && d.points is number && d.maxPoints is number && d.points >= 0 && d.points <= d.maxPoints
           && (d.percent == null || (d.percent is number && d.percent >= 0 && d.percent <= 100))
           && d.answered is int && d.answerable is int
-          && ((d.mode == 'self' && !d.keys().hasAny(['batchId', 'assignmentId'])) || (d.mode == 'timed' && validTimed(d)));
+          && ((d.mode == 'self' && !d.keys().hasAny(['batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank']))
+            || (d.mode == 'timed' && !d.keys().hasAny(['sessionId', 'livePoints', 'rank']) && validTimed(d))
+            || (d.mode == 'live' && !d.keys().hasAny(['batchId', 'assignmentId']) && validLive(d)));
+      }
+
+      // Live attempts: the host writes one per participant when the session finishes, with a
+      // fixed id, so there is one per student and session.
+      function validLive(d) {
+        let s = get(docPath('liveSessions', d.sessionId)).data;
+        return d.sessionId is string
+          && s.hostUid == request.auth.uid
+          && s.contentKey == d.contentKey
+          && s.phase in ['final', 'ended']
+          && exists(/databases/$(database)/documents/liveSessions/$(d.sessionId)/participants/$(d.uid))
+          && attemptId == 'live_' + d.sessionId + '_' + d.uid
+          && d.livePoints is number && d.livePoints >= 0
+          && d.rank is int && d.rank >= 1;
       }
 
       // Timed attempts: only members of the assignment's batch, only inside its window (server
@@ -276,6 +507,11 @@ service cloud.firestore {
     // Instructors list every batch's assignments (e.g. where an item is shared).
     match /{path=**}/assignments/{assignmentId} {
       allow read: if isInstructor();
+    }
+
+    // Students find the live sessions they joined (export and deletion of their data).
+    match /{path=**}/participants/{uid} {
+      allow read: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     // Batch passwords. Knowing a code lets a signed-in user read it (and so find its batch);

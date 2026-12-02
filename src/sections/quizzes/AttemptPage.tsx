@@ -10,6 +10,8 @@ import type { Catalog } from '../../content/schema';
 import type { TimedAssignment } from '../../data/assignmentModel';
 import { usePublishedResults } from '../../data/assignments';
 import { getAttempt, type Attempt } from '../../data/attempts';
+import { useLiveResults } from '../../data/liveSessions';
+import type { LiveResult } from '../../data/schemas';
 import { useSession } from '../../data/session';
 import { Card } from '../../ui/Card';
 import { ProgressBar } from '../../ui/Progress';
@@ -61,7 +63,8 @@ function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: Qui
   const [now] = useState(() => Date.now());
   const assignment = assignments?.find((a): a is TimedAssignment => a.kind === 'timed' && a.id === attempt.assignmentId && a.batchId === attempt.batchId);
   const published = usePublishedResults(assignment);
-  const stats = published.status === 'ready' && published.data ? published.data : undefined;
+  const live = useLiveResults(attempt.sessionId ?? '', attempt.mode === 'live' && attempt.sessionId !== undefined);
+  const stats = published.status === 'ready' && published.data ? published.data : live.status === 'ready' ? liveStats(live.data) : undefined;
 
   if (!attemptReleased(attempt, assignments, now)) {
     return (
@@ -89,9 +92,19 @@ function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: Qui
             <ProgressBar value={attempt.percent} label={t('quiz.scoreLabel')} />
           </>
         )}
+        {attempt.mode === 'live' && attempt.livePoints !== undefined && attempt.rank !== undefined && (
+          <p>{t('live.totalRank', { total: attempt.livePoints.toLocaleString(i18n.language), rank: attempt.rank })}</p>
+        )}
       </Card>
       <h2>{t('quiz.review')}</h2>
       <Review item={item} answers={attempt.answers as Record<string, Answer>} keyData={keyData} stats={stats} />
     </>
   );
+}
+
+/** A live session's revealed results in the shape the review shows under each question. */
+function liveStats(results: Record<string, LiveResult>) {
+  const entries = Object.entries(results);
+  if (!entries.length) return undefined;
+  return { students: Math.max(...entries.map(([, r]) => r.participants)), questions: Object.fromEntries(entries.map(([id, r]) => [id, r.stats])) };
 }

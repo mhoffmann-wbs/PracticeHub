@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 
 /** Who is using the app; 'guest' is signed out (only when accounts are enabled). */
@@ -27,6 +28,11 @@ export interface Section {
   nav?: SectionNav;
   /** Content types this section owns. */
   contentTypes?: readonly SectionContentType[];
+  /**
+   * A notice above every page (e.g. "Live now"); it renders nothing when there's nothing to say.
+   * Part of the initial bundle, so it must stay light (no Firebase).
+   */
+  banner?: ComponentType;
 }
 
 /** How a section's content type appears in catalog lists, search and topic pages. */

@@ -1,0 +1,206 @@
+import { ArrowRight, Expand, MessageCircleQuestion, Plus, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { usePageTitle } from '../../app/usePageTitle';
+import { formatCountdown } from '../../catalog/assignmentText';
+import { leaderboard, rankings } from '../../content/quiz/live';
+import { isAnswerable, type ItemQuestion } from '../../content/quiz/model';
+import { closesAt } from '../../data/liveModel';
+import { Button } from '../../ui/Button';
+import { Markdown } from '../../ui/Markdown';
+import { useNow } from '../../ui/useNow';
+import { InlineMarkdown } from '../quizzes/player/inputs';
+import { HostFrame, EXTEND_SEC, type HostActions, type HostContext } from './HostFrame';
+import { questionOf } from './hostScoring';
+import { LiveChart } from './LiveChart';
+import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
+import { useActionLabel } from './labels';
+import styles from './Live.module.css';
+
+/** The projector view: big question, countdown, results, leaderboard, reactions and Q&A. */
+export function PresenterPage() {
+  const { sessionId = '' } = useParams();
+  return <HostFrame sessionId={sessionId}>{(ctx, actions) => <Presenter ctx={ctx} actions={actions} />}</HostFrame>;
+}
+
+function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions }) {
+  const { t } = useTranslation();
+  const { session: s, item } = ctx;
+  usePageTitle(t('live.presenterTitle', { title: s.title }));
+  const stage = useRef<HTMLDivElement>(null);
+  const [showQna, setShowQna] = useState(false);
+  const label = useActionLabel(actions.next);
+
+  // Keyboard (and presentation clickers, which send PageDown): next, more time, Q&A, full screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest('input, textarea, select, button, a') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'Enter') {
+        e.preventDefault();
+        actions.advance();
+      } else if (e.key === '+') actions.extend();
+      else if (e.key === 'q' && s.settings.qna) setShowQna((v) => !v);
+      else if (e.key === 'f') void toggleFullscreen(stage.current);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const q = questionOf(item, s.questionId);
+  return (
+    <div ref={stage} className={styles.stage}>
+      <header className={styles.stageBar}>
+        <h1 className={styles.stageTitle}>{s.title}</h1>
+        <span className={styles.muted}>{t('live.joined', { count: ctx.participants.length })}</span>
+        <div className={styles.stageActions}>
+          {s.phase === 'open' && s.questionTimeSec !== null && (
+            <Button size="s" icon={<Plus size={16} />} onClick={actions.extend} disabled={actions.pending}>
+              {t('live.extend', { seconds: EXTEND_SEC })}
+            </Button>
+          )}
+          {s.settings.qna && (
+            <Button size="s" icon={<MessageCircleQuestion size={16} />} aria-pressed={showQna} onClick={() => setShowQna((v) => !v)}>
+              {t('live.qna')}
+            </Button>
+          )}
+          <Button size="s" icon={<Expand size={16} />} onClick={() => void toggleFullscreen(stage.current)}>
+            {t('live.fullscreen')}
+          </Button>
+          <Link to={`/live/${s.id}/host`} className={styles.stageLink} target="_blank" rel="noopener">
+            <SlidersHorizontal size={16} aria-hidden="true" /> {t('live.hostControls')}
+          </Link>
+          {actions.next && (
+            <Button variant="primary" size="s" icon={<ArrowRight size={16} />} onClick={actions.advance} disabled={actions.pending}>
+              {label}
+            </Button>
+          )}
+        </div>
+      </header>
+      {actions.error && <p role="alert">{actions.error}</p>}
+
+      <div className={styles.stageBody} data-with-aside={showQna || undefined}>
+        <div className={styles.stageMain}>
+          {s.phase === 'lobby' && <Lobby ctx={ctx} />}
+          {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && <QuestionStage ctx={ctx} question={q} />}
+          {(s.phase === 'final' || s.phase === 'ended') && <Final ctx={ctx} />}
+        </div>
+        {showQna && (
+          <aside className={styles.stageAside}>
+            <QnaPanel sessionId={s.id} mode="projector" />
+          </aside>
+        )}
+      </div>
+      {s.settings.reactions && s.phase !== 'ended' && <FloatingReactions sessionId={s.id} />}
+    </div>
+  );
+}
+
+async function toggleFullscreen(el: HTMLElement | null) {
+  if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+  else await el?.requestFullscreen().catch(() => undefined);
+}
+
+function Lobby({ ctx }: { ctx: HostContext }) {
+  const { t } = useTranslation();
+  const url = `${location.origin}${location.pathname}`;
+  return (
+    <div className={styles.lobby}>
+      <p className={styles.bigText}>{t('live.joinHint')}</p>
+      <p className={styles.joinUrl}>{url}</p>
+      <h2>{t('live.joined', { count: ctx.participants.length })}</h2>
+      <ul className={styles.names}>
+        {ctx.participants.map((p) => (
+          <li key={p.uid}>{p.anonymous ? t('live.anonymous') : p.displayName}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQuestion }) {
+  const { t } = useTranslation();
+  const { session: s } = ctx;
+  const now = useNow(250);
+  const deadline = closesAt(s);
+  const result = ctx.results[question.id];
+  const revealed = s.phase === 'revealed' && result;
+  const board = s.settings.leaderboard && result?.leaderboard;
+
+  return (
+    <section className={styles.questionStage} aria-labelledby="stage-question">
+      <p className={styles.counter}>{t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length })}</p>
+      <h2 id="stage-question" className={styles.stageQuestion}>
+        <InlineMarkdown text={question.title} />
+      </h2>
+      {question.body && !revealed && <Markdown source={question.body} />}
+      {!revealed && (question.type === 'single' || question.type === 'multi' || question.type === 'rank') && (
+        <ol className={styles.stageOptions}>
+          {(question.type === 'rank' ? question.items : question.options).map((o) => (
+            <li key={o.id}>
+              <InlineMarkdown text={o.text} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {isAnswerable(question) && !revealed && (
+        <p className={styles.stageStatus}>
+          {s.phase === 'open' && deadline !== null && (
+            <span role="timer" className={styles.countdown} data-low={deadline - now < 5000 || undefined}>
+              {formatCountdown(Math.max(0, deadline - now))}
+            </span>
+          )}
+          {s.phase === 'closed' && <strong>{t('live.timeUp')}</strong>}
+          <span>{t('live.answeredBy', { answered: ctx.responses.length, total: ctx.participants.length })}</span>
+        </p>
+      )}
+      {revealed && (
+        <div className={board ? styles.revealGrid : undefined}>
+          <LiveChart question={question} result={result} large />
+          {board && (
+            <div>
+              <h3>{t('live.leaderboard')}</h3>
+              <Leaderboard entries={board.slice(0, 5)} />
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Final({ ctx }: { ctx: HostContext }) {
+  const { t } = useTranslation();
+  const { session: s, item } = ctx;
+  const totals = Object.fromEntries(ctx.participants.map((p) => [p.uid, ctx.scores[p.uid]?.total ?? 0]));
+  const players = Object.fromEntries(ctx.participants.map((p) => [p.uid, { name: p.displayName, anonymous: p.anonymous }]));
+  const ranks = rankings(totals);
+  const questions = s.questionIds.flatMap((id) => questionOf(item, id) ?? []).filter(isAnswerable);
+  return (
+    <section className={styles.final} aria-labelledby="final-title">
+      <h2 id="final-title" className={styles.stageQuestion}>
+        {s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}
+      </h2>
+      {s.settings.leaderboard ? (
+        <Leaderboard entries={leaderboard(totals, players)} podium />
+      ) : (
+        <p className={styles.bigText}>{t('live.thanks', { count: Object.keys(ranks).length })}</p>
+      )}
+      {s.phase === 'ended' && (
+        <p>
+          <Link to={`/live/${s.id}/results`}>{t('live.toResults')}</Link>
+        </p>
+      )}
+      <ol className={styles.finalQuestions}>
+        {questions.map((q) => (
+          <li key={q.id}>
+            <h3>
+              <InlineMarkdown text={q.title} />
+            </h3>
+            {ctx.results[q.id] ? <LiveChart question={q} result={ctx.results[q.id]!} /> : <p className={styles.muted}>{t('live.noResults')}</p>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

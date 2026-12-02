@@ -61,6 +61,7 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
         )}
         <main id="main" tabIndex={-1} className={styles.main}>
           {session.status === 'signedIn' && !session.user.emailVerified && <VerifyBanner email={session.user.email} />}
+          {sections.map((s) => s.banner && <s.banner key={s.id} />)}
           <div className={styles.content}>
             <Suspense fallback={<PageLoading inline />}>{page}</Suspense>
           </div>

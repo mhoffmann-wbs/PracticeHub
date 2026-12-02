@@ -1,0 +1,336 @@
+import {
+  addDoc,
+  arrayUnion,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+  type DocumentSnapshot,
+} from 'firebase/firestore';
+import type { Answer, KeyEntry } from '../content/quiz/model';
+import type { LeaderboardEntry } from '../content/quiz/live';
+import type { QuestionStats } from '../content/quiz/results';
+import type { NewAttempt } from './attempts';
+import { AppError, guarded } from './errors';
+import { firebase } from './firebase';
+import { useLive, type Live } from './live';
+import type { LiveSession, LiveSettings } from './liveModel';
+import {
+  liveResponseSchema,
+  liveResultSchema,
+  liveScoreSchema,
+  parseLiveSession,
+  participantSchema,
+  qnaSchema,
+  reactionSchema,
+  type LiveResponseDoc,
+  type LiveResult,
+  type LiveScore,
+  type Participant,
+  type QnaQuestion,
+} from './schemas';
+import { currentSession } from './session';
+
+// Live quizzes (liveSessions/{id} and its subcollections); see firestore.rules and
+// docs/architecture.md. The host's browser drives the session and does all the scoring.
+
+function myUid() {
+  const session = currentSession();
+  if (session.status !== 'signedIn') throw new AppError('unknown');
+  return session.user.uid;
+}
+
+const sessionRef = (id: string) => doc(firebase().db, 'liveSessions', id);
+const sub = (id: string, name: string) => collection(firebase().db, 'liveSessions', id, name);
+const pointerRef = (batchId: string) => doc(firebase().db, 'batches', batchId, 'live', 'current');
+/** The host sees its own server timestamps at once, as the local estimate. */
+const data = (snap: DocumentSnapshot) => snap.data({ serverTimestamps: 'estimate' });
+
+// ---- Host ----
+
+export interface StartInput {
+  contentKey: string;
+  title: string;
+  batchIds: string[];
+  questionIds: string[];
+  settings: LiveSettings;
+}
+
+/** Creates the session in the lobby and invites the batches; returns its id. */
+export const startLiveSession = (input: StartInput) =>
+  guarded(async () => {
+    const { db } = firebase();
+    const ref = doc(collection(db, 'liveSessions'));
+    const batch = writeBatch(db);
+    batch.set(ref, {
+      ...input,
+      hostUid: myUid(),
+      createdAt: serverTimestamp(),
+      phase: 'lobby',
+      questionIndex: -1,
+      questionId: null,
+      questionOpenedAt: null,
+      questionTimeSec: null,
+      endedAt: null,
+    });
+    for (const batchId of input.batchIds) batch.set(pointerRef(batchId), { sessionId: ref.id, contentKey: input.contentKey, title: input.title, createdAt: serverTimestamp() });
+    await batch.commit();
+    return ref.id;
+  });
+
+/** Opens a question; `timeSec` is null for info slides (no answers, no timer). */
+export const openQuestion = (s: LiveSession, index: number, timeSec: number | null) =>
+  guarded(() =>
+    updateDoc(sessionRef(s.id), { phase: 'open', questionIndex: index, questionId: s.questionIds[index], questionOpenedAt: serverTimestamp(), questionTimeSec: timeSec }),
+  );
+
+/** Closes the open question; a no-op once the session has moved on (e.g. from another host window). */
+export const closeQuestion = (s: LiveSession) =>
+  guarded(() =>
+    runTransaction(firebase().db, async (tx) => {
+      const current = await tx.get(sessionRef(s.id));
+      if (current.data()?.phase === 'open' && current.data()?.questionId === s.questionId) tx.update(sessionRef(s.id), { phase: 'closed' });
+    }),
+  );
+
+export const extendQuestion = (s: LiveSession, seconds: number) => guarded(() => updateDoc(sessionRef(s.id), { questionTimeSec: increment(seconds) }));
+
+export interface ResultWrite {
+  stats: QuestionStats;
+  key: KeyEntry | null;
+  participants: number;
+  leaderboard: LeaderboardEntry[] | null;
+}
+
+export interface ScoreWrite {
+  points: Record<string, number>;
+  correct: Record<string, boolean>;
+  total: number;
+  rank: number;
+}
+
+/** Writes results and scores, then moves the session to `phase` if given (in the same batch where it fits). */
+export const publishLive = (s: LiveSession, results: Record<string, ResultWrite>, scores: Record<string, ScoreWrite>, phase?: 'revealed' | 'final') =>
+  guarded(async () => {
+    const { db } = firebase();
+    const writes: [ReturnType<typeof doc>, object][] = [
+      ...Object.entries(results).map(([qid, r]): [ReturnType<typeof doc>, object] => [doc(sub(s.id, 'results'), qid), { ...r, updatedAt: serverTimestamp() }]),
+      ...Object.entries(scores).map(([uid, sc]): [ReturnType<typeof doc>, object] => [doc(sub(s.id, 'scores'), uid), { ...sc, updatedAt: serverTimestamp() }]),
+    ];
+    // A batch write holds at most 500 operations; the phase change goes with the last one.
+    for (let i = 0; i < writes.length || (i === 0 && phase); i += 450) {
+      const batch = writeBatch(db);
+      writes.slice(i, i + 450).forEach(([ref, value]) => batch.set(ref, value));
+      if (phase && i + 450 >= writes.length) batch.update(sessionRef(s.id), { phase });
+      await batch.commit();
+    }
+  });
+
+export interface LiveAttempt extends Omit<NewAttempt, 'startedAt'> {
+  uid: string;
+  livePoints: number;
+  rank: number;
+}
+
+/**
+ * Each participant's history entry (mode `live`). The ids are fixed, so writing again (a second
+ * host window) is refused by the rules and does no harm; returns how many were saved.
+ */
+export const saveLiveAttempts = (s: LiveSession, attempts: readonly LiveAttempt[]) =>
+  guarded(async () => {
+    const { db } = firebase();
+    const startedAt = Timestamp.fromMillis(Math.min(s.createdAt ?? Date.now(), Date.now()));
+    const saved = await Promise.allSettled(
+      attempts.map((a) => setDoc(doc(db, 'attempts', `live_${s.id}_${a.uid}`), { ...a, mode: 'live', sessionId: s.id, startedAt, submittedAt: serverTimestamp() })),
+    );
+    return saved.filter((r) => r.status === 'fulfilled').length;
+  });
+
+/** Ends the session and withdraws the invitations that still point to it. */
+export const endLiveSession = (s: LiveSession) =>
+  guarded(async () => {
+    const { db } = firebase();
+    const batch = writeBatch(db);
+    batch.update(sessionRef(s.id), { phase: 'ended', endedAt: serverTimestamp() });
+    for (const batchId of s.batchIds) {
+      const pointer = await getDoc(pointerRef(batchId));
+      if (pointer.data()?.sessionId === s.id) batch.delete(pointerRef(batchId));
+    }
+    await batch.commit();
+  });
+
+export const moderateQuestion = (sessionId: string, questionId: string, patch: { answered?: boolean; hidden?: boolean }) =>
+  guarded(() => updateDoc(doc(sub(sessionId, 'qna'), questionId), patch));
+
+/** Every response of the session (the host, to score everything at the end). */
+export async function fetchAllResponses(sessionId: string): Promise<LiveResponseDoc[]> {
+  const snap = await getDocs(sub(sessionId, 'responses'));
+  return snap.docs.flatMap((d) => {
+    const parsed = liveResponseSchema.safeParse(data(d));
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+// ---- Students ----
+
+export const joinLiveSession = (sessionId: string, batchId: string, displayName: string, anonymous: boolean) =>
+  guarded(async () => {
+    const uid = myUid();
+    await setDoc(doc(sub(sessionId, 'participants'), uid), { uid, displayName: displayName.slice(0, 60) || 'Student', anonymous, batchId, joinedAt: serverTimestamp() });
+  });
+
+/** Locks in an answer; the rules refuse it once the question has closed. */
+export const sendAnswer = (sessionId: string, questionId: string, answer: Exclude<Answer, null>) =>
+  guarded(async () => {
+    const uid = myUid();
+    await setDoc(doc(sub(sessionId, 'responses'), `${questionId}_${uid}`), { uid, questionId, answer, answeredAt: serverTimestamp() });
+  });
+
+export const sendReaction = (sessionId: string, emoji: string) => guarded(() => setDoc(doc(sub(sessionId, 'reactions'), myUid()), { emoji, at: serverTimestamp() }));
+
+export const askQuestion = (sessionId: string, text: string) =>
+  guarded(async () => {
+    await addDoc(sub(sessionId, 'qna'), { text: text.trim().slice(0, 300), authorUid: myUid(), createdAt: serverTimestamp(), votes: 0, voters: [], answered: false, hidden: false });
+  });
+
+export const upvoteQuestion = (sessionId: string, questionId: string) =>
+  guarded(() => updateDoc(doc(sub(sessionId, 'qna'), questionId), { votes: increment(1), voters: arrayUnion(myUid()) }));
+
+// ---- Listeners ----
+
+export function useLiveSession(id: string, enabled = true): Live<LiveSession | null> {
+  return useLive<LiveSession | null>(
+    enabled ? (next, fail) => onSnapshot(sessionRef(id), (snap) => next(snap.exists() ? (parseLiveSession(snap.id, data(snap)) ?? null) : null), fail) : undefined,
+    [id, enabled],
+  );
+}
+
+/**
+ * The signed-in student's participant document (null before joining). Only once the server has
+ * confirmed it: the rules let a participant read the session, and a listener started earlier
+ * would be refused.
+ */
+export function useMyParticipant(sessionId: string, uid: string | undefined): Live<Participant | null> {
+  return useLive<Participant | null>(
+    uid
+      ? (next, fail) =>
+          onSnapshot(
+            doc(sub(sessionId, 'participants'), uid),
+            { includeMetadataChanges: true },
+            (snap) => {
+              if (snap.metadata.hasPendingWrites) return;
+              const parsed = participantSchema.safeParse(snap.data());
+              next(parsed.success ? parsed.data : null);
+            },
+            fail,
+          )
+      : undefined,
+    [sessionId, uid],
+  );
+}
+
+const listOf = <T,>(schema: { safeParse: (v: unknown) => { success: true; data: T } | { success: false } }, snap: { docs: DocumentSnapshot[] }) =>
+  snap.docs.flatMap((d) => {
+    const parsed = schema.safeParse(data(d));
+    return parsed.success ? [{ ...parsed.data, id: d.id }] : [];
+  });
+
+export function useParticipants(sessionId: string): Live<Participant[]> {
+  return useLive<Participant[]>((next, fail) => onSnapshot(sub(sessionId, 'participants'), (snap) => next(listOf(participantSchema, snap)), fail), [sessionId]);
+}
+
+/** Responses to one question (the host). */
+export function useResponses(sessionId: string, questionId: string | null): Live<LiveResponseDoc[]> {
+  return useLive<LiveResponseDoc[]>(
+    questionId ? (next, fail) => onSnapshot(query(sub(sessionId, 'responses'), where('questionId', '==', questionId)), (snap) => next(listOf(liveResponseSchema, snap)), fail) : undefined,
+    [sessionId, questionId],
+  );
+}
+
+/** The signed-in student's own responses, by question id. */
+export function useMyResponses(sessionId: string, uid: string | undefined): Live<Record<string, LiveResponseDoc>> {
+  return useLive<Record<string, LiveResponseDoc>>(
+    uid
+      ? (next, fail) =>
+          onSnapshot(query(sub(sessionId, 'responses'), where('uid', '==', uid)), (snap) => next(Object.fromEntries(listOf(liveResponseSchema, snap).map((r) => [r.questionId, r]))), fail)
+      : undefined,
+    [sessionId, uid],
+  );
+}
+
+/** Every participant's score (the host), by uid. */
+export function useScores(sessionId: string): Live<Record<string, LiveScore>> {
+  return useLive<Record<string, LiveScore>>((next, fail) => onSnapshot(sub(sessionId, 'scores'), (snap) => next(Object.fromEntries(listOf(liveScoreSchema, snap).map((s) => [s.id, s]))), fail), [sessionId]);
+}
+
+export function useMyScore(sessionId: string, uid: string | undefined): Live<LiveScore | null> {
+  return useLive<LiveScore | null>(
+    uid
+      ? (next, fail) =>
+          onSnapshot(doc(sub(sessionId, 'scores'), uid), (snap) => {
+            const parsed = liveScoreSchema.safeParse(data(snap));
+            next(parsed.success ? parsed.data : null);
+          }, fail)
+      : undefined,
+    [sessionId, uid],
+  );
+}
+
+/** Revealed results, by question id. */
+export function useLiveResults(sessionId: string, enabled = true): Live<Record<string, LiveResult>> {
+  return useLive<Record<string, LiveResult>>(
+    enabled ? (next, fail) => onSnapshot(sub(sessionId, 'results'), (snap) => next(Object.fromEntries(listOf(liveResultSchema, snap).map((r) => [r.id, r]))), fail) : undefined,
+    [sessionId, enabled],
+  );
+}
+
+export interface Reaction {
+  id: string;
+  emoji: string;
+  at: number | null;
+}
+
+/** Calls `onChange` with every student's latest reaction whenever one arrives (the host); returns the unsubscribe. */
+export function watchReactions(sessionId: string, onChange: (reactions: Reaction[]) => void): () => void {
+  return onSnapshot(sub(sessionId, 'reactions'), (snap) => onChange(listOf(reactionSchema, snap)), () => undefined);
+}
+
+/** Q&A questions, most votes first; students get the ones the host hasn't hidden. */
+export function useQna(sessionId: string, enabled: boolean, includeHidden: boolean): Live<QnaQuestion[]> {
+  return useLive<QnaQuestion[]>(
+    enabled
+      ? (next, fail) =>
+          onSnapshot(
+            includeHidden ? sub(sessionId, 'qna') : query(sub(sessionId, 'qna'), where('hidden', '==', false)),
+            (snap) => next(listOf(qnaSchema, snap).sort((a, b) => b.votes - a.votes || (a.createdAt ?? 0) - (b.createdAt ?? 0))),
+            fail,
+          )
+      : undefined,
+    [sessionId, enabled, includeHidden],
+  );
+}
+
+/** Recent sessions (instructors), newest first. */
+export function useLiveSessions(): Live<LiveSession[]> {
+  return useLive<LiveSession[]>(
+    (next, fail) =>
+      onSnapshot(
+        query(collection(firebase().db, 'liveSessions'), orderBy('createdAt', 'desc'), limit(50)),
+        (snap) => next(snap.docs.flatMap((d) => parseLiveSession(d.id, data(d)) ?? [])),
+        fail,
+      ),
+    [],
+  );
+}

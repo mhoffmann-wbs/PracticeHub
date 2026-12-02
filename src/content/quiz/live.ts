@@ -1,0 +1,94 @@
+import { isScorable, type Answer, type ItemQuestion, type KeyEntry } from './model.ts';
+import { questionStats, type QuestionStats } from './results.ts';
+import { scoreQuestion } from './scoring.ts';
+
+// Live quizzes (docs/plan/08-live-quizzes.md): the host's browser scores every question when it
+// is revealed, from the stored responses and the key, and keeps the standings.
+
+/** Points for a fully right answer. */
+export const LIVE_POINTS = 1000;
+
+/** Typed answers kept per question for the projector (word clouds, text walls). */
+export const LIVE_TOP_VALUES = 30;
+
+export interface LiveResponse {
+  uid: string;
+  answer: Answer;
+  /** Server time in ms. */
+  answeredAt: number;
+}
+
+export interface LiveTiming {
+  /** When the question opened (server time, ms). */
+  openedAt: number;
+  timeSec: number;
+  speedPoints: boolean;
+}
+
+/**
+ * Kahoot-style points: a right answer earns 1000, or with speed points
+ * `1000 × (1 − 0.5 × elapsed / time limit)`; partial scoring scales them.
+ */
+export function livePoints(fraction: number, elapsedMs: number, timing: Pick<LiveTiming, 'timeSec' | 'speedPoints'>): number {
+  if (fraction <= 0) return 0;
+  const share = Math.min(1, Math.max(0, elapsedMs / (timing.timeSec * 1000)));
+  const base = timing.speedPoints ? LIVE_POINTS * (1 - 0.5 * share) : LIVE_POINTS;
+  return Math.round(base * Math.min(1, fraction));
+}
+
+export interface LiveQuestionResult {
+  /** Points per participant who answered (scorable questions only). */
+  points: Record<string, number>;
+  /** Whether each participant who answered was right (scorable questions only). */
+  correct: Record<string, boolean>;
+  stats: QuestionStats;
+}
+
+export function scoreLiveQuestion(q: ItemQuestion, key: KeyEntry | undefined, responses: readonly LiveResponse[], timing: LiveTiming): LiveQuestionResult {
+  const points: Record<string, number> = {};
+  const correct: Record<string, boolean> = {};
+  const entries = responses.map((r) => {
+    const result = scoreQuestion(q, key, r.answer);
+    if (isScorable(q) && key) {
+      const fraction = result.maxPoints > 0 ? result.points / result.maxPoints : result.correct ? 1 : 0;
+      points[r.uid] = livePoints(fraction, r.answeredAt - timing.openedAt, timing);
+      correct[r.uid] = result.correct ?? false;
+    }
+    return { answer: r.answer, correct: result.correct ?? false };
+  });
+  return { points, correct, stats: questionStats(q, entries, LIVE_TOP_VALUES) };
+}
+
+/** Ranks by total points; equal totals share a rank (1, 2, 2, 4). */
+export function rankings(totals: Readonly<Record<string, number>>): Record<string, number> {
+  const sorted = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  const ranks: Record<string, number> = {};
+  sorted.forEach(([uid, total], i) => {
+    const previous = sorted[i - 1];
+    ranks[uid] = previous && previous[1] === total ? ranks[previous[0]]! : i + 1;
+  });
+  return ranks;
+}
+
+export interface LeaderboardEntry {
+  name: string;
+  points: number;
+  rank: number;
+}
+
+/** The top of the standings; students who hide themselves from leaderboards are left out. */
+export function leaderboard(
+  totals: Readonly<Record<string, number>>,
+  players: Readonly<Record<string, { name: string; anonymous: boolean }>>,
+  size = 10,
+): LeaderboardEntry[] {
+  const ranks = rankings(totals);
+  return Object.entries(totals)
+    .filter(([uid]) => players[uid] && !players[uid].anonymous)
+    .sort((a, b) => b[1] - a[1] || players[a[0]]!.name.localeCompare(players[b[0]]!.name))
+    .slice(0, size)
+    .map(([uid, points]) => ({ name: players[uid]!.name, points, rank: ranks[uid]! }));
+}
+
+/** Total points from the points per question. */
+export const totalOf = (points: Readonly<Record<string, number>>) => Object.values(points).reduce((sum, p) => sum + p, 0);

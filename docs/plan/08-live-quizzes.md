@@ -33,6 +33,17 @@ Goal: the Mentimeter classroom experience: the instructor drives a quiz on the p
 
 - Session archived with all results; each participant gets an `attempts` entry (mode `live`) so it appears in their history with their answers and the group's results. Instructor results view as for timed quizzes, plus CSV export.
 
+## As built
+
+- Students learn about a session from a pointer per invited batch (`batches/{b}/live/current`), because the rules can't check a query on `liveSessions` by batch; joining writes a `participants/{uid}` document, which then grants access. Details in [architecture.md](../architecture.md#live-quizzes).
+- The time limit is stored as `questionOpenedAt` (server time) plus `questionTimeSec`, so the rules close answers by server time and "+15 s" just raises the seconds. Countdowns and the automatic close follow the device clocks.
+- Each question is scored when the host leaves it (reveal, or moving on with results at the end), not at the close, so late-but-accepted answers count. The phase `closed` sits between `open` and `revealed`; info slides go straight on.
+- Options keep the quiz order and are numbered alike on the projector and the phones (no shuffling, so "option 2" means the same everywhere); ranking items start shuffled per student.
+- Reactions are one document per student, rewritten at most every 3 s (enforced by the rules); the projector animates each new one. Q&A stores the author for moderation; students see questions the host hasn't hidden.
+- Word clouds fold case, spacing and a plural "s"; a short profanity list (EN/DE) keeps words off the projector.
+- Students who hide themselves from leaderboards show as "Anonymous" in the lobby and are left off leaderboards, but still get their own rank.
+- Finishing the session marks the quiz done in the student's progress.
+
 ## Quota check
 
 A 30-student, 15-question session: ≈ 450 response writes + ≈ 30 host writes + reactions; reads ≈ 30 listeners × ~50 session/result updates = 1,500 plus the host's 450. Well inside the daily limits; reactions are the part to watch (batched counters if needed).

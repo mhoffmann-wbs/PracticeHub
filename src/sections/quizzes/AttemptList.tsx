@@ -39,6 +39,7 @@ export function AttemptList({ attempts, results, title, showQuiz }: { attempts?:
             </span>
             <span>
               {a.mode === 'timed' && <span className={styles.muted}>{t('timed.title')} · </span>}
+              {a.mode === 'live' && <span className={styles.muted}>{t('live.attemptLabel')} · </span>}
               {attemptReleased(a, assignments, now) ? scoreText(a.points, a.maxPoints, a.percent) : t('timed.pending')}
             </span>
           </li>

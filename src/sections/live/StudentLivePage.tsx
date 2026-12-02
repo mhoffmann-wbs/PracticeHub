@@ -1,0 +1,266 @@
+import { CircleCheck, Radio, Send } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { isInstructor } from '../../app/RequireInstructor';
+import { usePageTitle } from '../../app/usePageTitle';
+import { formatCountdown } from '../../catalog/assignmentText';
+import { useContentItem } from '../../catalog/useCatalog';
+import { WithCatalog } from '../../catalog/WithCatalog';
+import { isAnswerable, quizItemSchema, type Answer, type ItemQuestion, type QuizItem } from '../../content/quiz/model';
+import type { Catalog, CatalogEntry } from '../../content/schema';
+import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
+import { closesAt, REACTIONS, resultsVisible, type LiveSession } from '../../data/liveModel';
+import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore } from '../../data/liveSessions';
+import { useActiveTime, useItemProgress } from '../../data/progress';
+import type { LiveResponseDoc, LiveResult, LiveScore } from '../../data/schemas';
+import { useSession } from '../../data/session';
+import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { EmptyState } from '../../ui/EmptyState';
+import { FormError } from '../../ui/Field';
+import { Skeleton } from '../../ui/Skeleton';
+import { useAction } from '../../ui/useAction';
+import { useNow } from '../../ui/useNow';
+import { QuestionView } from '../quizzes/player/QuestionView';
+import { questionOf } from './hostScoring';
+import { LiveChart } from './LiveChart';
+import { Leaderboard, QnaPanel } from './parts';
+import styles from './Live.module.css';
+
+/** A student in a live session: joins through their batch's invitation, then follows the host. */
+export function StudentLivePage() {
+  const { sessionId = '' } = useParams();
+  return <WithCatalog>{(catalog) => <Join catalog={catalog} sessionId={sessionId} />}</WithCatalog>;
+}
+
+function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const signedIn = session.status === 'signedIn' ? session : undefined;
+  const me = useMyParticipant(sessionId, signedIn?.user.uid);
+  const notice = signedIn?.live?.find((n) => n.sessionId === sessionId);
+  const { error, run } = useAction();
+  const joining = useRef(false);
+  usePageTitle(notice?.title ?? t('live.title'));
+
+  // Joining is automatic: the invitation came through the student's batch.
+  const mustJoin = me.status === 'ready' && me.data === null && notice !== undefined;
+  useEffect(() => {
+    if (!mustJoin || !signedIn || !notice || joining.current) return;
+    joining.current = true;
+    const name = signedIn.profile?.displayName || signedIn.user.displayName;
+    void run(() => joinLiveSession(sessionId, notice.batchId, name, signedIn.profile?.hideFromLeaderboards ?? false));
+  }, [mustJoin, signedIn, notice, sessionId, run]);
+
+  if (session.status === 'disabled') return <EmptyState icon={<Radio size={28} />} title={t('live.title')} headingLevel={1}><p>{t('account.disabled')}</p></EmptyState>;
+  if (me.status === 'ready' && me.data && signedIn) return <Joined catalog={catalog} sessionId={sessionId} uid={signedIn.user.uid} />;
+  if (me.status === 'loading' || (mustJoin && !error)) return <Skeleton lines={6} height={24} />;
+  return (
+    <EmptyState icon={<Radio size={28} />} title={t('live.notOpen')} headingLevel={1}>
+      <p>{error ?? t('live.notOpenHint')}</p>
+      {isInstructor(session) && (
+        <p>
+          <Link to={`/live/${sessionId}/present`}>{t('live.presenterView')}</Link> · <Link to={`/live/${sessionId}/results`}>{t('live.toResults')}</Link>
+        </p>
+      )}
+    </EmptyState>
+  );
+}
+
+function Joined({ catalog, sessionId, uid }: { catalog: Catalog; sessionId: string; uid: string }) {
+  const { t } = useTranslation();
+  const live = useLiveSession(sessionId);
+  if (live.status === 'loading') return <Skeleton lines={6} height={24} />;
+  const s = live.status === 'ready' ? live.data : null;
+  const entry = s && catalog.entries.find((e) => e.key === s.contentKey);
+  if (!s || !entry) return <p role="alert">{t('live.loadError')}</p>;
+  return <WithQuiz catalog={catalog} entry={entry} session={s} uid={uid} />;
+}
+
+function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession; uid: string }) {
+  const { t } = useTranslation();
+  const item = useContentItem(catalog, entry, quizItemSchema);
+  const mine = useMyResponses(s.id, uid);
+  const score = useMyScore(s.id, uid);
+  const results = useLiveResults(s.id, resultsVisible(s));
+  const { report, flush } = useItemProgress(s.contentKey, 'quiz');
+  useActiveTime((seconds) => report({ addTimeSec: seconds }));
+  const finished = s.phase === 'final' || s.phase === 'ended';
+  useEffect(() => {
+    if (!finished) return;
+    report({ completed: true, percent: 100 });
+    flush();
+  }, [finished, report, flush]);
+
+  if (item.status === 'error') return <p role="alert">{t('live.loadError')}</p>;
+  if (item.status !== 'ready' || mine.status === 'loading') return <Skeleton lines={6} height={24} />;
+  const responses = mine.status === 'ready' ? mine.data : {};
+  const q = questionOf(item.item, s.questionId);
+  const myScore = score.status === 'ready' ? score.data : null;
+  const shown = results.status === 'ready' ? results.data : {};
+
+  return (
+    <div className={styles.student}>
+      <h1 className={styles.studentTitle}>
+        <Radio size={20} aria-hidden="true" /> {s.title}
+      </h1>
+      {s.phase === 'lobby' && (
+        <Card className={styles.waiting}>
+          <p className={styles.bigText}>{t('live.youreIn')}</p>
+          <p className={styles.muted}>{t('live.waitForStart')}</p>
+        </Card>
+      )}
+      {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && (
+        <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} />
+      )}
+      {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} />}
+      {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}
+      {s.settings.qna && <QnaPanel sessionId={s.id} mode="student" uid={uid} canAsk={s.phase !== 'ended'} />}
+    </div>
+  );
+}
+
+function shuffled(ids: string[]): string[] {
+  const copy = [...ids];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j]!, copy[i]!];
+  }
+  return copy;
+}
+
+function StudentQuestion({ session: s, question, response, result, score }: { session: LiveSession; question: ItemQuestion; response?: LiveResponseDoc; result?: LiveResult; score: LiveScore | null }) {
+  const { t, i18n } = useTranslation();
+  const now = useNow(250);
+  const [answer, setAnswer] = useState<Answer>(null);
+  const { pending, error, run } = useAction();
+  // Options keep the projector's order; ranking items start shuffled so the order is no hint.
+  const order = useMemo(() => (question.type === 'rank' ? shuffled(question.items.map((i) => i.id)) : undefined), [question]);
+  const deadline = closesAt(s);
+  const timeUp = s.phase !== 'open' || (deadline !== null && now >= deadline);
+  const counter = t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length });
+  const given = response?.answer ?? null;
+
+  if (!isAnswerable(question)) return <QuestionView question={question} answer={undefined} label={counter} />;
+
+  if (s.phase === 'revealed' && result) {
+    const key = result.key ?? undefined;
+    const points = score?.points[question.id];
+    return (
+      <>
+        <QuestionView question={question} answer={given ?? undefined} order={order} label={counter} feedback={{ key, result: scoreQuestion(question, key, given ?? undefined) }} />
+        {score && (
+          <p className={styles.myPoints} role="status">
+            {points !== undefined && <strong>{t('live.plusPoints', { points: points.toLocaleString(i18n.language) })}</strong>}{' '}
+            {t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}
+          </p>
+        )}
+        <h2 className={styles.groupTitle}>{t('live.groupAnswers')}</h2>
+        <LiveChart question={question} result={result} />
+      </>
+    );
+  }
+
+  if (response) {
+    return (
+      <>
+        <p className={styles.counter}>{counter}</p>
+        <Card className={styles.waiting}>
+          <p className={styles.bigText}>
+            <CircleCheck size={28} aria-hidden="true" /> {t('live.lockedIn')}
+          </p>
+          <p className={styles.muted}>{s.phase === 'open' ? t('live.waitForOthers') : t('live.waitForResults')}</p>
+        </Card>
+      </>
+    );
+  }
+
+  if (timeUp) {
+    return (
+      <>
+        <p className={styles.counter}>{counter}</p>
+        <Card className={styles.waiting}>
+          <p className={styles.bigText}>{t('live.timeUp')}</p>
+          <p className={styles.muted}>{t('live.noAnswer')}</p>
+        </Card>
+      </>
+    );
+  }
+
+  // A ranking left as shown is an answer too.
+  const value = question.type === 'rank' && answer === null ? (order ?? null) : answer;
+  return (
+    <>
+      {deadline !== null && (
+        <p className={styles.studentTimer}>
+          <span role="timer" className={styles.countdownSmall} data-low={deadline - now < 5000 || undefined}>
+            {formatCountdown(Math.max(0, deadline - now))}
+          </span>
+        </p>
+      )}
+      <QuestionView question={question} answer={answer ?? undefined} order={order} label={counter} onChange={setAnswer} />
+      <FormError>{error}</FormError>
+      <div className={styles.sendRow}>
+        <Button
+          variant="primary"
+          icon={<Send size={18} />}
+          disabled={pending || !isAnswered(question, value ?? undefined)}
+          onClick={() => {
+            if (value !== null) void run(() => sendAnswer(s.id, question.id, value));
+          }}
+        >
+          {t('live.send')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function StudentFinal({ session: s, item, uid, score, results }: { session: LiveSession; item: QuizItem; uid: string; score: LiveScore | null; results: Record<string, LiveResult> }) {
+  const { t, i18n } = useTranslation();
+  // The leaderboard after the last scored question.
+  const board = [...s.questionIds].reverse().map((id) => results[id]?.leaderboard).find((l) => l);
+  const scorable = s.questionIds.some((id) => results[id]?.key);
+  return (
+    <Card as="section" aria-labelledby="final-title" className={styles.waiting}>
+      <h2 id="final-title">{s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}</h2>
+      {score && scorable && <p className={styles.bigText}>{t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}</p>}
+      {s.settings.leaderboard && board && <Leaderboard entries={board} podium highlight={score?.rank} />}
+      <p>
+        <Link to={`/quizzes/attempts/live_${s.id}_${uid}`}>{t('live.reviewAnswers')}</Link>
+        {' · '}
+        <Link to={`/quizzes/${item.id}`}>{t('live.practiseAgain')}</Link>
+      </p>
+    </Card>
+  );
+}
+
+/** Emoji for the projector; the rules allow one every 3 seconds. */
+function Reactions({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const [cooling, setCooling] = useState(false);
+  useEffect(() => {
+    if (!cooling) return;
+    const id = window.setTimeout(() => setCooling(false), 3200);
+    return () => window.clearTimeout(id);
+  }, [cooling]);
+  return (
+    <div className={styles.reactionBar} role="group" aria-label={t('live.react')}>
+      {REACTIONS.map((emoji) => (
+        <button
+          key={emoji}
+          type="button"
+          disabled={cooling}
+          aria-label={t('live.sendReaction', { emoji })}
+          onClick={() => {
+            setCooling(true);
+            void sendReaction(sessionId, emoji).catch(() => undefined);
+          }}
+        >
+          {emoji}
+        </button>
+      ))}
+    </div>
+  );
+}

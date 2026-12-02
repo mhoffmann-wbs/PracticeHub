@@ -5,6 +5,7 @@ PracticeHub ist eine Übungsplattform der WBS Coding School für ihre Teilnehmen
 - **Dein Konto** (E-Mail-Adresse, Passwort-Hash, Anzeigename, Anmeldezeiten) in Firebase Authentication, einem Dienst von Google. Google verarbeitet diese Daten in den USA.
 - **Dein Profil** (Anzeigename, Sprache, ob du in Bestenlisten erscheinst) und **deine Batch-Mitgliedschaften** in Cloud Firestore, gespeichert in der Europäischen Union.
 - **Deinen Übungsfortschritt** (welche Inhalte du geöffnet und abgeschlossen hast, Antworten, Punkte und Übungszeit), sobald diese Funktionen verfügbar sind, ebenfalls in Cloud Firestore.
+- **Live-Quizze, an denen du teilnimmst**: deine Antworten mit Zeitpunkt, deine Punkte und Platzierung, gesendete Reaktionen und gestellte Fragen (für andere Teilnehmende anonym; die Urheberschaft bleibt gespeichert, damit Dozierende moderieren können).
 - **Nur bei Dozierenden:** das verbundene GitHub-Konto (Nutzer-ID und öffentlicher Name), über das sie als Dozierende erkannt werden.
 - **Einstellungen in deinem Browser** (Design, Sprache, eine Kopie des Inhaltskatalogs) bleiben auf deinem Gerät.
 

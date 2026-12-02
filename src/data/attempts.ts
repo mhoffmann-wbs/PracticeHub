@@ -19,6 +19,10 @@ export const attemptSchema = z.object({
   /** Timed attempts: the assignment they were submitted to. */
   batchId: z.string().optional(),
   assignmentId: z.string().optional(),
+  /** Live attempts: the session, the points on its leaderboard and the rank. */
+  sessionId: z.string().optional(),
+  livePoints: z.number().optional(),
+  rank: z.number().optional(),
   startedAt: z.instanceof(Timestamp),
   submittedAt: z.instanceof(Timestamp).nullable(),
   answers: z.record(z.string(), z.unknown()),

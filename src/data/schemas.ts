@@ -1,6 +1,8 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
+import { keyEntrySchema } from '../content/quiz/model';
 import type { Assignment } from './assignmentModel';
+import type { LiveSession } from './liveModel';
 
 // Firestore documents are `unknown` until parsed here. Field names match firestore.rules.
 
@@ -90,3 +92,84 @@ export const publishedResultsSchema = z.object({
   updatedAt: pendingTimestamp,
 });
 export type PublishedResults = z.infer<typeof publishedResultsSchema>;
+
+// ---- Live sessions ----
+
+const liveSettingsSchema = z.object({
+  resultsMode: z.enum(['each', 'end']),
+  leaderboard: z.boolean(),
+  speedPoints: z.boolean(),
+  timePerQuestion: z.number().int(),
+  qna: z.boolean(),
+  reactions: z.boolean(),
+});
+
+/** Server timestamps are read with their local estimate while pending (host's own writes). */
+const pendingMillis = timestamp.transform((t) => t.toMillis()).nullable();
+
+export const liveSessionSchema = z.object({
+  contentKey: z.string(),
+  title: z.string(),
+  batchIds: z.array(z.string()),
+  hostUid: z.string(),
+  createdAt: pendingMillis,
+  settings: liveSettingsSchema,
+  questionIds: z.array(z.string()),
+  phase: z.enum(['lobby', 'open', 'closed', 'revealed', 'final', 'ended']),
+  questionIndex: z.number().int(),
+  questionId: z.string().nullable(),
+  questionOpenedAt: pendingMillis,
+  questionTimeSec: z.number().int().nullable(),
+  endedAt: pendingMillis,
+});
+
+export function parseLiveSession(id: string, data: unknown): LiveSession | undefined {
+  const parsed = liveSessionSchema.safeParse(data);
+  return parsed.success ? { ...parsed.data, id } : undefined;
+}
+
+export const liveNoticeSchema = z.object({ sessionId: z.string(), contentKey: z.string(), title: z.string(), createdAt: millis });
+
+export const participantSchema = z.object({ uid: z.string(), displayName: z.string(), anonymous: z.boolean(), batchId: z.string(), joinedAt: pendingTimestamp });
+export type Participant = z.infer<typeof participantSchema>;
+
+export const liveResponseSchema = z.object({
+  uid: z.string(),
+  questionId: z.string(),
+  answer: z.union([z.string(), z.array(z.string()), z.number()]),
+  answeredAt: pendingMillis,
+});
+export type LiveResponseDoc = z.infer<typeof liveResponseSchema>;
+
+export const leaderboardEntrySchema = z.object({ name: z.string(), points: z.number(), rank: z.number() });
+
+export const liveResultSchema = z.object({
+  stats: questionStatsSchema.extend({ positions: z.record(z.string(), z.number()).optional() }),
+  key: keyEntrySchema.nullable(),
+  participants: z.number(),
+  leaderboard: z.array(leaderboardEntrySchema).nullable(),
+  updatedAt: pendingTimestamp,
+});
+export type LiveResult = z.infer<typeof liveResultSchema>;
+
+export const liveScoreSchema = z.object({
+  points: z.record(z.string(), z.number()),
+  correct: z.record(z.string(), z.boolean()),
+  total: z.number(),
+  rank: z.number(),
+  updatedAt: pendingTimestamp,
+});
+export type LiveScore = z.infer<typeof liveScoreSchema>;
+
+export const reactionSchema = z.object({ emoji: z.string(), at: pendingMillis });
+
+export const qnaSchema = z.object({
+  text: z.string(),
+  authorUid: z.string(),
+  createdAt: pendingMillis,
+  votes: z.number(),
+  voters: z.array(z.string()),
+  answered: z.boolean(),
+  hidden: z.boolean(),
+});
+export type QnaQuestion = z.infer<typeof qnaSchema> & { id: string };

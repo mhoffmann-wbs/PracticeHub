@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { readStored, writeStored } from '../lib/storage';
 import { firebase } from './firebase';
 import type { Assignment } from './assignmentModel';
-import { batchSchema, parseAssignment, profileSchema, type Batch } from './schemas';
+import type { LiveNotice } from './liveModel';
+import { batchSchema, liveNoticeSchema, parseAssignment, profileSchema, type Batch } from './schemas';
 import { patchSession, setSession, type Role, type SessionUser } from './session';
 
 const roleSchema = z.enum(['student', 'instructor']);
@@ -69,8 +70,9 @@ function watchUser(user: User) {
     }),
   );
 
-  // My batches: the membership mirror lists ids; the batch documents hold names and dates, and
-  // each batch's assignments say what is shared with me. Only memberships the server has
+  // My batches: the membership mirror lists ids; the batch documents hold names and dates, each
+  // batch's assignments say what is shared with me, and its live pointer which live session it is
+  // invited to. Only memberships the server has
   // confirmed count: while joining, the mirror shows up locally before the rules let me read the
   // batch, and a listener started then is refused.
   let batchListeners: Unsubscribe[] = [];
@@ -85,7 +87,8 @@ function watchUser(user: User) {
       batchListeners.forEach((u) => u());
       const loaded = new Map<string, Batch>();
       const assignments = new Map<string, Assignment[]>();
-      if (!ids.length) patchSession({ batches: [], assignments: [] });
+      const live = new Map<string, LiveNotice>();
+      if (!ids.length) patchSession({ batches: [], assignments: [], live: [] });
       const publishAssignments = () => {
         if (ids.every((i) => assignments.has(i))) patchSession({ assignments: ids.flatMap((i) => assignments.get(i)!) });
       };
@@ -111,6 +114,16 @@ function watchUser(user: User) {
             assignments.set(id, []);
             publishAssignments();
           },
+        ),
+        onSnapshot(
+          doc(db, 'batches', id, 'live', 'current'),
+          (liveSnap) => {
+            const parsed = liveNoticeSchema.safeParse(liveSnap.data());
+            if (parsed.success) live.set(id, { ...parsed.data, batchId: id });
+            else live.delete(id);
+            patchSession({ live: [...live.values()] });
+          },
+          () => undefined,
         ),
       ]);
     }),
