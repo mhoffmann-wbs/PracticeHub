@@ -67,6 +67,14 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 24 | [Instructor-promoted student quizzes](plan/24-promote-quizzes.md) | done ✅ |
 | 25 | [Voice and video: screen sharing, raised hands, speaking indicators](plan/25-av-upgrades.md) | done ✅ |
 | 26 | [Reports closed when their pull request is merged](plan/26-reports-merged.md) | done ✅ |
+| 27 | [Game modes: foundation, teams with their own chat and voice, team classic](plan/27-game-foundation.md) | planned |
+| 28 | [Quiz board: topic columns, point rows, steals and wagers](plan/28-quiz-board.md) | planned |
+| 29 | [Confidence bets in live quizzes](plan/29-confidence-bets.md) | planned |
+| 30 | [Team race and tug of war](plan/30-team-race.md) | planned |
+| 31 | [Boss fight](plan/31-boss-fight.md) | planned |
+| 32 | [Bingo](plan/32-bingo.md) | planned |
+
+Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it.
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
