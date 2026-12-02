@@ -43,7 +43,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 |---|---|---|
 | 1 | [Foundation: scaffold, CI/CD, app shell, design system, i18n, section registry](plan/01-foundation.md) | done ✅ |
 | 2 | [Content pipeline, catalog, search and read-only learning material](plan/02-content-pipeline.md) | done ✅ |
-| 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | done ✅ (live once the Firebase project is set up) |
+| 3 | [Accounts, batches, instructors and security rules](plan/03-accounts-batches.md) | done ✅ |
 | 4 | [Progress tracking core](plan/04-progress-core.md) | done ✅ |
 | 5 | [Quizzes, self-paced: format, player, history, Mentimeter import, student quizzes](plan/05-quizzes-self-paced.md) | done ✅ |
 | 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | done ✅ |
@@ -62,7 +62,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 ## Needed from you
 
-- **Firebase project** (step 3): create it in the console with Firestore in an EU location, then set the repository variables and secret listed in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you). Until then the deployed site runs without accounts.
+- ~~**Firebase project** (step 3)~~: set up; the site is deployed with accounts from `main` by the deploy workflow (checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)).
 - **GitHub OAuth app** for the instructor sign-in (step 6), registered under the repository owner.
 
 ## Known limits
