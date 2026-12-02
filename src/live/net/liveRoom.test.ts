@@ -184,4 +184,61 @@ describe('LiveRoom', () => {
     ada.room.media.tick();
     expect(ada.room.media.list()[0]).toMatchObject({ peerId: 'bob', failed: true });
   });
+
+  it('hands go up in order, newcomers learn them, and only the host lowers them', async () => {
+    const hub = new MemoryHub();
+    const clock = { t: 0 };
+    const host = peer(hub, 'teacher', { host: true, clock });
+    const ada = peer(hub, 'ada', { clock });
+    const bob = peer(hub, 'bob', { clock });
+    await Promise.resolve();
+    bob.room.hands.raise(true);
+    clock.t = 5;
+    ada.room.hands.raise(true);
+    expect([...host.room.hands.list()]).toEqual([
+      ['bob', 0],
+      ['ada', 5],
+    ]);
+    // A host window that joins later sees the raised hands (in the order they reach it).
+    const late = peer(hub, 'teacher-tab2', { userId: HOST, clock });
+    expect([...late.room.hands.list().keys()].sort()).toEqual(['ada', 'bob']);
+
+    // A student can't lower others' hands.
+    ada.net.channel(CHANNELS.control).send({ kind: 'lowerHands' });
+    expect(bob.room.hands.mine()).toBe(true);
+    // The host lowers one, then all.
+    host.room.lowerHands(['bob']);
+    expect([bob.room.hands.mine(), ada.room.hands.mine()]).toEqual([false, true]);
+    expect([...host.room.hands.list().keys()]).toEqual(['ada']);
+    host.room.lowerHands();
+    expect(ada.room.hands.mine()).toBe(false);
+    expect(host.room.hands.list().size).toBe(0);
+  });
+
+  it("shows a host's shared screen to everyone, also to newcomers, and ignores students' screens", () => {
+    const hub = new MemoryHub();
+    const host = peer(hub, 'teacher', { host: true });
+    const ada = peer(hub, 'ada');
+    const screen = fakeStream('screen');
+    host.room.screen.share(screen);
+    const seen = (p: ReturnType<typeof peer>) => {
+      const r = p.room.screen.current();
+      return r && [r.peerId, (r.stream as unknown as { name: string } | null)?.name ?? null];
+    };
+    expect(seen(ada)).toEqual(['teacher', 'screen']);
+    // Not in voice, and the screen isn't mistaken for the host's camera.
+    expect(ada.shown()).toEqual([]);
+    const bob = peer(hub, 'bob');
+    expect(seen(bob)).toEqual(['teacher', 'screen']);
+
+    // A student claiming to share is ignored.
+    const eve = peer(hub, 'eve');
+    eve.net.channel(CHANNELS.screen).send({ sharing: true });
+    eve.net.sendStream(fakeStream('fake'), ['ada'], 'screen');
+    expect(seen(ada)).toEqual(['teacher', 'screen']);
+
+    host.room.screen.share(null);
+    expect(seen(ada)).toBeNull();
+    expect(seen(bob)).toBeNull();
+  });
 });

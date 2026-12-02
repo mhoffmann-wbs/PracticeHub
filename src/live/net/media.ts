@@ -76,7 +76,8 @@ export class Media {
         this.links.delete(id);
         this.tick();
       }),
-      room.onPeerStream((stream, peerId) => {
+      room.onPeerStream((stream, peerId, kind) => {
+        if (kind !== 'av') return;
         this.streams.set(peerId, { stream, at: this.now() });
         this.tick();
       }),

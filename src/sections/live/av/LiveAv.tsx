@@ -1,8 +1,10 @@
-import { Mic, MicOff, PanelRightClose, MessagesSquare, PhoneOff, Send, Settings, Video, VideoOff, Volume2 } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Hand, Maximize, Mic, MicOff, MonitorUp, MonitorX, PanelRightClose, MessagesSquare, PhoneOff, Send, Settings, Video, VideoOff, Volume2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LiveSession } from '../../../data/liveModel';
 import { listDevices, LocalMedia } from '../../../live/av/localMedia';
+import { captureScreen, stopCapture } from '../../../live/av/screenCapture';
+import { SpeakingDetector } from '../../../live/av/speaking';
 import type { LiveRoom } from '../../../live/net/liveRoom';
 import { MAX_PARTICIPANT_VIDEOS, type RemoteMedia } from '../../../live/net/media';
 import { CHAT_MAX_LENGTH } from '../../../live/net/protocol';
@@ -61,7 +63,10 @@ function WithRoom({ session: s, name, host, children }: Props) {
 
   return (
     <div className={styles.layout} data-open={open || undefined}>
-      <div className={styles.main}>{children}</div>
+      <div className={styles.main}>
+        {room.status === 'ready' && !host && !ended && <SharedScreen room={room.room} />}
+        {children}
+      </div>
       {room.status === 'ready' && local ? (
         <Panel room={room.room} local={local} session={s} host={host} ended={ended} open={open} setOpen={setOpen} />
       ) : (
@@ -98,7 +103,19 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
   const peers = useEmitterValue(room.presence.events, 'roster', () => room.presence.list());
   const entries = useEmitterValue(room.chat.events, 'entries', () => room.chat.list());
   const problems = useEmitterValue(room.events, 'problems', () => room.problems());
+  const hands = useEmitterValue(room.hands.events, 'hands', () => room.hands.list());
   const [seen, setSeen] = useState(0);
+  const live = !ended && !room.isLeft;
+  // Whose voice is loud right now (ours as SELF), measured in this browser.
+  const voices = useMemo(() => {
+    const m = new Map<string, MediaStream>();
+    if (!live || state.status !== 'on') return m;
+    if (state.stream && state.mic) m.set(SELF, state.stream);
+    for (const r of remotes) if (r.stream && r.mic) m.set(r.peerId, r.stream);
+    return m;
+  }, [live, state, remotes]);
+  const speaking = useSpeaking(voices);
+  const raised = [...hands.keys()].filter((id) => peers.some((p) => p.id === id));
 
   // While the panel is open, everything in the chat counts as read.
   const unread = open ? 0 : entries.filter((e) => e.id > seen && !e.self).length;
@@ -120,6 +137,10 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
     });
   }, [room, local, toast, t]);
 
+  useEffect(() => {
+    return room.events.on('handLowered', () => toast(t('liveAv.handLowered')));
+  }, [room, toast, t]);
+
   // Players who had A/V on keep it on across reloads.
   useEffect(() => {
     if (local.wantsOn() && local.get().status === 'off' && !ended) void local.start();
@@ -131,13 +152,13 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
   const videos = remotes.filter((r) => r.cam && r.stream).sort((a, b) => Number(isHostPeer(b.peerId)) - Number(isHostPeer(a.peerId)));
   const participantVideos = remotes.filter((r) => r.cam && !isHostPeer(r.peerId)).length;
   const camFull = !host && !state.cam && participantVideos >= MAX_PARTICIPANT_VIDEOS;
-  const live = !ended && !room.isLeft;
 
   return (
     <>
       <Button className={styles.toggle} size="s" icon={<MessagesSquare size={16} />} aria-expanded={open} onClick={() => toggle(!open)}>
         {open ? t('liveAv.hide') : t('liveAv.show')}
         {!open && <CountBadge count={unread} label={t('liveAv.unread', { count: unread })} />}
+        {!open && host && <CountBadge count={raised.length} label={t('liveAv.handsRaised', { count: raised.length })} />}
       </Button>
       <aside className={styles.panel} aria-label={t('liveAv.title')} hidden={!open}>
         <header className={styles.header}>
@@ -150,7 +171,10 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
             {t('liveAv.ended')}
           </p>
         ) : (
-          <Controls local={local} room={room} host={host} camFull={camFull} alone={state.status === 'on' && remotes.length === 0} />
+          <>
+            <Controls local={local} room={room} host={host} camFull={camFull} alone={state.status === 'on' && remotes.length === 0} />
+            <ClassControls room={room} host={host} raised={raised.length} />
+          </>
         )}
 
         {live && problems.map((p) => (
@@ -174,9 +198,9 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
 
         {live && state.status === 'on' && (videos.length > 0 || (state.cam && state.stream)) && (
           <div className={styles.tiles}>
-            {state.cam && state.stream && <Tile stream={state.stream} name={t('liveAv.you')} micOff={!state.mic} self />}
+            {state.cam && state.stream && <Tile stream={state.stream} name={t('liveAv.you')} micOff={!state.mic} speaking={speaking.has(SELF)} self />}
             {videos.map((r) => (
-              <Tile key={r.peerId} stream={r.stream} name={nameOf(r.peerId)} micOff={!r.mic} host={isHostPeer(r.peerId)} />
+              <Tile key={r.peerId} stream={r.stream} name={nameOf(r.peerId)} micOff={!r.mic} speaking={speaking.has(r.peerId)} host={isHostPeer(r.peerId)} />
             ))}
           </div>
         )}
@@ -185,7 +209,11 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
           label={t('liveAv.title')}
           tabs={[
             { id: 'chat', label: t('liveAv.chat'), content: <ChatView room={room} session={s} host={host} readOnly={!live} /> },
-            { id: 'people', label: t('liveAv.people', { count: peers.length + 1 }), content: <People room={room} youMic={state.status === 'on' ? state.mic : null} youCam={state.cam} /> },
+            {
+              id: 'people',
+              label: t('liveAv.people', { count: peers.length + 1 }),
+              content: <People room={room} host={host && live} youMic={state.status === 'on' ? state.mic : null} youCam={state.cam} speaking={speaking} />,
+            },
           ]}
         />
       </aside>
@@ -296,31 +324,182 @@ function ChatView({ room, session: s, host, readOnly }: { room: LiveRoom; sessio
   );
 }
 
-function People({ room, youMic, youCam }: { room: LiveRoom; youMic: boolean | null; youCam: boolean }) {
+interface PeopleProps {
+  room: LiveRoom;
+  /** The host's controls page while the session runs: hands can be lowered. */
+  host: boolean;
+  youMic: boolean | null;
+  youCam: boolean;
+  speaking: ReadonlySet<string>;
+}
+
+function People({ room, host, youMic, youCam, speaking }: PeopleProps) {
   const { t } = useTranslation();
   const peers = useEmitterValue(room.presence.events, 'roster', () => room.presence.list());
   const states = useEmitterValue(room.media.events, 'states', () => room.media.peerStates());
-  const sorted = [...peers].sort((a, b) => Number(b.host) - Number(a.host) || a.name.localeCompare(b.name));
+  const hands = useEmitterValue(room.hands.events, 'hands', () => room.hands.list());
+  const myHand = useEmitterValue(room.hands.events, 'mine', () => room.hands.mine());
+  // Raised hands first, in the order they went up; then hosts; then by name.
+  const sorted = [...peers].sort(
+    (a, b) =>
+      (hands.get(a.id) ?? Infinity) - (hands.get(b.id) ?? Infinity) || Number(b.host) - Number(a.host) || a.name.localeCompare(b.name),
+  );
   return (
     <ul className={styles.people}>
-      <li>
-        <span>{t('liveAv.you')}</span>
+      <li data-speaking={speaking.has(SELF) || undefined}>
+        <span>
+          {t('liveAv.you')}
+          {myHand && <HandIcon />}
+        </span>
         <AvIcons mic={youMic} cam={youCam} />
       </li>
       {sorted.map((p) => {
         const av = states.get(p.id);
         return (
-          <li key={p.id}>
+          <li key={p.id} data-speaking={speaking.has(p.id) || undefined}>
             <span>
               {p.name}
               {p.host && <span className={styles.badge}>{t('liveAv.host')}</span>}
+              {hands.has(p.id) && <HandIcon />}
             </span>
-            <AvIcons mic={av?.on ? av.mic : null} cam={!!av?.on && av.cam} />
+            <span className={styles.icons}>
+              {host && hands.has(p.id) && (
+                <Button size="s" variant="ghost" onClick={() => room.lowerHands([p.id])}>
+                  {t('liveAv.lowerHandOf', { name: p.name })}
+                </Button>
+              )}
+              <AvIcons mic={av?.on ? av.mic : null} cam={!!av?.on && av.cam} />
+            </span>
           </li>
         );
       })}
     </ul>
   );
+}
+
+function HandIcon() {
+  const { t } = useTranslation();
+  return <Hand size={14} className={styles.hand} aria-label={t('liveAv.handUp')} role="img" />;
+}
+
+/** Raise a hand (students); share the screen and lower hands (hosts). Works without joining voice. */
+function ClassControls({ room, host, raised }: { room: LiveRoom; host: boolean; raised: number }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const myHand = useEmitterValue(room.hands.events, 'mine', () => room.hands.mine());
+  const sharing = useEmitterValue(room.screen.events, 'sharing', () => room.screen.isSharing());
+  const [screen, setScreen] = useState<MediaStream | null>(null);
+
+  const stopSharing = (stream: MediaStream | null) => {
+    if (!room.isLeft) room.screen.share(null);
+    if (stream) stopCapture(stream);
+    setScreen(null);
+  };
+  // Ending the session or leaving the page stops the capture.
+  const current = useRef<MediaStream | null>(null);
+  useEffect(() => {
+    current.current = screen;
+  }, [screen]);
+  useEffect(() => {
+    return () => {
+      if (current.current) stopCapture(current.current);
+    };
+  }, []);
+
+  const share = async () => {
+    const result = await captureScreen(() => stopSharing(current.current));
+    if ('error' in result) {
+      if (result.error !== 'cancelled') toast(t(`liveAv.screenErrors.${result.error}`), 'error');
+      return;
+    }
+    setScreen(result.stream);
+    room.screen.share(result.stream);
+  };
+
+  if (!host) {
+    return (
+      <div className={styles.buttons}>
+        <Button size="s" icon={<Hand size={16} />} aria-pressed={myHand} onClick={() => room.hands.raise(!myHand)}>
+          {myHand ? t('liveAv.lowerHand') : t('liveAv.raiseHand')}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className={styles.controls}>
+      <div className={styles.buttons}>
+        {sharing ? (
+          <Button size="s" icon={<MonitorX size={16} />} onClick={() => stopSharing(screen)}>
+            {t('liveAv.stopSharing')}
+          </Button>
+        ) : (
+          <Button size="s" icon={<MonitorUp size={16} />} onClick={() => void share()}>
+            {t('liveAv.shareScreen')}
+          </Button>
+        )}
+        {raised > 0 && (
+          <Button size="s" variant="ghost" icon={<Hand size={16} />} onClick={() => room.lowerHands()}>
+            {t('liveAv.lowerAllHands', { count: raised })}
+          </Button>
+        )}
+      </div>
+      {sharing && screen && (
+        <figure className={styles.ownScreen}>
+          <ScreenVideo stream={screen} />
+          <figcaption>{t('liveAv.sharingHint')}</figcaption>
+        </figure>
+      )}
+    </div>
+  );
+}
+
+/** A host's shared screen, above the student's page. */
+function SharedScreen({ room }: { room: LiveRoom }) {
+  const { t } = useTranslation();
+  const remote = useEmitterValue(room.screen.events, 'remote', () => room.screen.current());
+  const figure = useRef<HTMLElement>(null);
+  if (!remote) return null;
+  const name = room.presence.get(remote.peerId)?.name ?? t('liveAv.host');
+  return (
+    <figure ref={figure} className={styles.screen} aria-label={t('liveAv.screenOf', { name })}>
+      {remote.stream ? <ScreenVideo stream={remote.stream} /> : <p className={styles.note}>{t('liveAv.screenConnecting')}</p>}
+      <figcaption className={styles.screenBar}>
+        <span>{t('liveAv.screenOf', { name })}</span>
+        <IconButton label={t('liveAv.fullscreen')} icon={<Maximize size={16} />} onClick={() => void figure.current?.requestFullscreen?.().catch(() => undefined)} />
+      </figcaption>
+    </figure>
+  );
+}
+
+function ScreenVideo({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={ref} autoPlay playsInline muted />;
+}
+
+const SELF = 'self';
+const NOBODY: ReadonlySet<string> = new Set();
+
+/** Who is speaking among these audio streams (by id), measured with Web Audio in this browser. */
+function useSpeaking(streams: ReadonlyMap<string, MediaStream>): ReadonlySet<string> {
+  const [speaking, setSpeaking] = useState<ReadonlySet<string>>(NOBODY);
+  const detector = useRef<SpeakingDetector | null>(null);
+  useEffect(() => {
+    const d = new SpeakingDetector();
+    detector.current = d;
+    const off = d.events.on('speaking', setSpeaking);
+    return () => {
+      off();
+      d.destroy();
+      detector.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    detector.current?.watch(streams);
+  }, [streams]);
+  return streams.size ? speaking : NOBODY;
 }
 
 /** Mic and camera state; `mic` null: not in voice. */
@@ -336,14 +515,28 @@ function AvIcons({ mic, cam }: { mic: boolean | null; cam: boolean }) {
 }
 
 /** One person's picture. Always muted: sound comes from AudioOut. */
-function Tile({ stream, name, micOff, host = false, self = false }: { stream: RemoteMedia['stream']; name: string; micOff: boolean; host?: boolean; self?: boolean }) {
+function Tile({
+  stream,
+  name,
+  micOff,
+  speaking,
+  host = false,
+  self = false,
+}: {
+  stream: RemoteMedia['stream'];
+  name: string;
+  micOff: boolean;
+  speaking: boolean;
+  host?: boolean;
+  self?: boolean;
+}) {
   const { t } = useTranslation();
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream;
   }, [stream]);
   return (
-    <figure className={styles.tile} data-host={host || undefined}>
+    <figure className={styles.tile} data-host={host || undefined} data-speaking={speaking || undefined}>
       <video ref={ref} autoPlay playsInline muted data-self={self || undefined} />
       <figcaption>
         {micOff && <MicOff size={12} aria-label={t('liveAv.micOff')} role="img" />} {name}

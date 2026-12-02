@@ -850,7 +850,26 @@
       "message": "Message"
     },
     "presenterCamera": "My camera",
-    "presenterCameraError": "The camera couldn't be started."
+    "presenterCameraError": "The camera couldn't be started.",
+    "raiseHand": "Raise hand",
+    "lowerHand": "Lower hand",
+    "handUp": "Hand raised",
+    "handsRaised_one": "{{count}} hand raised",
+    "handsRaised_other": "{{count}} hands raised",
+    "lowerAllHands_one": "Lower the raised hand",
+    "lowerAllHands_other": "Lower all {{count}} hands",
+    "lowerHandOf": "Lower {{name}}'s hand",
+    "handLowered": "The instructor lowered your hand.",
+    "shareScreen": "Share screen",
+    "stopSharing": "Stop sharing",
+    "sharingHint": "Everyone in the session sees this. Sharing one window or tab instead of the whole screen keeps notifications private.",
+    "screenOf": "{{name}}'s screen",
+    "screenConnecting": "Connecting to the shared screen…",
+    "fullscreen": "Full screen",
+    "screenErrors": {
+      "unsupported": "This browser can't share the screen.",
+      "failed": "Screen sharing didn't start. Check the browser's permission for screen recording."
+    }
   },
   "live": {
     "title": "Live quizzes",

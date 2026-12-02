@@ -1,7 +1,9 @@
 import { Emitter } from '../../lib/emitter';
 import { Chat } from './chat';
+import { Hands } from './hands';
 import { Media } from './media';
 import { Presence } from './presence';
+import { Screen } from './screen';
 import { CHANNELS, controlSchema, type Control } from './protocol';
 import type { NetProblem, NetRoom, Sender, Transport } from './transport';
 
@@ -23,11 +25,14 @@ export class LiveRoom {
   readonly presence: Presence;
   readonly chat: Chat;
   readonly media: Media;
-  readonly events = new Emitter<{ mutedByHost: null; problems: readonly NetProblem[] }>();
+  readonly hands: Hands;
+  readonly screen: Screen;
+  readonly events = new Emitter<{ mutedByHost: null; handLowered: null; problems: readonly NetProblem[] }>();
   private problemList: readonly NetProblem[] = [];
   private readonly control;
   private readonly offs: (() => void)[] = [];
   private left = false;
+  private peerId: string | undefined;
 
   constructor(
     private readonly net: NetRoom,
@@ -39,11 +44,20 @@ export class LiveRoom {
     this.presence = new Presence(net, { name: me.name }, hostIds);
     this.chat = new Chat(net, this.presence, me, opts.now);
     this.media = new Media(net, this.presence, opts);
+    this.hands = new Hands(net, this.presence, opts.now);
+    this.screen = new Screen(net, this.presence);
     this.control = net.channel<Control>(CHANNELS.control);
+    void net.self().then(({ peerId }) => (this.peerId = peerId));
     this.offs.push(
       this.control.subscribe((data, from) => {
         const parsed = controlSchema.safeParse(data);
-        if (parsed.success && this.presence.isHostUser(from.userId) && parsed.data.kind === 'muteAll') this.events.emit('mutedByHost', null);
+        if (!parsed.success || !this.presence.isHostUser(from.userId)) return;
+        const control = parsed.data;
+        if (control.kind === 'muteAll') this.events.emit('mutedByHost', null);
+        else if (this.hands.mine() && (!control.peers || (this.peerId && control.peers.includes(this.peerId)))) {
+          this.hands.raise(false);
+          this.events.emit('handLowered', null);
+        }
       }),
       net.onProblem((problem) => {
         if (this.problemList.includes(problem)) return;
@@ -73,6 +87,11 @@ export class LiveRoom {
     this.control.send({ kind: 'muteAll' });
   }
 
+  /** Lowers these peers' hands, or everyone's. Peers ignore it unless we are a host. */
+  lowerHands(peers?: readonly string[]): void {
+    this.control.send(peers ? { kind: 'lowerHands', peers: [...peers] } : { kind: 'lowerHands' });
+  }
+
   /** Connection problems seen so far, for an explanation in the panel. */
   problems(): readonly NetProblem[] {
     return this.problemList;
@@ -88,6 +107,8 @@ export class LiveRoom {
     this.left = true;
     this.offs.forEach((off) => off());
     this.media.destroy();
+    this.screen.destroy();
+    this.hands.destroy();
     this.chat.destroy();
     this.presence.destroy();
     this.events.clear();

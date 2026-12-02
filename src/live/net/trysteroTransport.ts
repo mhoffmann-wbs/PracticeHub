@@ -1,7 +1,7 @@
 import type { JsonValue, Room, TurnServerConfig, UserIdentity } from 'trystero';
 import { z } from 'zod';
 import { readStored, writeStored } from '../../lib/storage';
-import type { Channel, Json, NetRoom, Transport } from './transport';
+import type { Channel, Json, NetRoom, StreamKind, Transport } from './transport';
 
 // Changing this splits browsers on old and new builds into separate rooms.
 const APP_ID = 'practicehub-live-v1';
@@ -51,6 +51,10 @@ export async function createTrysteroTransport(): Promise<Transport> {
   return { join: (roomId, opts) => wrap(joinRoom(roomId, opts.password)) };
 }
 
+/** A peer's stream metadata is untrusted: anything but a screen is voice and video. */
+const screenSchema = z.object({ kind: z.literal('screen') });
+const streamKind = (metadata: unknown): StreamKind => (screenSchema.safeParse(metadata).success ? 'screen' : 'av');
+
 function wrap(room: Room): NetRoom {
   const channels = new Map<string, Channel<Json>>();
   return {
@@ -75,16 +79,16 @@ function wrap(room: Room): NetRoom {
     peers: () => Object.keys(room.getPeers()),
     onPeerJoin: (handler) => room.onPeerJoin(({ peerId }) => handler(peerId), { replay: true }),
     onPeerLeave: (handler) => room.onPeerLeave(({ peerId }) => handler(peerId)),
-    sendStream(stream, to) {
+    sendStream(stream, to, kind = 'av') {
       if (to.length === 0) return;
-      room.addStream(stream, { target: [...to] }).catch(() => {
+      room.addStream(stream, { target: [...to], metadata: { kind } }).catch(() => {
         // peer left during negotiation
       });
     },
     stopStream(stream, to) {
       if (to.length > 0) room.removeStream(stream, { target: [...to] });
     },
-    onPeerStream: (handler) => room.onPeerStream((stream, { peerId }) => handler(stream, peerId)),
+    onPeerStream: (handler) => room.onPeerStream((stream, { peerId, metadata }) => handler(stream, peerId, streamKind(metadata))),
     onProblem: (handler) =>
       room.onError((e) => {
         if (e.code === 'relay-failed') handler('relay');

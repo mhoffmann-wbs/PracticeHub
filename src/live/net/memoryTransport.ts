@@ -1,12 +1,12 @@
 import { Emitter } from '../../lib/emitter';
-import type { Channel, Json, NetProblem, NetRoom, Sender, Transport } from './transport';
+import type { Channel, Json, NetProblem, NetRoom, Sender, StreamKind, Transport } from './transport';
 
 interface Member {
   id: string;
   deliver(channel: string, data: unknown, from: Sender): void;
   peerJoined(id: string): void;
   peerLeft(id: string): void;
-  receiveStream(stream: MediaStream, from: string): void;
+  receiveStream(stream: MediaStream, from: string, kind: StreamKind): void;
 }
 
 /** In-process "network" shared by memory transports; used by tests. */
@@ -37,8 +37,8 @@ export class MemoryHub {
   }
 
   /** @internal Streams are handed over as-is (tests use stand-in objects). */
-  sendStream(room: string, stream: MediaStream, from: string, to: readonly string[]): void {
-    for (const id of to) if (id !== from) this.rooms.get(room)?.get(id)?.receiveStream(stream, from);
+  sendStream(room: string, stream: MediaStream, from: string, to: readonly string[], kind: StreamKind): void {
+    for (const id of to) if (id !== from) this.rooms.get(room)?.get(id)?.receiveStream(stream, from, kind);
   }
 
   /** @internal */
@@ -64,10 +64,13 @@ export function createMemoryTransport(hub: MemoryHub, peerId: string, userId = p
         join: string;
         leave: string;
         message: { channel: string; data: unknown; from: Sender };
-        stream: { stream: MediaStream; from: string };
+        stream: { stream: MediaStream; from: string; kind: StreamKind };
         problem: NetProblem;
       }>();
       const peers = new Set<string>();
+      // The latest stream of each kind per peer, replayed to late subscribers: a newcomer can be
+      // sent a stream while its room is still being set up (WebRTC would deliver it later).
+      const received = new Map<string, { stream: MediaStream; from: string; kind: StreamKind }>();
       // Messages for channels nobody listens to yet wait for the first subscriber
       // (delivery here is synchronous, so a newcomer is greeted before it subscribes).
       const listening = new Map<string, number>();
@@ -84,9 +87,13 @@ export function createMemoryTransport(hub: MemoryHub, peerId: string, userId = p
         },
         peerLeft: (id) => {
           peers.delete(id);
+          for (const k of [...received.keys()]) if (received.get(k)!.from === id) received.delete(k);
           events.emit('leave', id);
         },
-        receiveStream: (stream, from) => events.emit('stream', { stream, from }),
+        receiveStream: (stream, from, kind) => {
+          received.set(`${from}/${kind}`, { stream, from, kind });
+          events.emit('stream', { stream, from, kind });
+        },
       });
 
       const room: NetRoom = {
@@ -118,10 +125,13 @@ export function createMemoryTransport(hub: MemoryHub, peerId: string, userId = p
           return events.on('join', handler);
         },
         onPeerLeave: (handler) => events.on('leave', handler),
-        sendStream: (stream, to) => hub.sendStream(key, stream, peerId, to),
+        sendStream: (stream, to, kind = 'av') => hub.sendStream(key, stream, peerId, to, kind),
         // Like WebRTC, receivers aren't told when a stream stops.
         stopStream: () => {},
-        onPeerStream: (handler) => events.on('stream', ({ stream, from }) => handler(stream, from)),
+        onPeerStream(handler) {
+          received.forEach(({ stream, from, kind }) => handler(stream, from, kind));
+          return events.on('stream', ({ stream, from, kind }) => handler(stream, from, kind));
+        },
         onProblem: (handler) => events.on('problem', handler),
         leave() {
           hub.remove(key, peerId);

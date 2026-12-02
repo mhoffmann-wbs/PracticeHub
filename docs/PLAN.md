@@ -65,6 +65,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 22 | [Anki export of flashcard packs](plan/22-anki-export.md) | done ✅ |
 | 23 | [Reports on whole items and material pages](plan/23-item-reports.md) | done ✅ |
 | 24 | [Instructor-promoted student quizzes](plan/24-promote-quizzes.md) | done ✅ |
+| 25 | [Voice and video: screen sharing, raised hands, speaking indicators](plan/25-av-upgrades.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -81,7 +82,7 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 - Firebase Spark limits: 50,000 document reads and 20,000 writes per day, 1 GiB stored. The data model keeps per-student summaries and batches writes so a class of 30 stays far below them; see [architecture.md](architecture.md#quotas).
 - MySQL-only features (stored procedures and functions such as the museum dump's `dayname_to_integer`, `DELIMITER`, user variables, `INTERVAL` arithmetic, a few date functions) don't run on SQLite; the editor warns before running them. Dividing two integers gives an integer in SQLite (`5/2` is 2), unlike MySQL; multiply by `1.0` first.
 - Fetching data from URLs in Python works only where the server allows cross-origin requests.
-- Voice, video and chat are peer to peer: every browser connects to every other, so a class of about 30 is the practical limit, video is limited to the host plus 6 participants, and each camera goes to everyone (about 150–250 kbit/s per receiver). Networks that block peer-to-peer connections (some company and school networks) break chat, voice and video unless a TURN server is configured (`VITE_TURN_URLS`); the panel explains it. Signalling depends on public Nostr relays (several at once) unless self-hosted relays are configured (`VITE_SIGNALING_URLS`). Names in chat come from each student's browser, so a student could show a different name; the host's controls are verified.
+- Voice, video and chat are peer to peer: every browser connects to every other, so a class of about 30 is the practical limit, video is limited to the host plus 6 participants, and each camera goes to everyone (about 150–250 kbit/s per receiver); a shared screen goes from the host to every participant (at most 10 fps), so a big class needs a good upload on the host's side. Networks that block peer-to-peer connections (some company and school networks) break chat, voice and video unless a TURN server is configured (`VITE_TURN_URLS`); the panel explains it. Signalling depends on public Nostr relays (several at once) unless self-hosted relays are configured (`VITE_SIGNALING_URLS`). Names in chat come from each student's browser, so a student could show a different name; the host's controls are verified.
 - Offline use (step 16) covers the shell, Today and every flashcard pack; other pages work offline only once opened with the current version, signing in needs a connection the first time, and Safari may clear stored data of a site not installed to the home screen after weeks without use.
 - GitHub Pages serves no Git LFS files and the repo should stay well under 1 GB, so individual datasets should stay below ~50 MB.
 
@@ -91,5 +92,5 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
 - Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
-- Voice and video: a TURN server for restrictive networks, screen sharing from the host, a "raise hand" and speaking indicators, and the scale plugin (Trystero's multi-hop routing) if classes grow past ~30.
+- Voice and video: a TURN server for restrictive networks (the app takes one from `VITE_TURN_*`; it needs a provider, see [step 25](plan/25-av-upgrades.md#as-built)), and for classes well past ~30 Trystero's `scale()` plugin (data only) or a media server (SFU) for voice and video.
 - Marking reports fixed automatically when their pull request is merged.

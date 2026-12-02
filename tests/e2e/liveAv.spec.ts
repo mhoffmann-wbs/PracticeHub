@@ -28,7 +28,7 @@ const playing = (page: Page, caption: string) =>
       return v.videoWidth > 0 && v.readyState >= 2 && !v.paused;
     });
 
-test('a host and three students hear each other, chat and see the host’s video; ending closes it all', async ({ page: host, browser }, testInfo) => {
+test('a host and three students hear each other, chat, see the host’s video and screen, raise hands; ending closes it all', async ({ page: host, browser }, testInfo) => {
   test.skip(testInfo.project.name === 'phone', 'Four browsers with live media run once, on desktop');
   test.setTimeout(150_000);
   const batch = await newBatch('av');
@@ -77,9 +77,37 @@ test('a host and three students hear each other, chat and see the host’s video
   const ada = panelOf(students[0]!);
   await ada.getByRole('button', { name: 'Unmute' }).click();
   await expect(ada.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
+  // The fake microphone beeps: the host sees Ada speaking.
+  await panelOf(host).getByRole('tab', { name: 'People (4)' }).click();
+  const adaRow = panelOf(host).getByRole('listitem').filter({ hasText: names[0]! });
+  await expect.poll(() => adaRow.getAttribute('data-speaking'), { timeout: 15_000 }).toBe('true');
   await panelOf(host).getByRole('button', { name: 'Mute everyone' }).click();
   await expect(ada.getByRole('button', { name: 'Unmute' })).toBeVisible();
   await expect(students[0]!.getByText('The instructor muted everyone.')).toBeVisible();
+
+  // Bob raises his hand; the host sees it and lowers it.
+  const bob = panelOf(students[1]!);
+  await bob.getByRole('button', { name: 'Raise hand' }).click();
+  const bobRow = panelOf(host).getByRole('listitem').filter({ hasText: names[1]! });
+  await expect(bobRow.getByRole('img', { name: 'Hand raised' })).toBeVisible();
+  // Raised hands come first, right after "You".
+  await expect(panelOf(host).getByRole('listitem').nth(1)).toContainText(names[1]!);
+  await panelOf(host).getByRole('button', { name: 'Lower the raised hand' }).click();
+  await expect(bob.getByRole('button', { name: 'Raise hand' })).toBeVisible();
+  await expect(students[1]!.getByText('The instructor lowered your hand.')).toBeVisible();
+  await expect(bobRow.getByRole('img', { name: 'Hand raised' })).toBeHidden();
+
+  // The host shares the screen (Chromium picks a screen by itself here); every student sees it above the page.
+  await panelOf(host).getByRole('button', { name: 'Share screen' }).click();
+  const screenOf = (page: Page) => page.getByRole('figure', { name: `${SEED.instructor.name}'s screen` });
+  for (const student of students) {
+    await expect
+      .poll(() => screenOf(student).locator('video').evaluate((el) => (el as unknown as VideoLike).videoWidth > 0 && (el as unknown as VideoLike).readyState >= 2), { timeout: 30_000 })
+      .toBe(true);
+  }
+  await panelOf(host).getByRole('button', { name: 'Stop sharing' }).click();
+  for (const student of students) await expect(screenOf(student)).toBeHidden();
+  await panelOf(host).getByRole('tab', { name: 'Chat' }).click();
 
   // Ending the session closes every connection; the chat stays readable.
   host.once('dialog', (d) => void d.accept());

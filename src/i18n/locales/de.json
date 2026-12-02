@@ -850,7 +850,26 @@
       "message": "Nachricht"
     },
     "presenterCamera": "Meine Kamera",
-    "presenterCameraError": "Die Kamera konnte nicht gestartet werden."
+    "presenterCameraError": "Die Kamera konnte nicht gestartet werden.",
+    "raiseHand": "Hand heben",
+    "lowerHand": "Hand senken",
+    "handUp": "Hand gehoben",
+    "handsRaised_one": "{{count}} Hand gehoben",
+    "handsRaised_other": "{{count}} Hände gehoben",
+    "lowerAllHands_one": "Gehobene Hand senken",
+    "lowerAllHands_other": "Alle {{count}} Hände senken",
+    "lowerHandOf": "Hand von {{name}} senken",
+    "handLowered": "Die Lehrkraft hat deine Hand gesenkt.",
+    "shareScreen": "Bildschirm teilen",
+    "stopSharing": "Teilen beenden",
+    "sharingHint": "Alle in der Session sehen das. Wenn du nur ein Fenster oder einen Tab teilst statt des ganzen Bildschirms, bleiben Benachrichtigungen privat.",
+    "screenOf": "Bildschirm von {{name}}",
+    "screenConnecting": "Verbindung zum geteilten Bildschirm …",
+    "fullscreen": "Vollbild",
+    "screenErrors": {
+      "unsupported": "Dieser Browser kann den Bildschirm nicht teilen.",
+      "failed": "Das Teilen hat nicht begonnen. Prüfe die Berechtigung des Browsers für Bildschirmaufnahmen."
+    }
   },
   "live": {
     "title": "Live-Quizze",

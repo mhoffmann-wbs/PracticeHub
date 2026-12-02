@@ -16,6 +16,9 @@ export interface Channel<T extends Json> {
   subscribe(handler: (data: unknown, from: Sender) => void): () => void;
 }
 
+/** What a stream carries: someone's microphone and camera, or the host's shared screen. */
+export type StreamKind = 'av' | 'screen';
+
 /** Why connecting went wrong: no signalling relay reachable, or a peer that couldn't be reached directly. */
 export type NetProblem = 'relay' | 'peer';
 
@@ -27,12 +30,12 @@ export interface NetRoom {
   /** Also called immediately for every peer already connected, so late subscribers miss nobody. */
   onPeerJoin(handler: (peerId: string) => void): () => void;
   onPeerLeave(handler: (peerId: string) => void): () => void;
-  /** Starts sending a local audio/video stream to these peers. */
-  sendStream(stream: MediaStream, to: readonly string[]): void;
+  /** Starts sending a local stream to these peers, tagged with its kind ('av' by default). */
+  sendStream(stream: MediaStream, to: readonly string[], kind?: StreamKind): void;
   /** Stops sending it to these peers. Receivers are not told; they decide what to play themselves. */
   stopStream(stream: MediaStream, to: readonly string[]): void;
-  /** A peer started sending us a stream (a new one replaces its previous one). */
-  onPeerStream(handler: (stream: MediaStream, peerId: string) => void): () => void;
+  /** A peer started sending us a stream (a new one of a kind replaces its previous one). The kind is the sender's claim. */
+  onPeerStream(handler: (stream: MediaStream, peerId: string, kind: StreamKind) => void): () => void;
   onProblem(handler: (problem: NetProblem) => void): () => void;
   leave(): void;
 }
