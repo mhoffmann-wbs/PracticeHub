@@ -3,15 +3,15 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Verdict } from '../../content/sql/compare';
 import { mysqlWarnings } from '../../content/sql/mysql';
-import type { WarmupItem, WarmupKey, WarmupTaskItem } from '../../content/warmups/model';
+import { DEFAULT_TIMEOUT, type WarmupItem, type WarmupKey, type WarmupTaskItem } from '../../content/warmups/model';
 import { RunTimeout, sqlRunner, type RunOutcome } from '../../runners';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { CodeEditor } from '../../ui/CodeEditor';
-import { InlineMarkdown } from '../quizzes/player/inputs';
 import { Markdown } from '../../ui/Markdown';
 import { ResultTable } from './ResultTable';
 import { loadCode, saveCode, type TaskProgress } from './state';
+import { SolutionPanel, TaskHeading, taskHeadingId, useShowSolution } from './TaskParts';
 import styles from './Warmups.module.css';
 
 type Outcome =
@@ -40,7 +40,8 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
   const [solution, setSolution] = useState<{ solution?: string; alternatives: string[] }>();
   const setup = [item.setup, task.setup].filter(Boolean).join(';\n');
   const warnings = mysqlWarnings(code);
-  const headingId = `task-${task.id}`;
+  const timeout = item.timeout ?? DEFAULT_TIMEOUT.sql;
+  const reveal = useShowSolution(task, progress, onProgress, loadKey);
 
   // Saved with every change (a small local write), so closing the tab right after typing loses nothing.
   useEffect(() => {
@@ -59,13 +60,13 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
     }
   };
 
-  const run = () => guard('run', async () => ({ kind: 'run', run: await sqlRunner.run(item.dataset, setup, code) }));
+  const run = () => guard('run', async () => ({ kind: 'run', run: await sqlRunner.run(item.dataset, setup, code, undefined, timeout * 1000) }));
 
   const check = () =>
     guard('check', async () => {
       const key = await loadKey();
       const reference = key.tasks[task.id]?.solution ?? '';
-      const result = await sqlRunner.run(item.dataset, setup, code);
+      const result = await sqlRunner.run(item.dataset, setup, code, undefined, timeout * 1000);
       if (!result.ok) {
         onProgress({ attempts: progress.attempts + 1 });
         return { kind: 'check', run: result };
@@ -74,18 +75,16 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
         ordered: task.check === 'result-ordered',
         tolerance: task.tolerance,
         columns: task.columns,
-      });
+      }, timeout * 1000);
       const verdict = checked.ok ? checked.verdict : undefined;
       onProgress({ attempts: progress.attempts + 1, ...(verdict?.ok ? { solved: true } : {}) }, verdict?.ok);
       return { kind: 'check', run: result, verdict, solutionError: checked.ok ? undefined : checked.error };
     });
 
   const showSolution = async () => {
-    if (!progress.attempts && !progress.solved && !window.confirm(t('warmup.confirmSolution'))) return;
     try {
-      const key = await loadKey();
-      setSolution(key.tasks[task.id] ?? { alternatives: [] });
-      if (!progress.viewed) onProgress({ viewed: true }, true);
+      const shown = await reveal();
+      if (shown) setSolution(shown);
     } catch {
       setOutcome({ kind: 'failed' });
     }
@@ -94,17 +93,8 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
   const result = outcome && (outcome.kind === 'run' || outcome.kind === 'check') ? outcome.run : undefined;
 
   return (
-    <Card as="section" className={styles.task} aria-labelledby={headingId}>
-      <div className={styles.taskHead}>
-        <h2 id={headingId} className={styles.taskTitle}>
-          <span className={styles.taskNumber}>{index + 1}</span> <InlineMarkdown text={task.title} />
-        </h2>
-        {progress.solved && (
-          <span className={styles.solved}>
-            <CircleCheck size={18} aria-hidden="true" /> {t('warmup.solved')}
-          </span>
-        )}
-      </div>
+    <Card as="section" className={styles.task} aria-labelledby={taskHeadingId(task)}>
+      <TaskHeading task={task} index={index} progress={progress} />
       {task.prompt && <Markdown source={task.prompt} />}
 
       <CodeEditor value={code} onChange={setCode} onRun={() => void run()} schema={schema} label={t('warmup.editorLabel', { n: index + 1 })} placeholder={t('warmup.placeholder')} />
@@ -144,7 +134,7 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
       )}
 
       <div aria-live="polite">
-        {outcome?.kind === 'timeout' && <p className={styles.error}>{t('warmup.timeout')}</p>}
+        {outcome?.kind === 'timeout' && <p className={styles.error}>{t('warmup.timeout', { seconds: timeout })}</p>}
         {outcome?.kind === 'failed' && <p className={styles.error}>{t('warmup.failed')}</p>}
         {outcome?.kind === 'check' && outcome.verdict && <VerdictView verdict={outcome.verdict} />}
         {outcome?.kind === 'check' && outcome.solutionError && <p className={styles.error}>{t('warmup.solutionBroken')}</p>}
@@ -160,23 +150,7 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
         {result?.ok && !result.columns && <p className={styles.muted}>{t('warmup.noRows')}</p>}
       </div>
 
-      {solution && (
-        <div className={styles.solution}>
-          <h3>{t('warmup.solution')}</h3>
-          {solution.solution && <Markdown source={'```sql\n' + solution.solution + '\n```'} />}
-          {solution.alternatives.map((alt, i) => (
-            <div key={i}>
-              <h4>{t('warmup.alternative', { n: i + 1 })}</h4>
-              <Markdown source={'```sql\n' + alt + '\n```'} />
-            </div>
-          ))}
-          {solution.solution && (
-            <Button size="s" onClick={() => setCode(solution.solution!)}>
-              {t('warmup.useSolution')}
-            </Button>
-          )}
-        </div>
-      )}
+      {solution && <SolutionPanel solution={solution} language="sql" onUse={setCode} />}
     </Card>
   );
 }

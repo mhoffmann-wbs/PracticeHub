@@ -50,7 +50,7 @@ function tasksOf(block: Block, taken: Set<string>): WarmupTask[] {
   return tasks.map((t) => {
     const id = newTaskId(taken);
     taken.add(id);
-    return { id, title: t.title, prompt: '', ...(t.hints.length ? { hint: t.hints.join('\n\n') } : {}), starter: '', alternatives: [], check: 'none', columns: 'positions' };
+    return { id, title: t.title, prompt: '', ...(t.hints.length ? { hint: t.hints.join('\n\n') } : {}), starter: '', alternatives: [], check: 'none', columns: 'positions', bonus: false };
   });
 }
 
@@ -136,6 +136,7 @@ export function importSqlWarmups(tasksText: string, solutionText?: string, file 
         visibility: 'public',
         authors: [],
         language: 'sql',
+        packages: [],
         series,
         order: block.order,
       },

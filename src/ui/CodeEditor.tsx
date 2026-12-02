@@ -1,5 +1,6 @@
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { python } from '@codemirror/lang-python';
 import { MySQL, sql } from '@codemirror/lang-sql';
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState } from '@codemirror/state';
@@ -13,7 +14,9 @@ export interface CodeEditorProps {
   onChange?: (value: string) => void;
   /** Ctrl/Cmd+Enter. */
   onRun?: () => void;
-  /** Tables and their columns, for autocompletion. */
+  /** Default sql. */
+  language?: 'sql' | 'python';
+  /** SQL: tables and their columns, for autocompletion. */
   schema?: Record<string, readonly string[]>;
   label: string;
   placeholder?: string;
@@ -40,11 +43,16 @@ const theme = EditorView.theme({
   '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' },
 });
 
-/** A SQL editor (CodeMirror 6). Escape, then Tab, leaves the editor with the keyboard. */
-export function CodeEditor({ value, onChange, onRun, schema, label, placeholder, readOnly }: CodeEditorProps) {
+const languageSupport = (language: 'sql' | 'python', schema?: Record<string, readonly string[]>) =>
+  language === 'python'
+    ? python()
+    : sql({ dialect: MySQL, upperCaseKeywords: true, schema: schema ? Object.fromEntries(Object.entries(schema).map(([t, c]) => [t, [...c]])) : undefined });
+
+/** A SQL or Python editor (CodeMirror 6). Escape, then Tab, leaves the editor with the keyboard. */
+export function CodeEditor({ value, onChange, onRun, language = 'sql', schema, label, placeholder, readOnly }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const language = useRef(new Compartment());
+  const languageConf = useRef(new Compartment());
   const callbacks = useRef({ onChange, onRun });
   useEffect(() => {
     callbacks.current = { onChange, onRun };
@@ -68,7 +76,7 @@ export function CodeEditor({ value, onChange, onRun, schema, label, placeholder,
           highlightActiveLine(),
           autocompletion(),
           keymap.of([{ key: 'Mod-Enter', run }, ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab]),
-          language.current.of(sql({ dialect: MySQL, upperCaseKeywords: true })),
+          languageConf.current.of(languageSupport(language, schema)),
           syntaxHighlighting(highlight),
           theme,
           EditorView.lineWrapping,
@@ -83,7 +91,7 @@ export function CodeEditor({ value, onChange, onRun, schema, label, placeholder,
     });
     view.current = v;
     return () => v.destroy();
-    // Created once; value, schema and readOnly changes are applied below.
+    // Created once; value, language and schema changes are applied below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -94,8 +102,8 @@ export function CodeEditor({ value, onChange, onRun, schema, label, placeholder,
   }, [value]);
 
   useEffect(() => {
-    view.current?.dispatch({ effects: language.current.reconfigure(sql({ dialect: MySQL, upperCaseKeywords: true, schema: schema ? Object.fromEntries(Object.entries(schema).map(([t, c]) => [t, [...c]])) : undefined })) });
-  }, [schema]);
+    view.current?.dispatch({ effects: languageConf.current.reconfigure(languageSupport(language, schema)) });
+  }, [language, schema]);
 
   return <div ref={host} className={styles.editor} data-readonly={readOnly || undefined} />;
 }

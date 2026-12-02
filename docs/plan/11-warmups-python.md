@@ -42,8 +42,19 @@ dataset: food-preferences                    # optional; files available under /
 
 - The KMeans warmup from the fixture, with reference solutions written for the five exercises and both bonuses. Its data: download the Google Sheet once (sheet id and gid are in the fixture's first cell), replace the `student` index with `student_01`, `student_02`, ... (shuffled so the order doesn't reveal names), drop any other identifying columns (the original already drops `favorite_color`), and commit it as dataset `food-preferences`. The setup cell then reads `/data/food-preferences.csv` instead of the sheet. Check the snapshot for free-text cells that could identify someone before committing.
 
+## As built
+
+- **Pyodide 314.0.8** (Python 3.14, pandas 3, scikit-learn 1.8, matplotlib 3.10), pinned through the npm package; the browser loads the runtime and wheels from jsDelivr for exactly that version. seaborn isn't in Pyodide's distribution and comes from PyPI via micropip. Node tests use the same package and harness (`scripts/python.ts`).
+- **No expected values at build time** (as for SQL): `variable` and `output` checks run the solutions in a second, reference namespace in the same interpreter, built up to the checked task and reused while the student moves forward. Random states are saved and restored around it, so it doesn't change the student's random numbers. `scripts/warmups.test.ts` runs every solution in order and checks it with its own task's check.
+- **Checks**: `assert` blocks run on a copy of the student's namespace, and the assert message is what students see. A `### Check` alone implies `check=assert`. Variable comparisons treat lists, arrays, Series and DataFrames holding the same data as equal and explain the first difference (missing, type, shape, value). Numpy scalars are shown as plain numbers.
+- **Datasets** may be text data files (`files: [x.csv]`), zipped at build time and unpacked to `/data/`; a dump is available to Python as `/data/<id>.sqlite`.
+- **Notebook UI**: the setup runs automatically and is shown collapsed with its output. After Stop, a timeout or Restart, tasks that build on earlier ones offer "Run all above" (with the code in their editors). Bonus tasks (`.bonus`) are tagged and don't count towards 100 %.
+- **Importer** (`src/content/importers/notebook.ts`): `.ipynb` and Jupytext `.py`; `<br>` in Colab Markdown becomes a paragraph break; packages are guessed from imports and the usual aliases (`sns.` in a hint means seaborn). URLs in the setup (f-strings filled in from simple assignments) can be snapshotted into a new dataset in the same pull request, after the instructor confirms there is no personal data. The editor can't add datasets, so a warmup with a snapshot is published from the import page.
+- **Seed**: `kmeans-food-preferences` with dataset `food-preferences` (12 students as `student_01` … `student_12` in shuffled order, favourite colour dropped; the ages stay, as a feature). The prompts now name the variables and fix `StandardScaler`, 3 clusters and `random_state=42` so checks can compare: task 2 is a `variable` check, the others use asserts. The bonus hint's `'K'` (the plot uses `'k'`) is fixed.
+- **First load** (measured 2026-12-02 on a MacBook, headless Chromium, empty cache): Python ready for the KMeans warmup (pandas, scikit-learn, matplotlib, seaborn) in 13–14 s, with the page naming each package as it loads; the e2e fixture with pandas and matplotlib in about 9 s. Later visits load from the browser cache.
+
 ## Acceptance
 
 - The fixture notebook imports into a warmup with setup, 5 tasks + 2 bonus tasks and hints.
 - In the browser, the KMeans warmup runs end to end with plots; a `variable` check passes for a correct solution and explains a wrong one.
-- First load time with scikit-learn is shown and acceptable on a typical laptop (measure and record in this file).
+- First load time with scikit-learn is shown and acceptable on a typical laptop (measure and record in this file): 13–14 s on the first visit, see "As built".

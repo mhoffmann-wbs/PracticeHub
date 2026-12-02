@@ -7,7 +7,8 @@ import { parseYaml } from './yaml.ts';
 
 // Datasets for warmups: content/datasets/<id>/dataset.yml plus the data. A MySQL dump is
 // converted to SQLite when the site is built (scripts/datasets.ts) and published as
-// datasets/<id>.sqlite.gz.
+// datasets/<id>.sqlite.gz; data files (CSV and other text) are zipped into datasets/<id>.zip,
+// and Python warmups read them under /data/.
 
 export const DATASETS_DIR = 'datasets';
 
@@ -17,15 +18,17 @@ export const datasetFileSchema = z.strictObject({
   /** Where the data comes from and under which licence. */
   source: z.string().trim().min(1).optional(),
   /** The MySQL dump in this folder. */
-  dump: z.string().regex(/^[\w.-]+\.sql$/, 'must be the name of a .sql file in this folder'),
+  dump: z.string().regex(/^[\w.-]+\.sql$/, 'must be the name of a .sql file in this folder').optional(),
+  /** Or: data files in this folder (text only: the repository holds no binary data). */
+  files: z.array(z.string().regex(/^[\w.-]+\.(csv|tsv|json|txt)$/, 'must be the name of a .csv, .tsv, .json or .txt file in this folder')).min(1).optional(),
 });
 export type DatasetFile = z.infer<typeof datasetFileSchema>;
 
 export interface Dataset extends DatasetRef {
   description?: string;
   source?: string;
-  /** Path of the dump, relative to content/. */
-  dumpPath: string;
+  /** Paths of the dump or the data files, relative to content/. */
+  sources: string[];
 }
 
 /** Every dataset folder's dataset.yml, checked; the version is a hash of its files. */
@@ -41,10 +44,16 @@ export function parseDatasets(files: readonly SourceFile[], issues: Issue[]): Ma
     const parsed = parseYaml(yml.text, datasetFileSchema, yml.path);
     issues.push(...parsed.issues);
     if (!parsed.data) continue;
-    const dumpPath = `${DATASETS_DIR}/${id}/${parsed.data.dump}`;
-    const dump = own.find((f) => f.path === dumpPath);
-    if (!dump) {
-      issues.push({ severity: 'error', file: yml.path, line: parsed.lineOf(['dump']), message: `${parsed.data.dump} is not in the folder` });
+    const { dump, files: dataFiles } = parsed.data;
+    if (!dump === !dataFiles) {
+      issues.push({ severity: 'error', file: yml.path, message: 'name either a MySQL dump (dump: x.sql) or data files (files: [x.csv])' });
+      continue;
+    }
+    const names = dump ? [dump] : dataFiles!;
+    const sources = names.map((name) => own.find((f) => f.path === `${DATASETS_DIR}/${id}/${name}`));
+    const missing = names.filter((_, i) => !sources[i]);
+    if (missing.length) {
+      issues.push({ severity: 'error', file: yml.path, line: parsed.lineOf([dump ? 'dump' : 'files']), message: `${missing.join(', ')} not in the folder` });
       continue;
     }
     datasets.set(id, {
@@ -52,17 +61,19 @@ export function parseDatasets(files: readonly SourceFile[], issues: Issue[]): Ma
       title: parsed.data.title,
       ...(parsed.data.description ? { description: parsed.data.description } : {}),
       ...(parsed.data.source ? { source: parsed.data.source } : {}),
-      file: `${DATASETS_DIR}/${id}.sqlite.gz`,
-      version: hash(`${yml.text}\n${dump.text}`),
-      dumpPath,
+      file: `${DATASETS_DIR}/${id}.${dump ? 'sqlite.gz' : 'zip'}`,
+      version: hash([yml.text, ...sources.map((f) => f!.text)].join('\n')),
+      kind: dump ? 'sqlite' : 'files',
+      ...(dataFiles ? { files: dataFiles } : {}),
+      sources: sources.map((f) => f!.path),
     });
   }
   for (const f of own) {
     const id = f.path.split('/')[1];
-    const used = [...datasets.values()].some((d) => d.dumpPath === f.path) || f.path.endsWith('/dataset.yml');
-    if (!used) issues.push({ severity: 'warning', file: f.path, message: id && datasets.has(id) ? 'ignored: not the dump named in dataset.yml' : 'ignored: datasets are folders with a dataset.yml' });
+    const used = [...datasets.values()].some((d) => d.sources.includes(f.path)) || f.path.endsWith('/dataset.yml');
+    if (!used) issues.push({ severity: 'warning', file: f.path, message: id && datasets.has(id) ? 'ignored: not named in dataset.yml' : 'ignored: datasets are folders with a dataset.yml' });
   }
   return datasets;
 }
 
-export const datasetRef = ({ id, title, file, version }: Dataset): DatasetRef => ({ id, title, file, version });
+export const datasetRef = ({ id, title, file, version, kind, files }: Dataset): DatasetRef => ({ id, title, file, version, kind, ...(files ? { files } : {}) });

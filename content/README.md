@@ -9,8 +9,8 @@ Everything students practise lives here as files. Instructors can also create an
 - `materials/<id>.md`: learning material pages.
 - `quizzes/<id>.md`: quizzes.
 - `flashcards/<id>/`: flashcard packs, one folder each.
-- `warmups/<id>.md`: SQL warmups.
-- `datasets/<id>/`: datasets for warmups (`dataset.yml` and a MySQL dump).
+- `warmups/<id>.md`: SQL and Python warmups.
+- `datasets/<id>/`: datasets for warmups (`dataset.yml` and a MySQL dump, or data files such as CSV).
 
 Formats of the other content types are added here as they are built (see `docs/plan/`). Quickest way to start a quiz from a Mentimeter export: `npm run import:mentimeter -- export.xlsx content/quizzes/my-quiz.md --title "My quiz" --strip-hints`, then set courses and topics.
 
@@ -139,7 +139,7 @@ importedFrom: { url: https://github.com/mhoffmann-wbs/PCEP_prep/tree/main/src/co
 
 ## Datasets
 
-A folder `datasets/<id>/` with a `dataset.yml` and a MySQL dump (as `mysqldump` writes it). The site converts the dump to SQLite when it's built; students download it once (it's cached in their browser).
+A folder `datasets/<id>/` with a `dataset.yml` and either a MySQL dump (as `mysqldump` writes it) or data files. The site converts a dump to SQLite when it's built and zips data files; students download a dataset once (it's cached in their browser).
 
 ```yaml
 title: Museum paintings
@@ -148,11 +148,19 @@ source: Where the data comes from and its licence.
 dump: atlas.sql
 ```
 
-Tables, keys (as indexes) and views carry over; stored functions and procedures don't (SQLite has none), and the build says so. Keep datasets small: students download all of it.
+```yaml
+title: Food preferences
+source: Survey in a class, anonymised.
+files: [food-preferences.csv]   # .csv, .tsv, .json or .txt in this folder
+```
+
+- A dump's tables, keys (as indexes) and views carry over; stored functions and procedures don't (SQLite has none), and the build says so. SQL warmups need a dump.
+- Python warmups read a dataset's files under `/data/` (`pd.read_csv("/data/food-preferences.csv")`); a dump is there as `/data/<id>.sqlite`.
+- The repository is public: no names or other personal data. Keep datasets small: students download all of it.
 
 ## Warmups
 
-Extra front matter: `dataset` (a folder in `datasets/`), `series` (warmups with the same series are linked, e.g. one per course day) and `order` (the position in the series). `language` is `sql` (Python comes later).
+Extra front matter: `language` (`sql`, the default, or `python`), `dataset` (a folder in `datasets/`), `series` (warmups with the same series are linked, e.g. one per course day), `order` (the position in the series), `timeout` (seconds a run may take; 15 for SQL, 30 for Python) and, for Python, `packages` (loaded before the first run: Pyodide's own such as `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `scipy`, others such as `seaborn` from PyPI).
 
 Text before the first task is the introduction; a `### Setup` there is code run before every task (for example a temporary table several tasks use). Each task is a `##` heading with an id (`npm run content:ids` adds missing ones; never change them):
 
@@ -194,4 +202,63 @@ SELECT DISTINCT `name` FROM works JOIN product_prices USING(work_id) WHERE style
 - Alternative solutions must give the same result as the solution; `npm test` runs them all on the dataset.
 - Students' MySQL runs on SQLite in the browser: common date and string functions, `CREATE TEMPORARY TABLE … AS (…)`, `SHOW TABLES` and `DESCRIBE` work; stored procedures, user variables and `INTERVAL` arithmetic don't, and dividing two integers rounds down (`5/2` is 2).
 
-The course's SQL scripts (one `-- SQL-2 Warmup: …` block per day, numbered task comments, and optionally the same with solutions after `-- 1.` markers) can be imported in the app (Warmups → Import SQL script).
+The course's SQL scripts (one `-- SQL-2 Warmup: …` block per day, numbered task comments, and optionally the same with solutions after `-- 1.` markers) can be imported in the app (Warmups → Import warmups).
+
+### Python warmups
+
+Like a notebook: the setup runs first, then every task in one shared namespace, so task 3 can use the variables of tasks 1 and 2. Students run tasks in order ("Run all above" helps after a restart); the last expression of a task is shown (DataFrames as tables), and matplotlib or seaborn figures appear below it.
+
+````markdown
+---
+id: kmeans-food-preferences
+title: K-means on food preferences
+courses: [data-science]
+topics: [python, clustering]
+language: python
+dataset: food-preferences
+packages: [pandas, scikit-learn, matplotlib, seaborn]
+---
+
+Introduction.
+
+### Setup
+
+```python
+import pandas as pd
+foods_df = pd.read_csv("/data/food-preferences.csv", index_col="student")
+```
+
+## Scale the food data {#t-sc02 check=variable:scaled_data}
+
+Fit a `StandardScaler` to `foods_df` and transform it. Call the result `scaled_data`.
+
+### Starter
+
+```python
+# Your code here
+```
+
+### Solution
+
+```python
+scaled_data = scaler.fit_transform(foods_df)
+```
+
+## Loop over k {#t-bn06 .bonus}
+
+…
+
+### Check
+
+```python
+assert list(scores_df["k"]) == list(range(2, 8)), "scores_df should have one row for every k from 2 to 7."
+```
+````
+
+- Checks (heading attribute `check=`): `none` (the default: students mark the task done), `variable:<name>` (the student's variable is compared with the one the solutions produce: numbers with `tolerance=`, absolute, lists, arrays, pandas Series and DataFrames; types that hold the same data, such as a list and an array, count as equal), `output` (what the code prints must match the solution's, line by line) or `assert` (a `### Check` block of asserts runs on a copy of the student's variables; the assert's message is what students see; a `### Check` alone implies `check=assert`).
+- For `variable` and `output`, the solutions of the earlier tasks run in their own namespace up to this task. Fix randomness (`random_state=42`) and say in the task which variable to use, or correct answers won't match. When a task leaves choices open (which scaler, how many clusters), check with asserts instead.
+- `.bonus` tasks are optional: they don't count towards 100 %.
+- `npm test` runs every solution in order and checks it against its own task's check (Pyodide under Node; packages are downloaded once into `node_modules/.cache/pyodide/`).
+- Reading data from URLs works only where the server allows it (CORS); snapshot the data into a dataset instead.
+
+Jupyter and Colab notebooks (`.ipynb`, or Jupytext `.py` files with `# %%` cells) can be imported too: Markdown headings like `Exercise 1: …`, `Task`, `Aufgabe` or `Bonus: …` start tasks (a missing space after the `#` is fine), cells after a `Hint` heading become the hint, code cells in a task the starter, code before the first task the setup. A second notebook with solutions is matched by task order. When the setup reads a URL, the importer offers to snapshot it into a new dataset in the same pull request.

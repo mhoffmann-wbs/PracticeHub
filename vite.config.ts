@@ -11,6 +11,8 @@ export default defineConfig({
   // Unit tests don't need the content build (and shouldn't fail on content errors).
   plugins: [react(), ...(process.env.VITEST ? [] : [contentPlugin()])],
   worker: { format: 'es' },
+  // Pyodide must not be pre-bundled: it locates its own files at runtime.
+  optimizeDeps: { exclude: ['pyodide'] },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],

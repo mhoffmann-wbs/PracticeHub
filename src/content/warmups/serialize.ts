@@ -1,5 +1,5 @@
 import { stringify } from 'yaml';
-import type { Warmup, WarmupMeta, WarmupTask } from './model.ts';
+import { defaultCheck, type CodeLanguage, type Warmup, type WarmupMeta, type WarmupTask } from './model.ts';
 
 // Warmup → Markdown, the inverse of parse.ts (parseWarmup(serializeWarmup(w)) gives w back). Used
 // by the importer and the editor, so they produce the repo format.
@@ -19,6 +19,8 @@ export function serializeWarmupFrontMatter(meta: WarmupMeta): string {
   if (meta.dataset) lines.push(`dataset: ${meta.dataset}`);
   if (meta.series) lines.push(`series: ${meta.series}`);
   if (meta.order !== undefined) lines.push(`order: ${meta.order}`);
+  if (meta.packages.length) lines.push(`packages: ${list(meta.packages)}`);
+  if (meta.timeout !== undefined) lines.push(`timeout: ${meta.timeout}`);
   return `---\n${lines.join('\n')}\n---\n`;
 }
 
@@ -29,10 +31,13 @@ function fence(code: string, language: string): string {
   return `${ticks}${language}\n${code.replace(/\n+$/, '')}\n${ticks}`;
 }
 
-function task(t: WarmupTask, language: string): string {
+function task(t: WarmupTask, language: CodeLanguage): string {
   const attrs = [`#${t.id}`];
-  const defaultCheck = t.solution !== undefined ? 'result' : 'none';
-  if (t.check !== defaultCheck) attrs.push(`check=${t.check}`);
+  if (t.bonus) attrs.push('.bonus');
+  // A "### Check" implies check=assert, as in parse.ts.
+  const implied = t.checkCode !== undefined && language === 'python' ? 'assert' : defaultCheck(language, t.solution !== undefined);
+  if (t.check === 'variable') attrs.push(`check=variable:${t.variable ?? ''}`);
+  else if (t.check !== implied) attrs.push(`check=${t.check}`);
   if (t.tolerance !== undefined) attrs.push(`tolerance=${t.tolerance}`);
   if (t.columns !== 'positions') attrs.push(`columns=${t.columns}`);
   const parts = [`## ${t.title.replace(/\s*\n\s*/g, ' ')} {${attrs.join(' ')}}`];
@@ -42,6 +47,7 @@ function task(t: WarmupTask, language: string): string {
   if (t.setup) parts.push(`### Setup\n\n${fence(t.setup, language)}`);
   if (t.solution !== undefined) parts.push(`### Solution\n\n${fence(t.solution, language)}`);
   for (const alt of t.alternatives) parts.push(`### Alternative solution\n\n${fence(alt, language)}`);
+  if (t.checkCode !== undefined) parts.push(`### Check\n\n${fence(t.checkCode, language)}`);
   return parts.join('\n\n');
 }
 

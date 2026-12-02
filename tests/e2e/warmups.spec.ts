@@ -92,3 +92,78 @@ test('an instructor imports the SQL warmup scripts and publishes them in one pul
   await page.getByRole('button', { name: 'Check solutions' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: /the solution runs \(\d+ rows?\), alternatives agree/ })).toHaveCount(2);
 });
+
+test('a student runs Python in the browser: notebook namespace, checks, plots', async ({ page }, testInfo) => {
+  // Pyodide and pandas come from the CDN (tens of MB); the phone project would only download them again.
+  test.skip(testInfo.project.name === 'phone', 'same code path as desktop');
+  test.setTimeout(240_000);
+  await signUp(page, uniqueEmail('python'), 'Pia');
+  await page.goto('./#/warmups/python-basics-warmup');
+  await expect(page.getByText(/Python is ready \(started in [\d.]+ s\)/)).toBeVisible({ timeout: 180_000 });
+  await expect(page.getByText('/data/grades.csv', { exact: true })).toBeVisible();
+  await expect(page.getByText('0 of 2 tasks solved (bonus: 0 of 1)')).toBeVisible();
+
+  const code = async (n: number, text: string) => {
+    const editor = page.getByRole('textbox', { name: `Your Python for task ${n}` });
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Delete');
+    await page.keyboard.insertText(text);
+    await page.keyboard.press('Escape');
+  };
+
+  // The setup's variables are there; a DataFrame shows as a table, errors as a traceback.
+  const first = task(page, 'Mean grade');
+  await code(1, 'grades.head(2)');
+  await first.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(first.getByRole('region', { name: 'Result of task 1' }).getByRole('row')).toHaveCount(3);
+  await code(1, 'mean_grade = grades["grade"].max()');
+  await first.getByRole('button', { name: 'Check' }).click();
+  await expect(first.getByText("mean_grade differs from the solution's:")).toBeVisible();
+  await expect(first.getByText(/expected 2\.06\d*, got 3\.3/)).toBeVisible();
+  await code(1, 'mean_grade = grades.grade.mean()');
+  await first.getByRole('button', { name: 'Check' }).click();
+  await expect(first.getByText('Correct: matches the reference solution.')).toBeVisible();
+
+  // Asserts give the author's message; variables from task 1 live on.
+  const second = task(page, 'Best student');
+  await code(2, 'best = grades.loc[grades["grade"].idxmax(), "name"]\nprint(mean_grade)');
+  await second.getByRole('button', { name: 'Check' }).click();
+  await expect(second.getByText('best should be the name of the student with the lowest grade.')).toBeVisible();
+  await expect(second.getByText(/2\.06\d*/)).toBeVisible();
+  await code(2, 'best = grades.sort_values("grade").name.iloc[0]');
+  await second.getByRole('button', { name: 'Check' }).click();
+  await expect(second.getByText('Correct: matches the reference solution.')).toBeVisible();
+  await expect(page.getByText('2 of 2 tasks solved (bonus: 0 of 1)')).toBeVisible();
+
+  // Plots come back as images; a traceback starts at the student's code.
+  const plot = task(page, 'Plot');
+  await code(3, 'grades.plot.scatter(x="hours", y="grade")');
+  await plot.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(plot.getByRole('img', { name: 'Figure 1 of Result of task 3' })).toBeVisible();
+  await code(3, 'x = 1\ny = x / 0');
+  await plot.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(plot.getByText(/File "<task 3>", line 2[\s\S]*ZeroDivisionError: division by zero/)).toBeVisible();
+
+  // Restarting forgets the namespace: later tasks offer to run the ones above.
+  await page.getByRole('button', { name: 'Restart Python' }).click();
+  await expect(page.getByText(/Python is ready/)).toBeVisible({ timeout: 60_000 });
+  await expect(second.getByText("This task builds on the one above, which hasn't run since Python started.")).toBeVisible();
+  await second.getByRole('button', { name: 'Run all above' }).click();
+  await expect(second.getByText(/builds on/)).toHaveCount(0);
+});
+
+test('an instructor imports a Colab notebook into a Python warmup', async ({ page }) => {
+  await fakeGitHub(page, {});
+  await signIn(page, SEED.instructor.email, './#/warmups/import');
+  await page.locator('input[type=file]').first().setInputFiles('tests/fixtures/warmups/python-kmeans.ipynb');
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '1 warmup' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Python kmeans' })).toContainText('7 tasks · 0 with solutions');
+  // The setup reads a Google Sheet: it can be snapshotted into a dataset.
+  await expect(page.getByRole('button', { name: 'Snapshot into a dataset' })).toBeVisible();
+  await page.getByRole('listitem').filter({ hasText: 'Python kmeans' }).getByRole('button', { name: 'Open in the editor' }).click();
+  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('python');
+  await expect(page.getByLabel('Python packages')).toHaveValue('pandas, scikit-learn, seaborn');
+  await expect(page.getByText('7 tasks, 0 with a solution.')).toBeVisible();
+});

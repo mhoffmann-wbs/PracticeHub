@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import tasksSql from '../../../tests/fixtures/warmups/sql-museum.sql?raw';
 import solutionSql from '../../../tests/fixtures/warmups/sql-museum.solution.sql?raw';
+import kmeansNotebook from '../../../tests/fixtures/warmups/python-kmeans.ipynb?raw';
 import { buildContent } from '../build';
 import type { SourceFile } from '../contentType';
+import { detectPackages, findDataUrls, importNotebook, withSnapshot } from '../importers/notebook';
 import { importSqlWarmups } from '../importers/sqlWarmups';
 import { formatIssue } from '../issues';
 import { warmupItemSchema, warmupKeySchema } from './model';
@@ -84,6 +86,7 @@ describe('warmups', () => {
       alternatives: ['-- with the temporary table\nSELECT AVG(sale_price) FROM product_prices;'],
       check: 'result',
       columns: 'positions',
+      bonus: false,
     });
     expect(warmup?.tasks[1]).toMatchObject({ check: 'none', tolerance: 0.5, columns: 'names', starter: '', alternatives: [] });
   });
@@ -103,7 +106,7 @@ describe('warmups', () => {
     ]);
     expect(messages('## T {#t-1 check=result}\n### Solution\nnot code\n### Notes\nx\n')).toEqual([
       'x.md:7: "### Solution" needs a code block (```sql … ```)',
-      'x.md:9: unknown section "### Notes" (use Hint, Starter, Setup, Solution or Alternative solution)',
+      'x.md:9: unknown section "### Notes" (use Hint, Starter, Setup, Solution, Alternative solution or Check)',
       'x.md:6: check=result needs a "### Solution"',
     ]);
   });
@@ -111,7 +114,7 @@ describe('warmups', () => {
   it('builds the item without solutions and the key, with the dataset', () => {
     const result = buildContent([...vocab, { path: 'warmups/sql-2.md', text: WARMUP }]);
     expect(result.issues.map(formatIssue)).toEqual([]);
-    expect(result.catalog?.datasets).toEqual([{ id: 'museum', title: 'Museums', file: 'datasets/museum.sqlite.gz', version: expect.any(String) }]);
+    expect(result.catalog?.datasets).toEqual([{ id: 'museum', title: 'Museums', file: 'datasets/museum.sqlite.gz', version: expect.any(String), kind: 'sqlite' }]);
     expect(result.catalog?.entries).toEqual([expect.objectContaining({ key: 'warmup:sql-2', count: 2, series: 'sql-warmups', order: 2 })]);
     const item = warmupItemSchema.parse(JSON.parse(result.outputs.get('warmup/sql-2.json')!));
     expect(item.dataset?.id).toBe('museum');
@@ -121,6 +124,172 @@ describe('warmups', () => {
     expect(key.tasks['t-1']?.alternatives).toHaveLength(1);
     const unknown = buildContent([...vocab, { path: 'warmups/x.md', text: WARMUP.replace('dataset: museum', 'dataset: zoo') }]);
     expect(unknown.issues.map(formatIssue)).toEqual(['warmups/x.md:6: unknown dataset "zoo" (content/datasets/)']);
+  });
+});
+
+const PYTHON = `---
+id: py-1
+title: Python warmup
+courses: [data-analytics]
+topics: [sql]
+language: python
+dataset: grades
+packages: [pandas, scikit-learn]
+timeout: 60
+---
+
+Grades of a class.
+
+### Setup
+
+\`\`\`python
+import pandas as pd
+df = pd.read_csv("/data/grades.csv")
+\`\`\`
+
+## Mean grade {#t-1 check=variable:mean}
+
+### Starter
+
+\`\`\`python
+# Your code here
+\`\`\`
+
+### Solution
+
+\`\`\`python
+mean = df.grade.mean()
+\`\`\`
+
+## Print it {#t-2 check=output tolerance=0.01}
+
+### Solution
+
+\`\`\`python
+print(mean)
+\`\`\`
+
+## Best student {#t-3 .bonus}
+
+### Solution
+
+\`\`\`python
+best = df.grade.idxmax()
+\`\`\`
+
+### Check
+
+\`\`\`python
+assert best == 2, "not the best"
+\`\`\`
+
+## Explore {#t-4}
+
+Anything goes.
+`;
+
+const pythonVocab: SourceFile[] = [
+  ...vocab,
+  { path: 'datasets/grades/dataset.yml', text: 'title: Grades\nfiles: [grades.csv]\n' },
+  { path: 'datasets/grades/grades.csv', text: 'name,grade\na,1\nb,3\n' },
+];
+
+describe('Python warmups', () => {
+  it('parse: packages, timeout, variable, output and assert checks, bonus tasks; serialize round-trips', () => {
+    const { warmup, issues } = parseWarmup(PYTHON, 'warmups/py-1.md');
+    expect(issues).toEqual([]);
+    expect(warmup?.meta).toMatchObject({ language: 'python', packages: ['pandas', 'scikit-learn'], timeout: 60 });
+    expect(warmup?.tasks.map((t) => [t.id, t.check, t.variable, t.bonus, t.checkCode])).toEqual([
+      ['t-1', 'variable', 'mean', false, undefined],
+      ['t-2', 'output', undefined, false, undefined],
+      ['t-3', 'assert', undefined, true, 'assert best == 2, "not the best"'],
+      ['t-4', 'none', undefined, false, undefined],
+    ]);
+    expect(serializeWarmup(warmup!)).toBe(PYTHON);
+  });
+
+  it('reports checks that the language has no use for, and incomplete ones', () => {
+    const messages = (attrs: string, sections = '') => parseWarmup(`---\nid: x\ntitle: X\ncourses: [data-analytics]\nlanguage: python\n---\n## T {#t-1 ${attrs}}\n${sections}`, 'x.md').issues.map((i) => i.message);
+    expect(messages('check=result')).toEqual(['check must be none, output, variable:<name>, assert for python']);
+    expect(messages('check=variable', '### Solution\n```python\nx = 1\n```\n')).toEqual(['check=variable needs a variable name, e.g. check=variable:scores']);
+    expect(messages('check=output')).toEqual(['check=output needs a "### Solution"']);
+    expect(messages('check=assert')).toEqual(['check=assert needs a "### Check" with the asserts']);
+    expect(messages('check=none', '### Check\n```python\nassert True\n```\n')).toEqual(['"### Check" is only used with check=assert']);
+    expect(parseWarmup(`---\nid: x\ntitle: X\ncourses: [data-analytics]\n---\n## T {#t-1 check=output}\n`, 'x.md').issues.map((i) => i.message)).toEqual(['check must be result, result-ordered, none for sql']);
+  });
+
+  it('builds with a data-file dataset; the asserts go to the key', () => {
+    const result = buildContent([...pythonVocab, { path: 'warmups/py-1.md', text: PYTHON }]);
+    expect(result.issues.map(formatIssue)).toEqual([]);
+    expect(result.catalog?.datasets.find((d) => d.id === 'grades')).toEqual({ id: 'grades', title: 'Grades', file: 'datasets/grades.zip', version: expect.any(String), kind: 'files', files: ['grades.csv'] });
+    const item = warmupItemSchema.parse(JSON.parse(result.outputs.get('warmup/py-1.json')!));
+    expect(item).toMatchObject({ language: 'python', packages: ['pandas', 'scikit-learn'], timeout: 60 });
+    expect(item.tasks.map((t) => [t.check, t.variable, t.bonus])).toEqual([['variable', 'mean', false], ['output', undefined, false], ['assert', undefined, true], ['none', undefined, false]]);
+    expect(result.outputs.get('warmup/py-1.json')).not.toContain('not the best');
+    expect(warmupKeySchema.parse(JSON.parse(result.outputs.get('warmup/py-1.key.json')!)).tasks['t-3']?.check).toBe('assert best == 2, "not the best"');
+    // A database warmup can't use data files, and packages are for Python.
+    const sql = PYTHON.replace('language: python\n', '').replace(/## Mean[\s\S]*/, '## T {#t-1}\n');
+    expect(buildContent([...pythonVocab, { path: 'warmups/x.md', text: sql }]).issues.map(formatIssue)).toEqual([
+      'warmups/x.md:6: dataset "grades" has data files, not a database: only Python warmups can use it',
+      'warmups/x.md:7: packages are for Python warmups',
+    ]);
+  });
+
+  it('datasets name a dump or data files that exist', () => {
+    const issues = (yml: string) => buildContent([...vocab, { path: 'datasets/d/dataset.yml', text: yml }, { path: 'datasets/d/a.csv', text: 'x\n1\n' }]).issues.map(formatIssue);
+    expect(issues('title: D\nfiles: [a.csv, b.csv]\n')).toEqual(['datasets/d/dataset.yml:2: b.csv not in the folder', 'datasets/d/a.csv: warning: ignored: datasets are folders with a dataset.yml']);
+    expect(issues('title: D\n')).toContainEqual('datasets/d/dataset.yml: name either a MySQL dump (dump: x.sql) or data files (files: [x.csv])');
+    expect(issues('title: D\nfiles: [a.xlsx]\n')[0]).toMatch(/must be the name of a \.csv, \.tsv, \.json or \.txt file/);
+  });
+});
+
+describe('importing notebooks', () => {
+  it('turns the Colab fixture into a warmup: setup, 5 tasks + 2 bonus tasks, hints, starters', () => {
+    const { warmup, issues } = importNotebook(kmeansNotebook, undefined, 'python-kmeans.ipynb');
+    expect(warmup?.meta).toMatchObject({ id: 'python-kmeans', title: 'Python kmeans', language: 'python', packages: ['pandas', 'scikit-learn', 'seaborn'] });
+    expect(warmup?.setup).toMatch(/^import pandas as pd\n\nsheet_id = '1gYX/);
+    expect(warmup?.tasks.map((t) => [t.title, t.bonus])).toEqual([
+      ['Import a scaler and initialize it', false],
+      ['Scale the food data using your scaler', false],
+      ['Initialize a K-means model and fit it to the scaled data', false],
+      ['Extract the labels from the fit model, add them to the original data frame, and sort it by the cluster assignments to more easily see the groupings', false],
+      ['Get the inertia and silhouette score of the results', false],
+      ['Write a loop to get the inertia and silhouette scores for different values of k (try a range from 2 to 7)', true],
+      ['Plot the inertia and silhouette scores to decide on a number of clusters', true],
+    ]);
+    expect(warmup?.tasks.every((t) => t.starter === '# Your code here' && t.hint && t.check === 'none' && !t.solution)).toBe(true);
+    // <br> becomes a paragraph break (Markdown here has no raw HTML).
+    expect(warmup?.tasks[0]?.hint).toMatch(/documentation\n\nAt the very top/);
+    expect(warmup?.tasks[1]?.hint).toBe('`scaled_data = scaler.fit_transform(data)`');
+    expect(issues.map((i) => i.message)).toEqual([
+      'the setup reads https://docs.google.com/spreadsheets/d/1gYXqOBLEYIr99YmKGq2nIvK3CJmoWzsvwfwR9adfo2w/export?format=csv&gid=18136796: snapshot it into a dataset, so the warmup doesn\'t depend on an outside file',
+    ]);
+    // A valid file once courses are set.
+    expect(parseWarmup(serializeWarmup({ ...warmup!, meta: { ...warmup!.meta, courses: ['data-science'] } }), 'x.md').issues).toEqual([]);
+  });
+
+  it('matches a solutions notebook by task order; reads Jupytext scripts', () => {
+    const tasks = '# %% [markdown]\n# # Pandas warmup\n# Some intro.\n\n# %%\nimport pandas as pd\n\n# %% [markdown]\n# ## Task 1: Make a frame\n\n# %%\n# Your code here\n\n# %% [markdown]\n# ### Hint\n\n# %% [markdown]\n# Use `pd.DataFrame`.\n\n# %% [markdown]\n# ## Aufgabe 2 – Zeilen zählen\n';
+    const solutions = tasks.replace('# Your code here', 'df = pd.DataFrame({"a": [1]})') + '\n# %%\nlen(df)\n';
+    const { warmup, issues } = importNotebook(tasks, solutions, 'w.py');
+    expect(issues).toEqual([]);
+    expect(warmup?.meta.title).toBe('Pandas warmup');
+    expect(warmup?.intro).toBe('Some intro.');
+    expect(warmup?.setup).toBe('import pandas as pd');
+    expect(warmup?.tasks.map((t) => [t.title, t.hint, t.starter, t.solution])).toEqual([
+      ['Make a frame', 'Use `pd.DataFrame`.', '# Your code here', 'df = pd.DataFrame({"a": [1]})'],
+      ['Zeilen zählen', undefined, '# Your code here', 'len(df)'],
+    ]);
+    expect(importNotebook('{"cells": []}').issues[0]?.message).toMatch(/^no tasks found/);
+    expect(importNotebook('not a notebook').issues[0]?.message).toMatch(/^no tasks found|^not a notebook/);
+  });
+
+  it('finds packages and data URLs, and points the setup at a snapshot', () => {
+    expect(detectPackages('from sklearn.cluster import KMeans\nimport numpy as np\nsns.relplot()')).toEqual(['numpy', 'scikit-learn', 'seaborn']);
+    const setup = 'sheet_id = "abc"\nurl = f"https://docs.google.com/spreadsheets/d/{sheet_id}/export?format=csv"\ndf = pd.read_csv(url)';
+    const [found] = findDataUrls(setup);
+    expect(found?.url).toBe('https://docs.google.com/spreadsheets/d/abc/export?format=csv');
+    expect(withSnapshot(setup, found!.literal, 'sheet.csv')).toBe('sheet_id = "abc"\nurl = "/data/sheet.csv"\ndf = pd.read_csv(url)');
   });
 });
 

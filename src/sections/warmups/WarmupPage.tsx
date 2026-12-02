@@ -19,6 +19,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { ItemSharing } from '../batches/ItemSharing';
 import { QuizHeader } from '../quizzes/QuizHeader';
+import { PythonWarmup } from './PythonWarmup';
 import { ResultTable } from './ResultTable';
 import { taskProgressSchema, warmupKeyLoader, type TaskProgress } from './state';
 import { TaskCard } from './TaskCard';
@@ -136,6 +137,8 @@ function useDataset(ref: DatasetRef | null): [DatasetState, () => void] {
   return [state, () => setAttempt((n) => n + 1)];
 }
 
+const solvedIn = (tasks: WarmupItem['tasks'], values: Record<string, TaskProgress | undefined>) => tasks.filter((task) => values[task.id]?.solved).length;
+
 function WarmupBody({ item, version }: { item: WarmupItem; version: string }) {
   const { t } = useTranslation();
   const { report, flush } = useItemProgress(item.key, 'warmup');
@@ -143,43 +146,56 @@ function WarmupBody({ item, version }: { item: WarmupItem; version: string }) {
   const stored = useCachedDetails(item.key, taskProgressSchema);
   const progress = stored.values;
   const loadKey = useMemo(() => warmupKeyLoader(item.id, version), [item.id, version]);
-  const [dataset, retry] = useDataset(item.dataset);
-  const schema = useMemo(() => (dataset.status === 'ready' ? Object.fromEntries(dataset.tables.map((tb) => [tb.name, tb.columns])) : undefined), [dataset]);
-  const solved = item.tasks.filter((task) => progress[task.id]?.solved).length;
+  // Bonus tasks don't count towards 100 %.
+  const required = item.tasks.filter((task) => !task.bonus);
+  const bonus = item.tasks.filter((task) => task.bonus);
 
   const update = useCallback(
     (taskId: string, patch: Partial<TaskProgress>, explicit = false) => {
       const next = stored.save(taskId, { solved: false, attempts: 0, viewed: false, ...progress[taskId], ...patch });
-      const done = item.tasks.filter((task) => (task.id === taskId ? next : progress[task.id])?.solved).length;
-      report({ details: { [taskId]: next }, percent: Math.round((done / item.tasks.length) * 100), completed: done === item.tasks.length });
+      const done = solvedIn(required, { ...progress, [taskId]: next });
+      report({ details: { [taskId]: next }, percent: required.length ? Math.round((done / required.length) * 100) : 100, completed: done === required.length });
       if (explicit) flush();
     },
-    [progress, stored, item.tasks, report, flush],
+    [progress, stored, required, report, flush],
   );
 
   return (
     <>
       {item.intro && <Markdown source={item.intro} />}
       <p className={styles.muted}>
-        {t('warmup.solvedCount', { solved, total: item.tasks.length })}
+        {t('warmup.solvedCount', { solved: solvedIn(required, progress), total: required.length })}
+        {bonus.length > 0 && ` ${t('warmup.bonusCount', { solved: solvedIn(bonus, progress), total: bonus.length })}`}
       </p>
-      {item.dataset && <DatasetPanel dataset={item.dataset} state={dataset} onRetry={retry} />}
       {!stored.loaded ? (
         <Skeleton lines={6} />
+      ) : item.language === 'python' ? (
+        <PythonWarmup item={item} progress={progress} onProgress={update} loadKey={loadKey} />
       ) : (
-        item.tasks.map((task, i) => (
-          <TaskCard
-            key={task.id}
-            item={item}
-            task={task}
-            index={i}
-            schema={schema}
-            progress={progress[task.id] ?? { solved: false, attempts: 0, viewed: false }}
-            onProgress={(patch, explicit) => update(task.id, patch, explicit)}
-            loadKey={loadKey}
-          />
-        ))
+        <SqlTasks item={item} progress={progress} onProgress={update} loadKey={loadKey} />
       )}
+    </>
+  );
+}
+
+function SqlTasks({ item, progress, onProgress, loadKey }: Parameters<typeof PythonWarmup>[0]) {
+  const [dataset, retry] = useDataset(item.dataset);
+  const schema = useMemo(() => (dataset.status === 'ready' ? Object.fromEntries(dataset.tables.map((tb) => [tb.name, tb.columns])) : undefined), [dataset]);
+  return (
+    <>
+      {item.dataset && <DatasetPanel dataset={item.dataset} state={dataset} onRetry={retry} />}
+      {item.tasks.map((task, i) => (
+        <TaskCard
+          key={task.id}
+          item={item}
+          task={task}
+          index={i}
+          schema={schema}
+          progress={progress[task.id] ?? { solved: false, attempts: 0, viewed: false }}
+          onProgress={(patch, explicit) => onProgress(task.id, patch, explicit)}
+          loadKey={loadKey}
+        />
+      ))}
     </>
   );
 }

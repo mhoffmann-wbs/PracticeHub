@@ -40,7 +40,8 @@ export const warmupType: ContentTypeDef = {
       });
       const dataset = meta.dataset ? ctx.datasets.get(meta.dataset) : undefined;
       if (meta.dataset && !dataset) issues.push({ severity: 'error', file: file.path, line: lineOf(['dataset']), message: `unknown dataset "${meta.dataset}" (content/datasets/)` });
-      if (meta.language !== 'sql') issues.push({ severity: 'error', file: file.path, line: lineOf(['language']), message: `${meta.language} warmups aren't supported yet` });
+      if (meta.language === 'sql' && dataset?.kind === 'files') issues.push({ severity: 'error', file: file.path, line: lineOf(['dataset']), message: `dataset "${dataset.id}" has data files, not a database: only Python warmups can use it` });
+      if (meta.language === 'sql' && meta.packages.length) issues.push({ severity: 'error', file: file.path, line: lineOf(['packages']), message: 'packages are for Python warmups' });
       if (issues.length > before) continue;
 
       const lang = meta.lang ?? ctx.vocab.site.defaultLanguage;

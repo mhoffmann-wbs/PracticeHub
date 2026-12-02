@@ -51,7 +51,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 8 | [Live quizzes](plan/08-live-quizzes.md) | done ✅ |
 | 9 | [Flashcards](plan/09-flashcards.md) | done ✅ |
 | 10 | [Warmups: SQL](plan/10-warmups-sql.md) | done ✅ |
-| 11 | [Warmups: Python](plan/11-warmups-python.md) | open |
+| 11 | [Warmups: Python](plan/11-warmups-python.md) | done ✅ |
 | 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | open |
 | 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | open |
 | 14 | [Report a problem](plan/14-report-problem.md) | open |
@@ -63,7 +63,6 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 - **Firebase project** (step 3): create it in the console with Firestore in an EU location, then set the repository variables and secret listed in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you). Until then the deployed site runs without accounts.
 - **GitHub OAuth app** for the instructor sign-in (step 6), registered under the repository owner.
-- **Access to the KMeans Google Sheet** (step 11): it is downloaded once, student names are replaced by `student_01`, `student_02`, ..., other identifying columns are dropped, and the snapshot is committed as a dataset. The warmup then no longer reads the sheet.
 
 ## Known limits
 

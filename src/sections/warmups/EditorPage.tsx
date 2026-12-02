@@ -12,7 +12,7 @@ import { addMissingHeadingIds } from '../../content/ids';
 import { slugify, splitFrontMatter } from '../../content/markdown';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import type { Topic } from '../../content/vocabSchema';
-import { newTaskId, type WarmupMeta } from '../../content/warmups/model';
+import { DEFAULT_TIMEOUT, newTaskId, type CodeLanguage, type WarmupMeta } from '../../content/warmups/model';
 import { parseWarmup } from '../../content/warmups/parse';
 import { serializeWarmupFrontMatter } from '../../content/warmups/serialize';
 import { readStored, writeStored } from '../../lib/storage';
@@ -21,7 +21,8 @@ import type { FileChange, GitHub } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
 import { topicsYamlAppend, validateContentFile } from '../../publish/validate';
-import { RunTimeout, sqlRunner } from '../../runners';
+import { pythonRunner, RunTimeout, sqlRunner } from '../../runners';
+import { verifyPythonSolutions } from '../../runners/pythonCore';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Checkbox, Field, FormError, Input, Select } from '../../ui/Field';
@@ -33,7 +34,8 @@ const IMPORT_KEY = 'warmupImport';
 /** Hands an imported warmup (its file) to the editor. */
 export const handOverWarmup = (text: string) => writeStored(IMPORT_KEY, text);
 
-const TEMPLATE_BODY = `Introduction for the students (optional).
+const TEMPLATES: Record<CodeLanguage, string> = {
+  sql: `Introduction for the students (optional).
 
 ## First task {#t-1}
 
@@ -48,7 +50,36 @@ A nudge in the right direction.
 \`\`\`sql
 SELECT 1;
 \`\`\`
-`;
+`,
+  python: `Introduction for the students (optional).
+
+### Setup
+
+\`\`\`python
+import pandas as pd
+\`\`\`
+
+## First task {#t-1 check=variable:answer}
+
+What should the students compute? Name the variable that holds the result.
+
+### Hint
+
+A nudge in the right direction.
+
+### Starter
+
+\`\`\`python
+# Your code here
+\`\`\`
+
+### Solution
+
+\`\`\`python
+answer = 42
+\`\`\`
+`,
+};
 
 /** Instructors: a new warmup (/warmups/repo/new), empty or from the importer. */
 export function RepoNewWarmupPage() {
@@ -101,10 +132,11 @@ const emptyMeta = (catalog: Catalog): WarmupMeta => ({
   visibility: 'public',
   authors: [],
   language: 'sql',
+  packages: [],
   ...(catalog.datasets[0] ? { dataset: catalog.datasets[0].id } : {}),
 });
 
-type SolutionCheck = { task: string; status: 'ok' | 'error' | 'differs'; message?: string; rows?: number };
+type SolutionCheck = { task: string; status: 'ok' | 'error' | 'differs'; message?: string; rows?: number; alternative?: number };
 
 /** Warmup editor: details as a form, the tasks as Markdown (format: content/README.md). */
 function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?: string; sha?: string; source?: string }) {
@@ -112,7 +144,7 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
   const vocab = useVocabulary(catalog);
   const editing = path !== undefined;
   const initial = useMemo(() => {
-    if (!source) return { meta: emptyMeta(catalog), body: TEMPLATE_BODY };
+    if (!source) return { meta: emptyMeta(catalog), body: TEMPLATES.sql };
     const parsed = parseWarmup(source, path ?? 'warmup.md', { draft: true });
     const split = splitFrontMatter(source);
     return { meta: parsed.warmup?.meta ?? emptyMeta(catalog), body: split.body.replace(/^\n+/, '') };
@@ -140,11 +172,44 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
   const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((x) => x !== value));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
   const dataset = catalog.datasets.find((d) => d.id === meta.dataset) ?? null;
+  // SQL needs a database; Python reads any dataset's files.
+  const datasets = catalog.datasets.filter((d) => meta.language === 'python' || d.kind === 'sqlite');
+  const [packages, setPackages] = useState(meta.packages.join(', '));
+
+  const setLanguage = (language: CodeLanguage) => {
+    setMeta({ language, ...(language === 'sql' ? { packages: [] } : {}), ...(language === 'sql' && dataset?.kind === 'files' ? { dataset: undefined } : {}) });
+    if (language === 'sql') setPackages('');
+    // An untouched template follows the language.
+    if (body === TEMPLATES[meta.language]) setBody(TEMPLATES[language]);
+  };
 
   const restore = (next: string) => {
     const restored = parseWarmup(next, 'draft.md', { draft: true }).warmup;
-    if (restored) setMetaState(restored.meta);
+    if (restored) {
+      setMetaState(restored.meta);
+      setPackages(restored.meta.packages.join(', '));
+    }
     setBody(splitFrontMatter(next).body.replace(/^\n+/, ''));
+  };
+
+  /** Python: every solution in order in one namespace, checked as the students' "Check" will. */
+  const checkPythonSolutions = async (warmup: NonNullable<typeof parsed.warmup>): Promise<SolutionCheck[]> => {
+    const timeoutMs = (meta.timeout ?? DEFAULT_TIMEOUT.python) * 1000;
+    await pythonRunner.prepare(meta.packages, dataset);
+    const reports = await verifyPythonSolutions(
+      {
+        restart: (setup) => pythonRunner.restart(setup, timeoutMs),
+        run: (code, name, setup) => pythonRunner.run(code, name, setup, timeoutMs),
+        check: (code, name, spec, setup) => pythonRunner.check(code, name, spec, setup, timeoutMs),
+      },
+      warmup,
+    );
+    return reports.map((r) => ({
+      task: r.title,
+      status: r.status === 'fails' ? 'differs' : r.status,
+      ...(r.message ? { message: r.message } : {}),
+      ...(r.alternative ? { alternative: r.alternative } : {}),
+    }));
   };
 
   /** Runs every solution and alternative on the dataset, as the students' "Check" will. */
@@ -154,7 +219,8 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
     setChecking(true);
     const results: SolutionCheck[] = [];
     try {
-      for (const task of warmup.tasks.filter((x) => x.solution !== undefined)) {
+      if (warmup.meta.language === 'python') results.push(...(await checkPythonSolutions(warmup)));
+      else for (const task of warmup.tasks.filter((x) => x.solution !== undefined)) {
         const setup = [warmup.setup, task.setup].filter(Boolean).join(';\n');
         const run = await sqlRunner.run(dataset, setup, task.solution!);
         if (!run.ok) {
@@ -169,7 +235,7 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
         results.push({ task: task.title, status, rows: run.rowCount });
       }
     } catch (err) {
-      results.push({ task: '', status: 'error', message: err instanceof RunTimeout ? t('warmup.timeout') : t('warmup.failed') });
+      results.push({ task: '', status: 'error', message: err instanceof RunTimeout ? t('warmup.timeout', { seconds: meta.timeout ?? DEFAULT_TIMEOUT[meta.language] }) : t('warmup.failed') });
     } finally {
       setChecks(results);
       setChecking(false);
@@ -285,11 +351,38 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
           ))}
         </fieldset>
         <div className={styles.row}>
+          <Field label={t('warmupEditor.language')}>
+            {(p) => (
+              <Select {...p} value={meta.language} onChange={(e) => setLanguage(e.target.value as CodeLanguage)}>
+                <option value="sql">SQL</option>
+                <option value="python">Python</option>
+              </Select>
+            )}
+          </Field>
+          {meta.language === 'python' && (
+            <Field label={t('warmupEditor.packages')} hint={t('warmupEditor.packagesHint')}>
+              {(p) => (
+                <Input
+                  {...p}
+                  value={packages}
+                  onChange={(e) => {
+                    setPackages(e.target.value);
+                    setMeta({ packages: e.target.value.split(/[\s,]+/).filter(Boolean) });
+                  }}
+                />
+              )}
+            </Field>
+          )}
+          <Field label={t('warmupEditor.timeout')} hint={t('warmupEditor.timeoutHint', { seconds: DEFAULT_TIMEOUT[meta.language] })}>
+            {(p) => <Input {...p} type="number" min={1} max={600} value={meta.timeout ?? ''} onChange={(e) => setMeta({ timeout: e.target.value === '' ? undefined : Math.min(600, Math.max(1, Math.round(Number(e.target.value)))) })} />}
+          </Field>
+        </div>
+        <div className={styles.row}>
           <Field label={t('warmupEditor.dataset')}>
             {(p) => (
               <Select {...p} value={meta.dataset ?? ''} onChange={(e) => setMeta({ dataset: e.target.value || undefined })}>
-                <option value="">{t('warmupEditor.noDataset')}</option>
-                {catalog.datasets.map((d) => (
+                <option value="">{meta.language === 'python' ? t('warmupEditor.noData') : t('warmupEditor.noDataset')}</option>
+                {datasets.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.title}
                   </option>
@@ -333,7 +426,23 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
           <ul className={styles.checkList}>
             {checks.map((c, n) => (
               <li key={n} data-status={c.status}>
-                <strong>{c.task}</strong>: {c.status === 'ok' ? t('warmupEditor.solutionOk', { count: c.rows ?? 0 }) : c.status === 'differs' ? t('warmupEditor.alternativeDiffers') : c.message}
+                <strong>{c.alternative ? t('warmupEditor.alternativeOf', { task: c.task, n: c.alternative }) : c.task}</strong>:{' '}
+                {meta.language === 'python' ? (
+                  c.status === 'ok' ? (
+                    t('warmupEditor.pythonOk')
+                  ) : (
+                    <>
+                      {c.status === 'differs' ? t('warmupEditor.pythonFails') : t('warmupEditor.pythonError')}
+                      {c.message && <pre className={styles.stdout}>{c.message}</pre>}
+                    </>
+                  )
+                ) : c.status === 'ok' ? (
+                  t('warmupEditor.solutionOk', { count: c.rows ?? 0 })
+                ) : c.status === 'differs' ? (
+                  t('warmupEditor.alternativeDiffers')
+                ) : (
+                  c.message
+                )}
               </li>
             ))}
           </ul>

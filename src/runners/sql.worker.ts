@@ -29,7 +29,8 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       res = { id: req.id, result: true };
     } else if (req.type === 'run') res = { id: req.id, result: runSql(await getSql(), base(req.dataset), req.setup, req.query, req.maxRows) };
     else if (req.type === 'check') res = { id: req.id, result: checkSql(await getSql(), base(req.dataset), req.setup, req.query, req.solution, req.options) };
-    else res = { id: req.id, result: describeDatabase(await getSql(), base(req.dataset)) };
+    else if (req.type === 'describe') res = { id: req.id, result: describeDatabase(await getSql(), base(req.dataset)) };
+    else res = { id: req.id, crash: `the SQL worker can't handle ${req.type}` };
   } catch (err) {
     res = { id: req.id, crash: err instanceof Error ? err.message : String(err) };
   }
