@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { Report } from '../../data/reportModel';
+import { WHOLE_ITEM, type Report } from '../../data/reportModel';
 import { formatRelative } from '../../ui/format';
 import { Tag } from '../../ui/Tag';
 import styles from './Reports.module.css';
@@ -18,6 +18,7 @@ export function ReportMeta({ report }: { report: Report }) {
     <>
       {report.excerpt && <p className={styles.excerpt}>{report.excerpt}</p>}
       <p className={styles.meta}>
+        {report.itemId === WHOLE_ITEM && <Tag>{t('reports.wholeItem')}</Tag>}
         <Tag>{t(`reports.category.${report.category}`)}</Tag>
         <StatusTag report={report} />
         {report.createdAt !== null && <span className={styles.muted}>{formatRelative(new Date(report.createdAt), i18n.language)}</span>}

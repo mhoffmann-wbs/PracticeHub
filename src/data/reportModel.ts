@@ -11,10 +11,13 @@ export type ReportStatus = (typeof REPORT_STATUSES)[number];
 export const REPORT_LIMIT = 10;
 const DAY = 24 * 3600_000;
 
+/** `itemId` of a report on the whole item (a material page, a quiz as a whole) rather than one question. */
+export const WHOLE_ITEM = '*';
+
 export interface Report {
   id: string;
   contentKey: string;
-  /** The question, card or task. */
+  /** The question, card or task, or WHOLE_ITEM. */
   itemId: string;
   /** Its text when it was reported (title or front), so the report reads well after edits. */
   excerpt: string;
@@ -65,8 +68,8 @@ export function nextLimit(current: ReportLimit | undefined, now: number): { fres
   return current.count < REPORT_LIMIT ? { fresh: false, count: current.count + 1 } : undefined;
 }
 
-/** Link to the item's editor with the reported question, card or task selected. */
+/** Link to the item's editor with the reported question, card or task selected (nothing for the whole item). */
 export function editorLink(itemHref: string, itemId: string, reportIds: readonly string[]): string {
-  const params = new URLSearchParams({ item: itemId, reports: reportIds.join(',') });
+  const params = new URLSearchParams({ ...(itemId === WHOLE_ITEM ? {} : { item: itemId }), reports: reportIds.join(',') });
   return `${itemHref}/edit?${params.toString()}`;
 }

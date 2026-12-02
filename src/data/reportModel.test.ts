@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editorLink, groupReports, nextLimit, unseenAnswers, type Report } from './reportModel';
+import { editorLink, groupReports, nextLimit, unseenAnswers, WHOLE_ITEM, type Report } from './reportModel';
 
 const report = (id: string, over: Partial<Report> = {}): Report => ({
   id,
@@ -61,5 +61,9 @@ describe('nextLimit', () => {
 describe('editorLink', () => {
   it('selects the item and carries the report ids', () => {
     expect(editorLink('/quizzes/uml', 'q-71c0', ['r1', 'r2'])).toBe('/quizzes/uml/edit?item=q-71c0&reports=r1%2Cr2');
+  });
+
+  it('selects nothing for a report on the whole item', () => {
+    expect(editorLink('/material/links', WHOLE_ITEM, ['r1'])).toBe('/material/links/edit?reports=r1');
   });
 });

@@ -24,6 +24,7 @@ import type { LoadedQuiz } from './player/session';
 import { ItemSharing } from '../batches/ItemSharing';
 import { StartLiveButton } from '../live/StartLiveDialog';
 import { ReportTarget } from '../reports/ReportButton';
+import { ItemReportButton } from '../reports/ReportButton';
 import { QuizHeader } from './QuizHeader';
 import { TimedQuiz } from './TimedQuiz';
 import { catalogKeyLoader } from './sources';
@@ -61,17 +62,20 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       description={entry.description}
       tags={tags}
       actions={
-        <InstructorOnly>
-          <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/quizzes/${entry.id}/edit`)}>
-            {t('quiz.edit')}
-          </Button>
-          {item.status === 'ready' && <StartLiveButton item={item.item} />}
-          {entry.source && (
-            <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}
-            </a>
-          )}
-        </InstructorOnly>
+        <>
+          <InstructorOnly>
+            <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/quizzes/${entry.id}/edit`)}>
+              {t('quiz.edit')}
+            </Button>
+            {item.status === 'ready' && <StartLiveButton item={item.item} />}
+            {entry.source && (
+              <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}
+              </a>
+            )}
+          </InstructorOnly>
+          <ItemReportButton entry={entry} />
+        </>
       }
       extra={
         <InstructorOnly>

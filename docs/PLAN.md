@@ -63,6 +63,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 20 | [Badge celebration while practising](plan/20-badge-celebration.md) | done ✅ |
 | 21 | [Images in flashcard packs](plan/21-flashcard-images.md) | done ✅ |
 | 22 | [Anki export of flashcard packs](plan/22-anki-export.md) | done ✅ |
+| 23 | [Reports on whole items and material pages](plan/23-item-reports.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -91,4 +92,4 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
 - Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
 - Voice and video: a TURN server for restrictive networks, screen sharing from the host, a "raise hand" and speaking indicators, and the scale plugin (Trystero's multi-hop routing) if classes grow past ~30.
-- Reports on whole items and material pages (today: questions, cards and warmup tasks), and marking reports fixed automatically when their pull request is merged.
+- Marking reports fixed automatically when their pull request is merged.

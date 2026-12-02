@@ -73,3 +73,25 @@ test('a report from a quiz reaches the inbox, opens the question in the editor, 
   await expect(page.getByText('New answer')).toBeVisible();
   await expect(page.getByRole('button', { name: `Account menu for ${name}` })).toBeVisible();
 });
+
+test('a material page is reported as a whole and opens in its editor', async ({ page, browser }) => {
+  const name = `Reader ${Math.floor(Math.random() * 1e6)}`;
+  await signUp(page, uniqueEmail('page'), name);
+  await page.goto('./#/material/interactive-apps');
+  await page.getByRole('button', { name: 'Report a problem with this page' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Report a problem' });
+  await dialog.getByLabel("Code, dataset or link doesn't work").check();
+  await dialog.getByLabel('Details (optional)').fill(`A link is dead (${name}).`);
+  await dialog.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thanks! Your instructors will look at it.')).toBeVisible();
+
+  const instructor = await browser.newPage();
+  await fakeGitHub(instructor, { 'content/materials/interactive-apps.md': readFileSync('tests/fixtures/content/materials/interactive-apps.md', 'utf8') });
+  await signIn(instructor, SEED.instructor.email, './#/reports');
+  const report = instructor.getByRole('article', { name: `Report by ${name}` });
+  await expect(report.getByText('Whole page')).toBeVisible();
+  await report.getByRole('link', { name: 'Open in editor' }).click();
+  // Every open report on the page (the other project may have sent one too), no item selected.
+  await expect(instructor).toHaveURL(/#\/material\/interactive-apps\/edit\?reports=[A-Za-z0-9%]+$/);
+  await instructor.close();
+});

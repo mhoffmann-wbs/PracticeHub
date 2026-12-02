@@ -2,7 +2,8 @@ import { Flag } from 'lucide-react';
 import { createContext, useContext, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { catalogStore } from '../../catalog/store';
-import { REPORT_CATEGORIES, type ReportCategory } from '../../data/reportModel';
+import type { CatalogEntry } from '../../content/schema';
+import { REPORT_CATEGORIES, WHOLE_ITEM, type ReportCategory } from '../../data/reportModel';
 import { createReport } from '../../data/reports';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
@@ -22,13 +23,15 @@ export interface ReportButtonProps {
   itemId: string;
   /** Its text (title or front), kept with the report. */
   excerpt: string;
+  /** The button's text; "Report a problem" when omitted. */
+  label?: string;
 }
 
 /**
  * "Report a problem" for a question, card or task. Only for content from the repository (not
  * the student's own quizzes and packs) and only when signed in.
  */
-export function ReportButton({ contentKey, itemId, excerpt }: ReportButtonProps) {
+export function ReportButton({ contentKey, itemId, excerpt, label }: ReportButtonProps) {
   const { t } = useTranslation();
   const target = useContext(ReportTarget);
   const key = contentKey ?? target;
@@ -40,11 +43,17 @@ export function ReportButton({ contentKey, itemId, excerpt }: ReportButtonProps)
   return (
     <>
       <Button size="s" variant="ghost" icon={<Flag size={16} />} className={styles.reportButton} onClick={() => setOpen(true)}>
-        {t('reports.report')}
+        {label ?? t('reports.report')}
       </Button>
       {open && <ReportDialog input={{ contentKey: key, itemId, excerpt, version: catalog.catalog.version }} onClose={() => setOpen(false)} />}
     </>
   );
+}
+
+/** "Report a problem with this page" for a whole item: a material page, a quiz, pack or warmup as a whole. */
+export function ItemReportButton({ entry }: { entry: Pick<CatalogEntry, 'key' | 'title'> }) {
+  const { t } = useTranslation();
+  return <ReportButton contentKey={entry.key} itemId={WHOLE_ITEM} excerpt={entry.title} label={t('reports.reportItem')} />;
 }
 
 function ReportDialog({ input, onClose }: { input: { contentKey: string; itemId: string; excerpt: string; version: string }; onClose: () => void }) {

@@ -14,6 +14,7 @@ import { ItemSharing } from '../batches/ItemSharing';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { MarkdownHtml } from '../../ui/Markdown';
+import { ItemReportButton } from '../reports/ReportButton';
 import { renderMarkdownDocument, type TocEntry } from '../../ui/renderMarkdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
@@ -109,6 +110,11 @@ function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
               {t('progress.markDone')}
             </Button>
           )}
+        </div>
+      )}
+      {doc && (
+        <div className={styles.report}>
+          <ItemReportButton entry={entry} />
         </div>
       )}
     </article>

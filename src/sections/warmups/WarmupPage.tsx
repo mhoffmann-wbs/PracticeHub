@@ -20,6 +20,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { ItemSharing } from '../batches/ItemSharing';
 import { QuizHeader } from '../quizzes/QuizHeader';
+import { ItemReportButton } from '../reports/ReportButton';
 import { PythonWarmup } from './PythonWarmup';
 import { ResultTable } from './ResultTable';
 import { taskProgressSchema, warmupKeyLoader, type TaskProgress } from './state';
@@ -56,16 +57,19 @@ function WarmupView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry 
         </>
       }
       actions={
-        <InstructorOnly>
-          <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/warmups/${entry.id}/edit`)}>
-            {t('quiz.edit')}
-          </Button>
-          {entry.source && (
-            <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}
-            </a>
-          )}
-        </InstructorOnly>
+        <>
+          <InstructorOnly>
+            <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/warmups/${entry.id}/edit`)}>
+              {t('quiz.edit')}
+            </Button>
+            {entry.source && (
+              <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
+                <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}
+              </a>
+            )}
+          </InstructorOnly>
+          <ItemReportButton entry={entry} />
+        </>
       }
       extra={
         <>

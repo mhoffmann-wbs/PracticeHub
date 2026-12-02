@@ -1505,7 +1505,7 @@
       "wrong": "Die Antwort ist falsch",
       "unclear": "Unklar oder irreführend",
       "typo": "Tippfehler oder Formulierung",
-      "broken": "Code oder Datensatz funktioniert nicht",
+      "broken": "Code, Datensatz oder Link funktioniert nicht",
       "other": "Etwas anderes"
     },
     "message": "Details (optional)",
@@ -1547,6 +1547,8 @@
     "newAnswer": "Neue Antwort",
     "newAnswers_one": "{{count}} neue Antwort auf deine Meldungen",
     "newAnswers_other": "{{count}} neue Antworten auf deine Meldungen",
-    "instructorReply": "Lehrkraft:"
+    "instructorReply": "Lehrkraft:",
+    "reportItem": "Problem mit dieser Seite melden",
+    "wholeItem": "Ganze Seite"
   }
 }

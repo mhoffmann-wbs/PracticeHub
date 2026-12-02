@@ -15,6 +15,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { ItemSharing } from '../batches/ItemSharing';
 import { QuizHeader } from '../quizzes/QuizHeader';
+import { ItemReportButton } from '../reports/ReportButton';
 import { AnkiExportButton } from './anki';
 import { downloadPack } from './download';
 import { packImageUrls } from './images';
@@ -61,6 +62,7 @@ function CatalogPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
             </Button>
           )}
           {item.status === 'ready' && <AnkiExportButton item={item.item} />}
+          <ItemReportButton entry={entry} />
           {item.status === 'ready' && <SourceLink item={item.item} />}
           <InstructorOnly>
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/flashcards/${entry.id}/edit`)}>
