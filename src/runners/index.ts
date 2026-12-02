@@ -1,6 +1,6 @@
 import type { CompareOptions } from '../content/sql/compare';
 import type { DatasetRef } from '../content/warmups/model';
-import type { CheckOutcome, PyCheckOutcome, PyCheckSpec, PyRun, RunOutcome, SqlTableInfo, WorkerRequest, WorkerResponse } from './protocol';
+import type { CheckOutcome, DumpReport, PyCheckOutcome, PyCheckSpec, PyRun, RunOutcome, SqlTableInfo, WorkerRequest, WorkerResponse } from './protocol';
 
 // The code runners (ported from DataScienceEscapeRooms): one worker per engine, created on first
 // use. A run that takes too long (an endless loop) terminates the worker; the next run starts a
@@ -201,6 +201,8 @@ export const sqlRunner = {
     await ensure(ref);
     return sql.request<SqlTableInfo[]>({ type: 'describe', dataset: keyOf(ref) } as Request, [], INIT_TIMEOUT_MS);
   },
+  /** Builds a MySQL dump as the site build would (dataset editor); nothing stays in the worker. */
+  inspect: (dump: string) => sql.request<DumpReport>({ type: 'inspect', dump }, [], INIT_TIMEOUT_MS),
 };
 
 export const pythonRunner = {
@@ -220,4 +222,4 @@ export const pythonRunner = {
   stop: () => python.stop(),
 };
 
-export type { CheckOutcome, PyCheckOutcome, PyCheckSpec, PyRun, RunOutcome, SqlTableInfo };
+export type { CheckOutcome, DumpReport, PyCheckOutcome, PyCheckSpec, PyRun, RunOutcome, SqlTableInfo };

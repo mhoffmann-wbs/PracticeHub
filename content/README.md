@@ -158,6 +158,7 @@ files: [food-preferences.csv]   # .csv, .tsv, .json or .txt in this folder
 - A dump's tables, keys (as indexes) and views carry over; stored functions and procedures don't (SQLite has none), and the build says so. SQL warmups need a dump.
 - Python warmups read a dataset's files under `/data/` (`pd.read_csv("/data/food-preferences.csv")`); a dump is there as `/data/<id>.sqlite`.
 - The repository is public: no names or other personal data. Keep datasets small: students download all of it.
+- Instructors can also add and change datasets in the app (Warmups → Datasets): upload a dump, data files, or CSV files and Excel workbooks that become SQL tables (a generated dump: names in snake_case, columns typed as `BIGINT`, `DOUBLE` or `TEXT`, empty cells `NULL`).
 
 ## Warmups
 

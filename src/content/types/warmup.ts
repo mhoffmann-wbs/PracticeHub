@@ -66,6 +66,7 @@ export const warmupType: ContentTypeDef = {
           minutes: Math.max(5, warmup.tasks.length * 5),
           source: file.path,
           ...(meta.series ? { series: meta.series } : {}),
+          ...(meta.dataset ? { dataset: meta.dataset } : {}),
           ...(meta.order !== undefined ? { order: meta.order } : {}),
         },
       });

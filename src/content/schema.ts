@@ -30,6 +30,8 @@ export const catalogEntrySchema = z.object({
   source: z.string().optional(),
   /** Warmups: the series they belong to (ordered by `order`). */
   series: z.string().optional(),
+  /** Warmups: the dataset they use. */
+  dataset: z.string().optional(),
 });
 
 export const catalogSchema = z.object({

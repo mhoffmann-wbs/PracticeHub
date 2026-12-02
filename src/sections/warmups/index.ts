@@ -7,6 +7,9 @@ export const warmupsSection: Section = {
   routes: [
     { index: true, lazy: async () => ({ Component: (await import('./WarmupsPage')).WarmupsPage }) },
     { path: 'import', lazy: async () => ({ Component: (await import('./ImportPage')).ImportPage }) },
+    { path: 'datasets', lazy: async () => ({ Component: (await import('./DatasetsPage')).DatasetsPage }) },
+    { path: 'datasets/new', lazy: async () => ({ Component: (await import('./DatasetEditor')).NewDatasetPage }) },
+    { path: 'datasets/:id/edit', lazy: async () => ({ Component: (await import('./DatasetEditor')).EditDatasetPage }) },
     { path: 'repo/new', lazy: async () => ({ Component: (await import('./EditorPage')).RepoNewWarmupPage }) },
     { path: ':id/edit', lazy: async () => ({ Component: (await import('./EditorPage')).RepoEditWarmupPage }) },
     { path: ':id', lazy: async () => ({ Component: (await import('./WarmupPage')).WarmupPage }) },

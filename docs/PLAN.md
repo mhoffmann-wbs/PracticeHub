@@ -59,6 +59,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 16 | [Installable app with offline flashcards](plan/16-pwa.md) | done ✅ |
 | 17 | [Guest mode: join a batch with an alias](plan/17-guest-mode.md) | done ✅ |
 | 18 | [Guest to account](plan/18-guest-upgrade.md) | done ✅ |
+| 19 | [Dataset editor: upload a dump, CSV files or a workbook, published as a pull request](plan/19-dataset-editor.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -81,7 +82,6 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 
 ## Ideas not yet scheduled
 
-- A dataset editor (upload a dump or CSVs in the app, converted in the browser, published as a pull request).
 - Images in flashcard pack folders (`images/`), emitted as assets by the content build.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Anki export of flashcard packs.

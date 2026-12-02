@@ -1,4 +1,4 @@
-import { FileUp, GitPullRequest } from 'lucide-react';
+import { Database, FileUp, GitPullRequest } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { InstructorOnly } from '../../app/RequireInstructor';
@@ -34,6 +34,9 @@ export function WarmupsPage() {
           </Button>
           <Button icon={<FileUp size={18} />} onClick={() => navigate('/warmups/import')}>
             {t('warmup.import')}
+          </Button>
+          <Button icon={<Database size={18} />} onClick={() => navigate('/warmups/datasets')}>
+            {t('datasets.title')}
           </Button>
         </div>
       </InstructorOnly>

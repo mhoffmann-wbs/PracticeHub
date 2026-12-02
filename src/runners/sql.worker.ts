@@ -2,7 +2,7 @@
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import type { WorkerRequest, WorkerResponse } from './protocol';
-import { checkSql, describeDatabase, runSql } from './sqlCore';
+import { checkSql, describeDatabase, inspectDump, runSql } from './sqlCore';
 
 // SQLite (sql.js) in a worker, so a long query never freezes the page. Datasets stay here once
 // loaded; every run opens a fresh copy of one.
@@ -30,6 +30,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     } else if (req.type === 'run') res = { id: req.id, result: runSql(await getSql(), base(req.dataset), req.setup, req.query, req.maxRows) };
     else if (req.type === 'check') res = { id: req.id, result: checkSql(await getSql(), base(req.dataset), req.setup, req.query, req.solution, req.options) };
     else if (req.type === 'describe') res = { id: req.id, result: describeDatabase(await getSql(), base(req.dataset)) };
+    else if (req.type === 'inspect') res = { id: req.id, result: inspectDump(await getSql(), req.dump) };
     else res = { id: req.id, crash: `the SQL worker can't handle ${req.type}` };
   } catch (err) {
     res = { id: req.id, crash: err instanceof Error ? err.message : String(err) };

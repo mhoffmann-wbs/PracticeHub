@@ -1,6 +1,6 @@
 import type { Database, SqlJsStatic } from 'sql.js';
 import { compareResults, type Cell, type CompareOptions, type ResultSet, type Verdict } from '../content/sql/compare.ts';
-import { mysqlToSqlite } from '../content/sql/mysql.ts';
+import { convertMySqlDump, mysqlToSqlite } from '../content/sql/mysql.ts';
 
 // SQL execution shared by the worker and Node tests (ported from DataScienceEscapeRooms). Every run
 // starts from a fresh copy of the dataset, so nothing a student does sticks. Only type imports
@@ -249,4 +249,21 @@ export function buildDatabase(SQL: SqlJsStatic, statements: readonly string[]): 
   } finally {
     db.close();
   }
+}
+
+export interface DumpReport {
+  tables: SqlTableInfo[];
+  /** Statements SQLite refused (the site build refuses the dump then). */
+  errors: { statement: string; error: string }[];
+  /** Stored routines left out. */
+  dropped: string[];
+  /** Size of the built database in bytes. */
+  size: number;
+}
+
+/** A MySQL dump converted and built as the site build does, and what came out (for the dataset editor). */
+export function inspectDump(SQL: SqlJsStatic, text: string): DumpReport {
+  const dump = convertMySqlDump(text);
+  const { bytes, errors } = buildDatabase(SQL, dump.statements);
+  return { tables: describeDatabase(SQL, bytes), errors, dropped: dump.dropped, size: bytes.length };
 }

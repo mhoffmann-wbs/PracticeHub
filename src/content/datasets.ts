@@ -1,5 +1,7 @@
+import { stringify } from 'yaml';
 import { z } from 'zod';
 import type { SourceFile } from './contentType.ts';
+import { ID_PATTERN } from './frontMatter.ts';
 import { hash } from './hash.ts';
 import type { Issue } from './issues.ts';
 import type { DatasetRef } from './warmups/model.ts';
@@ -24,6 +26,20 @@ export const datasetFileSchema = z.strictObject({
 });
 export type DatasetFile = z.infer<typeof datasetFileSchema>;
 
+/** Data files may be at most this big: GitHub refuses larger files, and students download all of it. */
+export const MAX_DATA_BYTES = 50_000_000;
+
+/** dataset.yml in the repository's style (one line per field, file names as a flow list). */
+export function serializeDatasetFile(d: DatasetFile): string {
+  const scalar = (v: string) => stringify(v, { lineWidth: 0 }).trimEnd();
+  const lines = [`title: ${scalar(d.title)}`];
+  if (d.description) lines.push(`description: ${scalar(d.description)}`);
+  if (d.source) lines.push(`source: ${scalar(d.source)}`);
+  if (d.dump) lines.push(`dump: ${scalar(d.dump)}`);
+  if (d.files) lines.push(`files: [${d.files.map(scalar).join(', ')}]`);
+  return `${lines.join('\n')}\n`;
+}
+
 export interface Dataset extends DatasetRef {
   description?: string;
   source?: string;
@@ -37,7 +53,7 @@ export function parseDatasets(files: readonly SourceFile[], issues: Issue[]): Ma
   const own = files.filter((f) => f.path.startsWith(`${DATASETS_DIR}/`));
   for (const yml of own.filter((f) => /^datasets\/[^/]+\/dataset\.yml$/.test(f.path))) {
     const id = yml.path.split('/')[1]!;
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
+    if (!ID_PATTERN.test(id)) {
       issues.push({ severity: 'error', file: yml.path, message: `dataset folder "${id}" must be kebab-case` });
       continue;
     }
