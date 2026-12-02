@@ -18,6 +18,7 @@ function packFrontMatter(meta: PackMeta): string {
   if (meta.visibility !== 'public') lines.push(`visibility: ${meta.visibility}`);
   if (meta.authors.length) lines.push(`authors: ${list(meta.authors)}`);
   if (meta.newPerDay !== DEFAULT_NEW_PER_DAY) lines.push(`newPerDay: ${meta.newPerDay}`);
+  if (meta.importedFrom) lines.push(`importedFrom: ${stringify(meta.importedFrom, { collectionStyle: 'flow', lineWidth: 0 }).trimEnd()}`);
   lines.push('subtopics:');
   // One line per subtopic; the library quotes what a flow mapping needs (commas, braces).
   for (const s of meta.subtopics) lines.push(`  - ${stringify({ id: s.id, title: s.title, ...(s.group ? { group: s.group } : {}) }, { collectionStyle: 'flow', lineWidth: 0 }).trimEnd()}`);

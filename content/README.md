@@ -127,7 +127,15 @@ The rows where `email` is not `NULL`.
 
 Both sides are Markdown; use `###` or smaller for headings inside a card. A subtopic file may start with front matter `topics: [...]` to tag its cards differently from the pack. Card ids are unique within the pack.
 
-Packs can also be imported in the app (Flashcards → Import), from files or links (a GitHub file, or a GitHub folder: all its prep-app JSON files, or a pack folder with its `pack.md`): prep-app JSON (`[{ id, objectiveId, front, back }]`, a subtopic per objective or per task), single-page flashcard apps (`.html` with `GROUPS`, `DECKS` and `CARDS` lists), CSV/TSV (`front, back[, subtopic]`, as exported by Anki or Quizlet) and pack files (`.zip` of a pack folder, from "Download pack"). Imported packs start hidden.
+Packs can also be imported in the app (Flashcards → Import), from files or links (a GitHub file, or a GitHub folder: all its prep-app JSON files, or a pack folder with its `pack.md`): prep-app JSON (`[{ id, objectiveId, front, back }]`, a subtopic per objective or per task; `objectives` or `areas` lists instead of `objectiveId` work too, and code cards with `code`, `output` and `raises` show the code on the front and what it prints or raises on the back. Subtopics are named from the app's `src/content/blueprint.ts`, which is loaded with a GitHub link or can be chosen together with the JSON files), single-page flashcard apps (`.html` with `GROUPS`, `DECKS` and `CARDS` lists), CSV/TSV (`front, back[, subtopic]`, as exported by Anki or Quizlet) and pack files (`.zip` of a pack folder, from "Download pack"). Imported packs start hidden.
+
+A pack loaded from a link keeps it in `pack.md`, so the editor can check it for changes and pull them (new and changed cards, renamed subtopics; cards only in the pack stay unless you choose to delete them). It can also be added by hand to a pack that was imported before:
+
+```yaml
+importedFrom: { url: https://github.com/mhoffmann-wbs/PCEP_prep/tree/main/src/content/flashcards, grouping: objective }
+```
+
+`grouping` (`objective` or `task`) is for prep-app JSON only; the link must start with `https://`.
 
 ## Datasets
 

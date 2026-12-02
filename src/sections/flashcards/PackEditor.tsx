@@ -23,6 +23,7 @@ import { Checkbox, Field, FormError, Input, Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
 import { downloadPack } from './download';
 import { saveMyPack } from './local';
+import { SourceSync } from './SourceSync';
 import styles from './Flashcards.module.css';
 
 /** Where the pack goes: the repository (a pull request) or this browser. */
@@ -292,6 +293,8 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
         </div>
         <Field label={t('cardEditor.intro')}>{(p) => <textarea {...p} className={styles.textarea} rows={3} value={intro} onChange={(e) => setIntro(e.target.value)} />}</Field>
       </Box>
+
+      <SourceSync pack={pack} onSource={(importedFrom) => setMeta({ importedFrom })} onApply={(next) => setSubtopicsState(toEdit(next))} />
 
       <div className={styles.editorHeader}>
         <h2>{t('cardEditor.cards', { count: pack.subtopics.reduce((n, s) => n + s.cards.length, 0) })}</h2>

@@ -4,7 +4,9 @@ import { packToZip } from '../../content/importers/cards';
 import prepJson from '../../../tests/fixtures/flashcards/clf-c02-1.1.json?raw';
 import tableauHtml from '../../../tests/fixtures/flashcards/tableau-excerpt.html?raw';
 import { serializePack } from '../../content/cards/serialize';
-import { FolderError, githubFolder, importFiles, rawUrl, readGitHubFolder, titleFromName } from './importFiles';
+import pcepBlueprint from '../../../tests/fixtures/flashcards/pcep-blueprint.ts.txt?raw';
+import pcep221 from '../../../tests/fixtures/flashcards/pcep-2.2.1.json?raw';
+import { FolderError, githubFolder, importedFrom, importFiles, importSource, loadUrl, rawUrl, readGitHubFolder, titleFromName } from './importFiles';
 
 const file = (name: string, content: string | Uint8Array) => ({ name, bytes: typeof content === 'string' ? new TextEncoder().encode(content) : content });
 
@@ -59,6 +61,35 @@ describe('GitHub folders', () => {
     const byTask = importFiles(files, 'Cloud', 'task').pack!;
     expect(byTask.subtopics.map((s) => [s.title, s.group, s.cards.length])).toEqual([['1.1', '1', 12]]);
     expect(importFiles(files, 'Cloud').pack!.subtopics).toHaveLength(3);
+  });
+
+  it('names prep-app subtopics from the blueprint.ts beside the folder', async () => {
+    const requested: string[] = [];
+    const fetchImpl = fakeFetch({ '2.2.1.json': pcep221, 'blueprint.ts': pcepBlueprint });
+    const files = await readGitHubFolder(folder, (async (url: string) => (requested.push(String(url)), fetchImpl(url))) as typeof fetch);
+    expect(requested).toContain('https://raw.githubusercontent.com/o/r/main/blueprint.ts');
+    expect(files.map((f) => f.name)).toEqual(['2.2.1.json', 'blueprint.ts']);
+    expect(importFiles(files, 'PCEP').pack?.meta.subtopics).toEqual([{ id: '2-2-1', title: '2.2.1 Create condition-controlled loops using while', group: '2.2 Iterative Execution' }]);
+    // Chosen by hand, it works the same; on its own it says what's missing.
+    expect(importFiles([file('2.2.1.json', pcep221), file('blueprint.ts', pcepBlueprint)], 'PCEP').pack?.subtopics[0]?.title).toMatch(/^2\.2\.1 Create/);
+    expect(importFiles([file('blueprint.ts', pcepBlueprint)], 'PCEP').issues[0]?.message).toMatch(/choose the JSON files/);
+  });
+
+  it('loads single files by link, and a pack\'s source again', async () => {
+    const fetchImpl = (async (input: string) => {
+      const url = String(input);
+      if (url === 'https://raw.githubusercontent.com/o/r/main/src/content/flashcards/2.2.1.json') return new Response(pcep221);
+      if (url === 'https://raw.githubusercontent.com/o/r/main/src/content/blueprint.ts') return new Response(pcepBlueprint);
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const link = 'https://github.com/o/r/blob/main/src/content/flashcards/2.2.1.json';
+    const loaded = await loadUrl(link, fetchImpl);
+    expect(loaded.files.map((f) => f.name)).toEqual(['https://raw.githubusercontent.com/o/r/main/src/content/flashcards/2.2.1.json', 'blueprint.ts']);
+    const source = importedFrom(link, loaded.files, 'task');
+    expect(source).toEqual({ url: link, grouping: 'task' });
+    expect((await importSource(source, 'PCEP', fetchImpl)).pack?.meta.subtopics).toEqual([{ id: '2-2', title: '2.2 Iterative Execution', group: '2 Control Flow: Conditional Blocks and Loops' }]);
+    expect(importedFrom('https://x.org/deck.csv', [file('deck.csv', 'a,b')], 'task')).toEqual({ url: 'https://x.org/deck.csv' });
+    await expect(loadUrl('https://github.com/o/r/blob/main/missing.json', fetchImpl)).rejects.toThrow('404');
   });
 
   it('takes a PracticeHub pack folder as it is', async () => {

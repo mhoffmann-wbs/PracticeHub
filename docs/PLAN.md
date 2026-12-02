@@ -27,7 +27,7 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Quiz types | Info slide, single choice, multiple select, word cloud, scale, ranking, open text, numeric; live extras: reactions and anonymous Q&A |
 | Quiz modes | Self-paced, timed (window set by the instructor), live (instructor-driven, results after each question or at the end, optional leaderboard with speed points). Every past attempt and live session can be revisited |
 | Student-made quizzes | Kept in the browser (localStorage); shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes). Same editor as instructors will use; results stay in the browser |
-| Flashcards | Packs with subtopics, spaced repetition (FSRS) plus a browse mode; importers for the CLF-C02 JSON, the Tableau HTML format, CSV/TSV, by file or URL |
+| Flashcards | Packs with subtopics, spaced repetition (FSRS) plus a browse mode; importers for the prep apps' JSON (with code cards and blueprint titles), the Tableau HTML format, CSV/TSV, by file or URL; imported packs can pull changes from their source |
 | Warmups | SQL on SQLite (sql.js) with a MySQL-dump converter and MySQL function shims; Python on Pyodide with pandas, numpy, scikit-learn, matplotlib/seaborn and URL fetching. Optional automatic checking against the reference solution |
 | Live communication | Live quizzes first (Firestore realtime). Voice, video and chat later, by porting the Trystero code from DataScienceEscapeRooms |
 | Names | Display name chosen at sign-up and editable; instructors also see the email. Students can hide themselves from leaderboards |

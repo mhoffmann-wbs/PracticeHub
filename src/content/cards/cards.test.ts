@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildContent } from '../build';
 import type { SourceFile } from '../contentType';
+import { blueprintTitles } from '../importers/blueprint';
 import { importDelimited, importHtmlDeck, importPrepJson, packFromZip, packToZip, parseDelimited } from '../importers/cards';
 import { formatIssue } from '../issues';
 import { cardCount, cardsItemSchema } from './model';
@@ -9,6 +10,9 @@ import { serializePack } from './serialize';
 import { cardsType } from '../types/cards';
 import prepJson from '../../../tests/fixtures/flashcards/clf-c02-1.1.json?raw';
 import tableauHtml from '../../../tests/fixtures/flashcards/tableau-excerpt.html?raw';
+import pcepBlueprint from '../../../tests/fixtures/flashcards/pcep-blueprint.ts.txt?raw';
+import pcep111 from '../../../tests/fixtures/flashcards/pcep-1.1.1.json?raw';
+import pcep221 from '../../../tests/fixtures/flashcards/pcep-2.2.1.json?raw';
 import fixturePack from '../../../tests/fixtures/content/flashcards/sql-basics/pack.md?raw';
 import fixtureFiltering from '../../../tests/fixtures/content/flashcards/sql-basics/filtering.md?raw';
 import fixtureGrouping from '../../../tests/fixtures/content/flashcards/sql-basics/grouping.md?raw';
@@ -106,6 +110,16 @@ describe('flashcard packs', () => {
     expect(messages([...packFiles(), { path: `${dir}/extra.md`, text: '' }])).toEqual(['flashcards/pandas-basics/extra.md: warning: ignored: not listed in the subtopics of pack.md']);
   });
 
+  it('keeps where a pack was imported from', () => {
+    const { pack } = parsePack(packFiles(), 'flashcards/pandas-basics');
+    const source = { url: 'https://github.com/o/r/tree/main/src/content/flashcards', grouping: 'task' as const };
+    const files = serializePack({ ...pack!, meta: { ...pack!.meta, importedFrom: source } });
+    expect(files[0]!.text).toContain('importedFrom: { url: https://github.com/o/r/tree/main/src/content/flashcards, grouping: task }\n');
+    expect(parsePack(files, '', { draft: true }).pack?.meta.importedFrom).toEqual(source);
+    const unsafe = files[0]!.text.replace('https://github.com/o/r/tree/main/src/content/flashcards', '"javascript:alert(1)"');
+    expect(parsePack([{ path: 'pack.md', text: unsafe }, ...files.slice(1)], '', { draft: true }).pack).toBeUndefined();
+  });
+
   it('builds a catalog entry and the pack JSON', () => {
     const result = buildContent([...vocab, ...packFiles()]);
     expect(result.issues.map(formatIssue)).toEqual([]);
@@ -136,6 +150,73 @@ describe('flashcard importers', () => {
     // Valid in the repo once courses are chosen.
     const files = serializePack({ ...pack!, meta: { ...pack!.meta, courses: ['data-science'] } }).map((f) => ({ ...f, path: `flashcards/aws-cloud-practitioner/${f.path}` }));
     expect(buildContent([...vocab, ...files]).issues).toEqual([]);
+  });
+
+  it('prep-app code cards: the code on the front, what it prints or raises on the back', () => {
+    const files = [
+      { name: '1.1.1.json', text: pcep111 },
+      { name: '2.2.1.json', text: pcep221 },
+    ];
+    const { pack, issues } = importPrepJson(files, 'PCEP');
+    expect(issues).toEqual([]);
+    const card = (id: string) => pack!.subtopics.flatMap((s) => s.cards).find((c) => c.id === id)!;
+    expect(card('2-2-1-c01').front).toBe('What does this print?\n\n```python\ncount = 1\nwhile count <= 3:\n    print("round", count)\n    count = count + 1\n```');
+    expect(card('2-2-1-c01').back).toBe('**Output**\n\n```\nround 1\nround 2\nround 3\n```\n\nThe loop runs while `count <= 3`. After the third round `count` is 4, the condition is false and the loop ends.');
+    expect(card('2-2-1-c02').front).toBe('What three things does a working `while` loop need for its loop-control variable?');
+    // Printed something, then failed; or failed straight away.
+    expect(card('1-1-1-c05').back).toMatch(/^\*\*Output\*\*\n\n```\nPacking the bag\n```\n\nThen it raises `NameError`\.\n\nThe first line/);
+    // Code cards survive the pack format.
+    const { pack: again } = parsePack(serializePack(pack!), '', { draft: true });
+    expect(again?.subtopics).toEqual(pack!.subtopics);
+  });
+
+  it('prep-app subtopics and groups are named from the app\'s blueprint', () => {
+    const titles = blueprintTitles(pcepBlueprint);
+    const files = [{ name: '2.2.1.json', text: pcep221 }];
+    expect(importPrepJson(files, 'PCEP', 'objective', titles).pack?.meta.subtopics).toEqual([
+      { id: '2-2-1', title: '2.2.1 Create condition-controlled loops using while', group: '2.2 Iterative Execution' },
+    ]);
+    expect(importPrepJson(files, 'PCEP', 'task', titles).pack?.meta.subtopics).toEqual([{ id: '2-2', title: '2.2 Iterative Execution', group: '2 Control Flow: Conditional Blocks and Loops' }]);
+    // Ids the blueprint doesn't know keep their number only.
+    expect(importPrepJson(files, 'PCEP', 'task', new Map([['2', 'Control Flow']])).pack?.meta.subtopics).toEqual([{ id: '2-2', title: '2.2', group: '2 Control Flow' }]);
+  });
+
+  it('prep-app cards placed by objectives or areas lists', () => {
+    const text = JSON.stringify([
+      { id: '1.1-c001', objectives: ['1.1.2', '1.1.3'], kind: 'term', front: 'Live connection', back: 'Queries the source.' },
+      { id: '011.1-c01', areas: ['011.1.1'], terms: ['011.1.t4'], front: 'What is Linux?', back: 'The kernel.' },
+      { id: 'x', front: 'Nowhere', back: 'No objective.' },
+    ]);
+    const { pack, issues } = importPrepJson([{ name: 'mixed.json', text }], 'Mixed', 'task');
+    expect(pack?.subtopics.map((s) => [s.id, s.cards.map((c) => c.id)])).toEqual([
+      ['1-1', ['1-1-c001']],
+      ['011-1', ['011-1-c01']],
+    ]);
+    expect(issues.map((i) => i.message)).toEqual(['card 3 skipped: needs id, objectiveId, front and back']);
+  });
+
+  it('reads ids and titles from prep-app blueprints without running them', () => {
+    const source = `
+      // { id: '9', title: 'commented out' }
+      const re = /'[x]'/g
+      export const DOMAINS = [{ id: '1', title: 'Cloud Concepts', weight: 24 }, { id: 2, title: "Security" }]
+      const task = (id: string, title: string, a: string[], b: string[]) => ({ id: \`\${id}.x\`, title })
+      export const TASKS = [task('1.1', 'Define the benefits.', ['Value', sub('nested', ['30-03'])], ['Reach'])]
+      export const GROUPS: Record<string, string> = { '1.2': 'Design', x: 'Extras' }
+      const later = { id: '1', title: 'not the first' }
+    `;
+    expect(Object.fromEntries(blueprintTitles(source))).toMatchObject({
+      '1': 'Cloud Concepts',
+      '2': 'Security',
+      '1.1': 'Define the benefits.',
+      '1.1.1': 'Value',
+      '1.1.2': 'Reach',
+      '1.2': 'Design',
+      x: 'Extras',
+    });
+    expect(blueprintTitles(source).has('9')).toBe(false);
+    const pcep = blueprintTitles(pcepBlueprint);
+    expect([pcep.get('x'), pcep.get('x.1'), pcep.get('5')]).toEqual(['PCEP-30-02 extras', 'Use different numeral systems and scientific notation', 'File Handling and Module Imports']);
   });
 
   it('single-page HTML app: decks become subtopics, groups their groups', () => {

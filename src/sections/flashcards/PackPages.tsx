@@ -58,6 +58,7 @@ function CatalogPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
               {t('cards.download')}
             </Button>
           )}
+          {item.status === 'ready' && <SourceLink item={item.item} />}
           <InstructorOnly>
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/flashcards/${entry.id}/edit`)}>
               {t('quiz.edit')}
@@ -89,6 +90,17 @@ function CatalogPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
         </p>
       )}
     </>
+  );
+}
+
+/** Where an imported pack came from. */
+function SourceLink({ item }: { item: CardsItem }) {
+  const { t } = useTranslation();
+  if (!item.importedFrom) return null;
+  return (
+    <a className={styles.githubLink} href={item.importedFrom.url} target="_blank" rel="noopener noreferrer">
+      <ExternalLink size={14} aria-hidden="true" /> {t('cards.importedFrom')}
+    </a>
   );
 }
 
@@ -124,6 +136,7 @@ function OwnPack({ id, item }: { id: string; item: CardsItem }) {
           <Button size="s" icon={<Download size={16} />} onClick={() => downloadPack(fromCardsItem(item))}>
             {t('cards.download')}
           </Button>
+          <SourceLink item={item} />
           <Button
             size="s"
             variant="ghost"

@@ -14,11 +14,24 @@ export const subtopicRefSchema = z.strictObject({
 
 export const DEFAULT_NEW_PER_DAY = 20;
 
+/** How prep-app cards become subtopics: per objective ("1.1.2", grouped by task "1.1") or per task ("1.1", grouped by domain "1"). */
+export const PREP_GROUPINGS = ['objective', 'task'] as const;
+export type PrepGrouping = (typeof PREP_GROUPINGS)[number];
+
+/** Where an imported pack came from, so the editor can check it for changes and pull them. */
+export const importedFromSchema = z.strictObject({
+  url: z.url({ protocol: /^https$/ }),
+  /** For prep-app JSON: how new cards become subtopics. */
+  grouping: z.enum(PREP_GROUPINGS).optional(),
+});
+export type ImportedFrom = z.infer<typeof importedFromSchema>;
+
 export const packFrontMatterFields = {
   ...commonFields,
   subtopics: z.array(subtopicRefSchema).min(1, 'needs at least one subtopic'),
   /** New cards a student starts per day in spaced repetition. */
   newPerDay: z.number().int().min(1).max(500).default(DEFAULT_NEW_PER_DAY),
+  importedFrom: importedFromSchema.optional(),
 };
 export const packFrontMatterSchema = z.strictObject(packFrontMatterFields);
 /** For drafts and students' own packs: courses may still be missing. */
@@ -67,6 +80,7 @@ export const cardsItemSchema = z.object({
   lang: z.enum(LANGUAGES),
   intro: z.string(),
   newPerDay: z.number(),
+  importedFrom: importedFromSchema.optional(),
   subtopics: z.array(
     z.object({
       id: z.string(),
@@ -92,6 +106,7 @@ export function toCardsItem(pack: Pack, key: string, lang: (typeof LANGUAGES)[nu
     lang,
     intro: pack.intro,
     newPerDay: meta.newPerDay,
+    ...(meta.importedFrom ? { importedFrom: meta.importedFrom } : {}),
     subtopics: pack.subtopics,
   };
 }
@@ -109,6 +124,7 @@ export function fromCardsItem(item: CardsItem): Pack {
       visibility: 'public',
       authors: [],
       newPerDay: item.newPerDay,
+      ...(item.importedFrom ? { importedFrom: item.importedFrom } : {}),
       subtopics: item.subtopics.map(({ id, title, group }) => ({ id, title, ...(group ? { group } : {}) })),
     },
     intro: item.intro,

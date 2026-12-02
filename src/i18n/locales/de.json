@@ -875,7 +875,7 @@
     "importTitle": "Karteikarten importieren",
     "importIntro": "Wähle Dateien oder füge einen Link ein. Die Karten werden zu einem Stapel, den du in diesem Browser lernen kannst; Dozierende können ihn auch in der Bibliothek veröffentlichen.",
     "formats": {
-      "json": "Prep-App-JSON (eine oder mehrere Dateien, oder der GitHub-Ordner, in dem sie liegen)",
+      "json": "Prep-App-JSON (eine oder mehrere Dateien, oder der GitHub-Ordner, in dem sie liegen); die blueprint.ts der App benennt die Unterthemen",
       "html": "Eine Karteikarten-Web-App auf einer Seite (.html mit den Listen GROUPS, DECKS und CARDS)",
       "csv": "CSV oder TSV aus Anki oder Quizlet: Vorderseite, Rückseite und optional ein Unterthema",
       "zip": "Eine Stapeldatei (.zip), aus PracticeHub heruntergeladen"
@@ -901,7 +901,9 @@
       "rateLimited": "GitHub erlaubt ohne Anmeldung nur 60 Ordnerabfragen pro Stunde aus einem Netzwerk. Versuch es später noch einmal oder wähle die Dateien oben aus.",
       "empty": "Dieser Ordner enthält keine Karteikarten-Dateien: Prep-App-.json-Dateien oder einen Stapelordner mit pack.md.",
       "failed": "Die Dateien in diesem Ordner konnten nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
-    }
+    },
+    "sourceKept": "Der Link wird mit dem Stapel gespeichert, sodass du ihn später im Editor auf Änderungen prüfen kannst.",
+    "importedFrom": "Quelle"
   },
   "cardEditor": {
     "newTitle": "Neuer Bibliotheksstapel",
@@ -939,6 +941,24 @@
     "needsFrontBack": "{{subtopic}}, Karte {{n}}: Vorder- und Rückseite sind nötig.",
     "prNew": "Neuer Karteikartenstapel: {{title}}",
     "prUpdate": "Karteikartenstapel aktualisieren: {{title}}"
+  },
+  "cardSource": {
+    "title": "Quelle",
+    "url": "Importiert von",
+    "urlHint": "Ein Link auf eine GitHub-Datei oder einen GitHub-Ordner, oder eine andere Datei, die die Website lesen lässt. Prüfe sie auf Änderungen und übernimm sie in diesen Stapel.",
+    "check": "Auf Änderungen prüfen",
+    "checking": "Wird geprüft…",
+    "upToDate": "Aktuell: Der Stapel enthält alles, was die Quelle enthält.",
+    "found_one": "{{count}} Änderung in der Quelle. Wähle, was du übernehmen willst; Karten, die nur in diesem Stapel sind, bleiben, solange du sie nicht ankreuzt.",
+    "found_other": "{{count}} Änderungen in der Quelle. Wähle, was du übernehmen willst; Karten, die nur in diesem Stapel sind, bleiben, solange du sie nicht ankreuzt.",
+    "added": "Neu in {{subtopic}}: {{front}}",
+    "changed": "Geändert in {{subtopic}}: {{front}}",
+    "removed": "Nur in diesem Stapel ({{subtopic}}), löschen: {{front}}",
+    "renamed": "Unterthema umbenannt: {{from}} → {{to}}",
+    "pull_one": "{{count}} Änderung übernehmen",
+    "pull_other": "{{count}} Änderungen übernehmen",
+    "applied_one": "{{count}} Änderung übernommen. Veröffentliche oder speichere den Stapel, um sie zu behalten.",
+    "applied_other": "{{count}} Änderungen übernommen. Veröffentliche oder speichere den Stapel, um sie zu behalten."
   },
   "warmup": {
     "back": "Alle Warm-ups",

@@ -1,10 +1,13 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { z } from 'zod';
-import { DEFAULT_NEW_PER_DAY, sanitizeCardId, type Card, type Pack, type Subtopic } from '../cards/model.ts';
+import { DEFAULT_NEW_PER_DAY, sanitizeCardId, type Card, type Pack, type PrepGrouping, type Subtopic } from '../cards/model.ts';
 import { parsePack } from '../cards/parse.ts';
 import { serializePack } from '../cards/serialize.ts';
 import type { Issue } from '../issues.ts';
+import { plainTitle } from './blueprint.ts';
 import { slugify } from '../markdown.ts';
+
+export type { PrepGrouping } from '../cards/model.ts';
 
 // Flashcard importers (docs/plan/09-flashcards.md): each turns an existing format into a pack
 // draft for the editor. Imported packs start hidden until an instructor makes them public.
@@ -56,17 +59,63 @@ function subtopicId(name: string, taken: Set<string>): string {
   return id;
 }
 
-// ---- Prep-app JSON: [{ id, objectiveId, front, back }] ----
+// ---- Prep-app JSON: [{ id, objectiveId, front, back, code?, output?, raises? }] ----
 
-const prepCardSchema = z.object({ id: z.string(), objectiveId: z.string(), front: z.string(), back: z.string() });
+// The apps name a card's place in the exam guide differently: objectiveId (CLF-C02, PCEP), objectives
+// (Tableau-DF) or areas (LE-010); the first one counts. PCEP's code cards add the code, what it prints
+// and the exception it raises.
+const prepCardSchema = z
+  .object({
+    id: z.string(),
+    front: z.string(),
+    back: z.string(),
+    objectiveId: z.string().optional(),
+    objectives: z.array(z.string()).optional(),
+    areas: z.array(z.string()).optional(),
+    code: z.string().optional(),
+    output: z.string().optional(),
+    raises: z.string().optional(),
+    language: z.string().optional(),
+  })
+  .transform(({ objectiveId, objectives, areas, ...card }) => ({ ...card, objective: objectiveId ?? objectives?.[0] ?? areas?.[0] }))
+  .refine((card) => card.objective !== undefined);
+type PrepCard = z.output<typeof prepCardSchema>;
 
-/** How prep-app cards become subtopics: per objective ("1.1.2", grouped by task "1.1") or per task ("1.1", grouped by domain "1"). */
-export type PrepGrouping = 'objective' | 'task';
+const fence = (code: string, lang = '') => {
+  const ticks = code.includes('```') ? '~~~~' : '```';
+  return `${ticks}${lang}\n${code.replace(/\n$/, '')}\n${ticks}`;
+};
+
+/** The code under the question; the prep apps' code is Python unless a card says otherwise. */
+const prepFront = (card: PrepCard) => (card.code === undefined ? card.front.trim() : `${card.front.trim()}\n\n${fence(card.code, card.language ?? 'python')}`);
+
+/** What the code prints and raises above the explanation. */
+function prepBack(card: PrepCard): string {
+  const parts: string[] = [];
+  if (card.output) parts.push(`**Output**\n\n${fence(card.output)}`);
+  else if (card.output !== undefined && !card.raises) parts.push('**Output:** nothing');
+  if (card.raises) parts.push(card.output ? `Then it raises \`${card.raises}\`.` : `**Raises** \`${card.raises}\``);
+  return [...parts, card.back.trim()].join('\n\n');
+}
 
 const parentOf = (id: string) => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : undefined);
 
-/** One or more prep-app files (e.g. 1.1.json, 1.2.json) into one pack. */
-export function importPrepJson(files: readonly { name: string; text: string }[], title: string, grouping: PrepGrouping = 'objective'): ImportResult {
+/** "2.2.1" with its title from the blueprint: "2.2.1 Create condition-controlled loops using while". */
+const titled = (id: string, titles: ReadonlyMap<string, string>) => {
+  const title = titles.get(id);
+  return title ? `${id} ${plainTitle(title)}` : id;
+};
+
+/**
+ * One or more prep-app files (e.g. 1.1.json, 1.2.json) into one pack. `titles` (from the app's
+ * blueprint.ts, see blueprint.ts) name the subtopics and groups; without them they're the ids.
+ */
+export function importPrepJson(
+  files: readonly { name: string; text: string }[],
+  title: string,
+  grouping: PrepGrouping = 'objective',
+  titles: ReadonlyMap<string, string> = new Map(),
+): ImportResult {
   const issues: Issue[] = [];
   const byObjective = new Map<string, Card[]>();
   const cardIds = new Set<string>();
@@ -88,10 +137,11 @@ export function importPrepJson(files: readonly { name: string; text: string }[],
       let id = sanitizeCardId(card.data.id);
       for (let n = 2; cardIds.has(id); n++) id = `${sanitizeCardId(card.data.id)}-${n}`;
       cardIds.add(id);
+      const objective = card.data.objective!;
       // Per task: "1.1.2" goes into "1.1" (ids without a dot stay as they are).
-      const key = grouping === 'task' ? (parentOf(card.data.objectiveId) ?? card.data.objectiveId) : card.data.objectiveId;
+      const key = grouping === 'task' ? (parentOf(objective) ?? objective) : objective;
       const list = byObjective.get(key) ?? [];
-      list.push({ id, front: card.data.front.trim(), back: card.data.back.trim() });
+      list.push({ id, front: prepFront(card.data), back: prepBack(card.data) });
       byObjective.set(key, list);
     });
   }
@@ -102,7 +152,7 @@ export function importPrepJson(files: readonly { name: string; text: string }[],
     .map(([objective, cards]): Subtopic => {
       // "1.1.2" belongs to "1.1": the group, as in the exam guide's domains and tasks.
       const parent = parentOf(objective);
-      return { id: subtopicId(objective, taken), title: objective, ...(parent ? { group: parent } : {}), cards };
+      return { id: subtopicId(objective, taken), title: titled(objective, titles), ...(parent ? { group: titled(parent, titles) } : {}), cards };
     });
   return { pack: draftPack(title, subtopics), issues };
 }

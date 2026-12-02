@@ -875,7 +875,7 @@
     "importTitle": "Import flashcards",
     "importIntro": "Choose files or paste a link. The cards become a pack you can study in this browser; instructors can also publish it to the library.",
     "formats": {
-      "json": "Prep-app JSON (one or more files, or the GitHub folder they're in)",
+      "json": "Prep-app JSON (one or more files, or the GitHub folder they're in); the app's blueprint.ts names the subtopics",
       "html": "A single-page flashcard app (.html with GROUPS, DECKS and CARDS lists)",
       "csv": "CSV or TSV from Anki or Quizlet: front, back and optionally a subtopic",
       "zip": "A pack file (.zip) downloaded from PracticeHub"
@@ -901,7 +901,9 @@
       "rateLimited": "GitHub allows only 60 folder lookups an hour from one network without signing in. Try again later, or choose the files above.",
       "empty": "That folder has no flashcard files: prep-app .json files, or a pack folder with pack.md.",
       "failed": "The files in that folder couldn't be loaded. Check your connection and try again."
-    }
+    },
+    "sourceKept": "The link is kept with the pack, so you can check it for changes later in the editor.",
+    "importedFrom": "Source"
   },
   "cardEditor": {
     "newTitle": "New library pack",
@@ -939,6 +941,24 @@
     "needsFrontBack": "{{subtopic}}, card {{n}}: front and back are both needed.",
     "prNew": "New flashcard pack: {{title}}",
     "prUpdate": "Update flashcard pack: {{title}}"
+  },
+  "cardSource": {
+    "title": "Source",
+    "url": "Imported from",
+    "urlHint": "A link to a GitHub file or folder, or another file the site lets us read. Check it for changes and pull them into this pack.",
+    "check": "Check for changes",
+    "checking": "Checking…",
+    "upToDate": "Up to date: the pack has everything the source has.",
+    "found_one": "{{count}} change in the source. Pick what to pull; cards only in this pack stay unless you tick them.",
+    "found_other": "{{count}} changes in the source. Pick what to pull; cards only in this pack stay unless you tick them.",
+    "added": "New in {{subtopic}}: {{front}}",
+    "changed": "Changed in {{subtopic}}: {{front}}",
+    "removed": "Only in this pack ({{subtopic}}), delete it: {{front}}",
+    "renamed": "Subtopic renamed: {{from}} → {{to}}",
+    "pull_one": "Pull {{count}} change",
+    "pull_other": "Pull {{count}} changes",
+    "applied_one": "{{count}} change pulled. Publish or save the pack to keep it.",
+    "applied_other": "{{count}} changes pulled. Publish or save the pack to keep them."
   },
   "warmup": {
     "back": "All warmups",

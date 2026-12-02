@@ -113,8 +113,17 @@ test('importing a GitHub folder of prep-app JSON, one subtopic per task', async 
       headers: { 'Access-Control-Allow-Origin': '*' },
     }),
   );
+  // The source changes later in the test.
+  let source = json;
   await page.route('https://raw.githubusercontent.com/someone/exam_prep/main/src/content/flashcards/*.json', (route) =>
-    route.fulfill({ body: route.request().url().endsWith('1.1.json') ? json : json.replaceAll('"1.1', '"1.2'), headers: { 'Access-Control-Allow-Origin': '*' } }),
+    route.fulfill({ body: route.request().url().endsWith('1.1.json') ? source : source.replaceAll('"1.1', '"1.2'), headers: { 'Access-Control-Allow-Origin': '*' } }),
+  );
+  // The app's blueprint, beside the folder, names the subtopics.
+  await page.route('https://raw.githubusercontent.com/someone/exam_prep/main/src/content/blueprint.ts', (route) =>
+    route.fulfill({
+      body: "export const DOMAINS = [{ id: '1', title: 'Cloud Concepts' }]\nexport const TASKS = [task('1.1', 'Define the benefits of the AWS Cloud.', [])]",
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    }),
   );
   await signIn(page, SEED.student.email, './#/flashcards/import');
   await page.getByLabel('Or load from a link').fill('https://github.com/someone/exam_prep/tree/main/src/content/flashcards');
@@ -123,4 +132,26 @@ test('importing a GitHub folder of prep-app JSON, one subtopic per task', async 
   await expect(page.getByRole('heading', { name: 'exam prep', level: 2 })).toBeVisible();
   await page.getByRole('radio', { name: /One per task/ }).check();
   await expect(page.getByText('24 cards in 2 subtopics.')).toBeVisible();
+  await expect(page.getByText(/The link is kept with the pack/)).toBeVisible();
+  await page.getByRole('button', { name: 'Save to my packs' }).click();
+  await expect(page.getByText('1.1 Define the benefits of the AWS Cloud')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://github.com/someone/exam_prep/tree/main/src/content/flashcards');
+
+  // Checking the source: nothing new, then one card changed there.
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'Check for changes' }).click();
+  await expect(page.getByText('Up to date: the pack has everything the source has.')).toBeVisible();
+  source = json.replace('Learn them as a set', 'Learn all six as a set');
+  await page.getByRole('button', { name: 'Check for changes' }).click();
+  // The card changed in both files (1.2.json is made from the same text).
+  await expect(page.getByText('2 changes in the source.', { exact: false })).toBeVisible();
+  await page.getByRole('checkbox', { name: /^Changed in 1\.2: / }).uncheck();
+  await expect(page.getByRole('checkbox', { name: /^Changed in 1\.1 Define the benefits of the AWS Cloud: Name the six advantages/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Pull 1 change' }).click();
+  await expect(page.getByText('1 change pulled.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Card 1: back' }).first()).toHaveValue(/Learn all six as a set/);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  // Saved: back on the pack (20 is the daily limit of new cards).
+  await expect(page.getByRole('heading', { name: 'exam prep', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Study (20 cards)' })).toBeVisible();
 });

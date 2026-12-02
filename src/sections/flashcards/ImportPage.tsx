@@ -13,7 +13,7 @@ import { Card } from '../../ui/Card';
 import { Field, FormError, Input } from '../../ui/Field';
 import { QuizHeader } from '../quizzes/QuizHeader';
 import { handOverImport } from './EditorPages';
-import { FolderError, githubFolder, importFiles, rawUrl, readGitHubFolder, titleFromName, type InputFile } from './importFiles';
+import { FolderError, importedFrom, importFiles, loadUrl, titleFromName, type InputFile } from './importFiles';
 import { saveMyPack } from './local';
 import styles from './Flashcards.module.css';
 
@@ -29,12 +29,15 @@ export function ImportPage() {
   const [result, setResult] = useState<ImportResult>();
   const [grouping, setGrouping] = useState<PrepGrouping>('objective');
   // Kept, so changing the grouping imports the same files again.
-  const [input, setInput] = useState<{ files: InputFile[]; name: string }>();
+  const [input, setInput] = useState<{ files: InputFile[]; name: string; url?: string }>();
 
-  const run = (files: InputFile[], fallbackName = files[0]?.name ?? '', by = grouping) => {
+  /** Imports the files; packs loaded from a link remember it, to check it for changes later. */
+  const run = (files: InputFile[], fallbackName = files[0]?.name ?? '', by = grouping, link?: string) => {
     const name = title.trim() || titleFromName(fallbackName) || t('nav.flashcards');
-    setInput({ files, name: fallbackName });
-    setResult(importFiles(files, name, by));
+    setInput({ files, name: fallbackName, url: link });
+    const imported = importFiles(files, name, by);
+    const pack = imported.pack && link ? { ...imported.pack, meta: { ...imported.pack.meta, importedFrom: importedFrom(link, files, by) } } : imported.pack;
+    setResult({ ...imported, pack });
   };
 
   const fromFiles = async (list: FileList) => {
@@ -53,15 +56,8 @@ export function ImportPage() {
     setError(undefined);
     setBusy(true);
     try {
-      const folder = githubFolder(url);
-      if (folder) {
-        run(await readGitHubFolder(folder), folder.path.split('/').filter((p) => !['src', 'content', 'flashcards'].includes(p)).pop() ?? folder.repo);
-        return;
-      }
-      const target = rawUrl(url);
-      const response = await fetch(target);
-      if (!response.ok) throw new Error(String(response.status));
-      run([{ name: target, bytes: new Uint8Array(await response.arrayBuffer()) }]);
+      const loaded = await loadUrl(url);
+      run(loaded.files, loaded.name, grouping, url);
     } catch (err) {
       // Most often the server doesn't allow reading from other sites (CORS).
       setError(err instanceof FolderError ? t(`cards.folder.${err.reason}`) : t('cards.urlFailed'));
@@ -95,7 +91,7 @@ export function ImportPage() {
                 checked={grouping === g}
                 onChange={() => {
                   setGrouping(g);
-                  if (input) run(input.files, input.name, g);
+                  if (input) run(input.files, input.name, g, input.url);
                 }}
               />
               {t(`cards.groupBy.${g}`)}
@@ -105,7 +101,7 @@ export function ImportPage() {
         <label className={styles.fileButton}>
           <FileUp size={18} aria-hidden="true" />
           {busy ? t('quiz.importing') : t('cards.chooseFiles')}
-          <input type="file" multiple accept=".json,.html,.htm,.csv,.tsv,.txt,.zip" disabled={busy} onChange={(e) => e.target.files?.length && void fromFiles(e.target.files)} />
+          <input type="file" multiple accept=".json,.ts,.html,.htm,.csv,.tsv,.txt,.zip" disabled={busy} onChange={(e) => e.target.files?.length && void fromFiles(e.target.files)} />
         </label>
         <form
           className={styles.urlRow}
@@ -132,6 +128,7 @@ export function ImportPage() {
               {t('cards.imported', { cards: cardCount(pack), subtopics: pack.subtopics.length })}
             </p>
           )}
+          {pack?.meta.importedFrom && <p className={styles.muted}>{t('cards.sourceKept')}</p>}
           {result.issues.length > 0 && (
             <ul className={pack ? styles.warnings : styles.errors}>
               {result.issues.slice(0, 20).map((i, n) => (
