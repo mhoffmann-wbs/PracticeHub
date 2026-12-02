@@ -101,3 +101,10 @@
   gap: 2px;
   min-width: 0;
 }
+
+.celebrationLink {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  font-size: var(--text-s);
+  font-weight: 600;
+}

@@ -60,6 +60,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 17 | [Guest mode: join a batch with an alias](plan/17-guest-mode.md) | done ✅ |
 | 18 | [Guest to account](plan/18-guest-upgrade.md) | done ✅ |
 | 19 | [Dataset editor: upload a dump, CSV files or a workbook, published as a pull request](plan/19-dataset-editor.md) | done ✅ |
+| 20 | [Badge celebration while practising](plan/20-badge-celebration.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -89,6 +90,5 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
 - Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
-- A short celebration when a badge is earned while practising (today it shows on Today and the profile).
 - Voice and video: a TURN server for restrictive networks, screen sharing from the host, a "raise hand" and speaking indicators, and the scale plugin (Trystero's multi-hop routing) if classes grow past ~30.
 - Reports on whole items and material pages (today: questions, cards and warmup tasks), and marking reports fixed automatically when their pull request is merged.

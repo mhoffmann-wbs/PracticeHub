@@ -1,5 +1,5 @@
 import { Award, BookOpen, Code, Flame, GraduationCap, Layers, Lock, Medal, Radio, Star, Target, Trophy, Zap, type LucideIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import type { Badge } from '../../content/badgeSchema';
@@ -44,7 +44,7 @@ export function useGamificationShown(): [boolean, (show: boolean) => void] {
 
 // ---- Badges ----
 
-const ICONS: Record<Badge['icon'], LucideIcon> = {
+export const BADGE_ICONS: Record<Badge['icon'], LucideIcon> = {
   award: Award,
   trophy: Trophy,
   medal: Medal,
@@ -59,6 +59,10 @@ const ICONS: Record<Badge['icon'], LucideIcon> = {
   'graduation-cap': GraduationCap,
 };
 
+// Badges being saved, by uid and id: the Today page, the profile and the celebration all notice a
+// new badge, and it is saved once.
+const savedBadges = new Set<string>();
+
 /**
  * The badges the student has earned, by id with the time: those stored, and those whose rule is
  * met now, which are stored the first time they are seen.
@@ -71,20 +75,19 @@ export function useEarnedBadges(catalog: Catalog, summary: Summary, loaded: bool
     () => (loaded ? newlyEarned(catalog.badges, { game: summary.game, items: summary.items, entries, today: localDay(now) }) : []),
     [loaded, catalog.badges, summary, entries, now],
   );
-  // Each badge is saved once per page; a failed save is tried again on the next change.
-  const saved = useRef(new Set<string>());
+  // Each badge is saved once; a failed save is tried again on the next change.
   const pending = fresh.join(',');
   useEffect(() => {
     if (!uid || !pending) return;
-    const ids = pending.split(',').filter((id) => !saved.current.has(id));
+    const ids = pending.split(',').filter((id) => !savedBadges.has(`${uid}/${id}`));
     if (!ids.length) return;
-    ids.forEach((id) => saved.current.add(id));
-    void saveBadges(uid, ids).catch(() => ids.forEach((id) => saved.current.delete(id)));
+    ids.forEach((id) => savedBadges.add(`${uid}/${id}`));
+    void saveBadges(uid, ids).catch(() => ids.forEach((id) => savedBadges.delete(`${uid}/${id}`)));
   }, [uid, pending]);
   return useMemo(() => ({ ...Object.fromEntries(fresh.map((id) => [id, now])), ...summary.game.badges }), [fresh, summary.game.badges, now]);
 }
 
-const badgeText = (badge: Badge, language: string) => (language === 'de' ? { name: badge.name.de, description: badge.description.de } : { name: badge.name.en, description: badge.description.en });
+export const badgeText = (badge: Badge, language: string) => (language === 'de' ? { name: badge.name.de, description: badge.description.de } : { name: badge.name.en, description: badge.description.en });
 
 /** Every badge, earned ones first (newest first), then the locked ones. */
 export function BadgeList({ badges, earned }: { badges: readonly Badge[]; earned: Readonly<Record<string, number>> }) {
@@ -94,7 +97,7 @@ export function BadgeList({ badges, earned }: { badges: readonly Badge[]; earned
   return (
     <ul className={styles.badges}>
       {sorted.map((badge) => {
-        const Icon = ICONS[badge.icon];
+        const Icon = BADGE_ICONS[badge.icon];
         const at = earned[badge.id];
         const { name, description } = badgeText(badge, i18n.language);
         return (

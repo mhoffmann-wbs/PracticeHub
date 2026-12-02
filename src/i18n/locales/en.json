@@ -140,6 +140,8 @@
     "keepStreak": "Practise today to keep your streak.",
     "startStreak": "Practise today to start a streak.",
     "frozen": "A freeze kept your streak on {{date}} (one missed day per week is allowed).",
+    "badgeEarned": "Badge earned",
+    "allBadges": "See all your badges",
     "newBadge": "New badge: {{names}}",
     "noBadges": "No badges defined yet.",
     "earnedOn": "Earned {{date}}",
@@ -162,6 +164,9 @@
   },
   "devUi": {
     "title": "Component gallery",
+    "celebration": "Show a celebration",
+    "celebrationTitle": "You did it!",
+    "celebrationBody": "A celebration like this one appears when a badge is earned.",
     "buttons": "Buttons",
     "primary": "Primary",
     "secondary": "Secondary",

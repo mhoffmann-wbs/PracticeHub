@@ -1,9 +1,10 @@
-import { CircleCheck, Info } from 'lucide-react';
+import { CircleCheck, Info, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { Celebration } from '../../ui/Celebration';
 import { CodeEditor } from '../../ui/CodeEditor';
 import { CountBadge } from '../../ui/CountBadge';
 import { CsvExport } from '../../ui/CsvExport';
@@ -44,6 +45,7 @@ export function DevUiPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const [sqlSample, setSqlSample] = useState('SELECT name, style\nFROM works\nWHERE style = \'Baroque\';');
   usePageTitle(t('devUi.title'));
 
@@ -115,7 +117,13 @@ export function DevUiPage() {
           <Button onClick={() => toast(t('devUi.toastInfo'))}>{t('devUi.toast')}</Button>
           <Button onClick={() => toast(t('devUi.toastSuccess'), 'success')}>{t('devUi.toast')} ✓</Button>
           <Button onClick={() => toast(t('devUi.toastError'), 'error')}>{t('devUi.toast')} ✗</Button>
+          <Button onClick={() => setCelebrating(true)}>{t('devUi.celebration')}</Button>
         </div>
+        {celebrating && (
+          <Celebration icon={<Trophy size={28} />} kicker={t('game.badgeEarned')} title={t('devUi.celebrationTitle')} onClose={() => setCelebrating(false)}>
+            {t('devUi.celebrationBody')}
+          </Celebration>
+        )}
         <Dialog
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}

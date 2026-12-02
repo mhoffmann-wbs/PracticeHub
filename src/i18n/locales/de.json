@@ -140,6 +140,8 @@
     "keepStreak": "Übe heute, um deine Serie zu halten.",
     "startStreak": "Übe heute, um eine Serie zu starten.",
     "frozen": "Ein Joker hat deine Serie am {{date}} gerettet (ein ausgelassener Tag pro Woche ist erlaubt).",
+    "badgeEarned": "Abzeichen erhalten",
+    "allBadges": "Alle deine Abzeichen",
     "newBadge": "Neues Abzeichen: {{names}}",
     "noBadges": "Noch keine Abzeichen festgelegt.",
     "earnedOn": "Erhalten {{date}}",
@@ -162,6 +164,9 @@
   },
   "devUi": {
     "title": "Komponentengalerie",
+    "celebration": "Feier zeigen",
+    "celebrationTitle": "Geschafft!",
+    "celebrationBody": "So eine Feier erscheint, wenn ein Abzeichen erreicht wird.",
     "buttons": "Buttons",
     "primary": "Primär",
     "secondary": "Sekundär",
