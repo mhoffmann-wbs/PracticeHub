@@ -110,6 +110,12 @@ describe('reports', () => {
     await assertSucceeds(updateDoc(ref, { status: 'fixed', reply: 'Fixed, thanks!', updatedAt: serverTimestamp() }));
     await assertSucceeds(updateDoc(ref, { status: 'open', reply: null, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { status: 'closed', updatedAt: serverTimestamp() }));
+    // The pull request that answers it.
+    await assertSucceeds(updateDoc(ref, { pull: 42, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { pull: null, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { pull: 'main', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { pull: 0, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(as(STUDENT), 'reports/r1'), { pull: 42, updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { status: 'fixed' }));
     await assertFails(updateDoc(ref, { message: 'edited', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(as(STUDENT), 'reports/r1'), { status: 'fixed', updatedAt: serverTimestamp() }));

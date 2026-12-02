@@ -628,7 +628,7 @@ service cloud.firestore {
 
     // Problems students report in questions, cards and tasks. Created open, together with the
     // reporter's rate limit (users/{uid}/limits/reports); instructors set the status and reply,
-    // which the reporter reads.
+    // which the reporter reads, and the pull request that answers it (`pull`, checked later).
     match /reports/{reportId} {
       function validReport() {
         let d = request.resource.data;
@@ -651,9 +651,10 @@ service cloud.firestore {
 
       function validAnswer() {
         let d = request.resource.data;
-        return d.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'updatedAt'])
+        return d.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'updatedAt', 'pull'])
           && d.status in ['open', 'fixed', 'wontfix']
           && (d.reply == null || isText(d.reply, 1, 1000))
+          && (!('pull' in d) || d.pull == null || (d.pull is int && d.pull > 0))
           && d.updatedAt == request.time;
       }
 

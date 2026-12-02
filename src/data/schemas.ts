@@ -203,6 +203,7 @@ export const reportSchema = z.object({
   createdAt: pendingMillis,
   status: z.enum(REPORT_STATUSES),
   reply: z.string().nullable(),
+  pull: z.number().int().positive().nullable().default(null),
   updatedAt: pendingMillis,
 });
 

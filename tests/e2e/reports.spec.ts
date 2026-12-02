@@ -95,3 +95,42 @@ test('a material page is reported as a whole and opens in its editor', async ({ 
   await expect(instructor).toHaveURL(/#\/material\/interactive-apps\/edit\?reports=[A-Za-z0-9%]+$/);
   await instructor.close();
 });
+
+test('a report is fixed by itself once the pull request that answers it is merged', async ({ page, browser }) => {
+  const name = `Merger ${Math.floor(Math.random() * 1e6)}`;
+  await signUp(page, uniqueEmail('merge'), name);
+  await page.goto('./#/material/exam-prep-apps');
+  await page.getByRole('button', { name: 'Report a problem with this page' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Report a problem' });
+  await dialog.getByLabel('Typo or wording').check();
+  await dialog.getByLabel('Details (optional)').fill(`Typo in the intro (${name}).`);
+  await dialog.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Thanks! Your instructors will look at it.')).toBeVisible();
+
+  // A pull request number of its own, so other tests' inbox checks don't touch it.
+  const pull = 1000 + Math.floor(Math.random() * 1e6);
+  const instructor = await browser.newPage();
+  const github = await fakeGitHub(instructor, { 'content/materials/exam-prep-apps.md': readFileSync('tests/fixtures/content/materials/exam-prep-apps.md', 'utf8') }, { firstPull: pull });
+  await signIn(instructor, SEED.instructor.email, './#/reports');
+  const report = instructor.getByRole('article', { name: `Report by ${name}` });
+  await report.getByRole('link', { name: 'Open in editor' }).click();
+  const description = instructor.getByRole('region', { name: 'Quiz details' }).getByLabel('Description (optional)');
+  await description.fill(`${await description.inputValue()} Fixed.`);
+  await instructor.getByRole('button', { name: 'Publish…' }).click();
+  await instructor.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(instructor.getByText(`Pull request #${pull} is open on GitHub.`)).toBeVisible();
+
+  // While it is open, the report says a fix is in review.
+  await instructor.goto('./#/reports');
+  await expect(report.getByRole('link', { name: `Fix in review: pull request #${pull}` })).toBeVisible();
+
+  // Merged: the next visit to the inbox closes the report with a reply.
+  github.merge(pull);
+  await instructor.reload();
+  await expect(report).toBeHidden();
+  await instructor.getByRole('tab', { name: 'Answered' }).click();
+  await expect(report.getByText(`Fixed in the library (pull request #${pull}). Thanks for reporting it!`)).toBeVisible();
+  await instructor.close();
+
+  await expect(page.getByRole('button', { name: `Account menu for ${name} (1 new answer to your reports)` })).toBeVisible();
+});

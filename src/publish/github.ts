@@ -150,6 +150,12 @@ export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch }: { t
       return call('/pulls', pullSchema, { method: 'POST', body: { title: request.title, head: branch, base: repo.base, body: request.body } });
     },
 
+    /** Whether a pull request is still open, merged or closed without merging. */
+    async pullState(number: number): Promise<'open' | 'merged' | 'closed'> {
+      const pull = await call(`/pulls/${number}`, pullSchema);
+      return pull.merged_at ? 'merged' : pull.state === 'closed' ? 'closed' : 'open';
+    },
+
     /** Recent content pull requests by this user (branches the app created). */
     async myPulls(login: string): Promise<PullRequest[]> {
       const pulls = await call(`/pulls?state=all&per_page=50&sort=created&direction=desc`, z.array(pullSchema));

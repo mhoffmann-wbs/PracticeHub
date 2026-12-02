@@ -60,6 +60,8 @@ export function PublishDialog({ title, branchHint, prepare, conflict, link, onUs
         branchHint,
       });
       setStep({ name: 'done', pr });
+      // The reports it answers are closed once it is merged (checked in the inbox).
+      if (reports.length) void import('../data/reports').then(({ linkReportsToPull }) => linkReportsToPull(reports, pr.number)).catch(() => undefined);
       onPublished?.(pr);
     } catch (err) {
       if (err instanceof GitHubError && err.status === 401) publisher.forget();

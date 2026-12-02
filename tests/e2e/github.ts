@@ -6,8 +6,9 @@ import { SEED } from '../../scripts/emulatorSeed';
  * from "main", and records what would be committed. Also pretends the instructor already
  * connected GitHub in this tab (the token the popup would give).
  */
-export async function fakeGitHub(page: Page, files: Record<string, string>) {
+export async function fakeGitHub(page: Page, files: Record<string, string>, { firstPull = 42 } = {}) {
   const shas: Record<string, string> = Object.fromEntries(Object.keys(files).map((p) => [p, 'sha-1']));
+  const merged = new Set<number>();
   const recorded = { blobs: [] as string[], encodings: [] as string[], trees: [] as { path: string; sha: string | null }[][], pulls: [] as { title: string; body: string; head: string }[] };
 
   await page.addInitScript((login) => {
@@ -43,11 +44,28 @@ export async function fakeGitHub(page: Page, files: Record<string, string>) {
     }
     if (method === 'POST' && path === '/git/commits') return json(201, { sha: 'commit-2' });
     if (method === 'POST' && path === '/git/refs') return json(201, { object: { sha: 'commit-2' } });
+    const pullMatch = /^\/pulls\/(\d+)$/.exec(path);
+    if (method === 'GET' && pullMatch) {
+      const number = Number(pullMatch[1]);
+      const index = number - firstPull;
+      const pull = recorded.pulls[index];
+      if (!pull) return json(404, { message: 'Not Found' });
+      return json(200, {
+        number,
+        html_url: `https://github.com/mhoffmann-wbs/PracticeHub/pull/${number}`,
+        title: pull.title,
+        state: merged.has(number) ? 'closed' : 'open',
+        merged_at: merged.has(number) ? new Date().toISOString() : null,
+        created_at: new Date().toISOString(),
+        user: { login: SEED.instructor.githubName },
+        head: { ref: pull.head },
+      });
+    }
     if (method === 'POST' && path === '/pulls') {
       recorded.pulls.push({ title: String(body?.title), body: String(body?.body), head: String(body?.head) });
       return json(201, {
-        number: 41 + recorded.pulls.length,
-        html_url: `https://github.com/mhoffmann-wbs/PracticeHub/pull/${41 + recorded.pulls.length}`,
+        number: firstPull - 1 + recorded.pulls.length,
+        html_url: `https://github.com/mhoffmann-wbs/PracticeHub/pull/${firstPull - 1 + recorded.pulls.length}`,
         title: body?.title,
         state: 'open',
         created_at: new Date().toISOString(),
@@ -61,6 +79,10 @@ export async function fakeGitHub(page: Page, files: Record<string, string>) {
 
   return {
     recorded,
+    /** Merges a pull request the app opened. */
+    merge(number: number) {
+      merged.add(number);
+    },
     /** Simulates someone else changing a file on main after it was loaded. */
     changeOnMain(file: string, text: string) {
       files[file] = text;

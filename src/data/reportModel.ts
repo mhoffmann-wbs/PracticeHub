@@ -31,6 +31,8 @@ export interface Report {
   status: ReportStatus;
   /** The instructor's answer, shown to the reporter. */
   reply: string | null;
+  /** The pull request that answers it, until it is merged (then the report is fixed) or closed. */
+  pull: number | null;
   updatedAt: number | null;
 }
 
@@ -66,6 +68,13 @@ export interface ReportLimit {
 export function nextLimit(current: ReportLimit | undefined, now: number): { fresh: true } | { fresh: false; count: number } | undefined {
   if (!current || now > current.windowStart + DAY) return { fresh: true };
   return current.count < REPORT_LIMIT ? { fresh: false, count: current.count + 1 } : undefined;
+}
+
+/** Open reports waiting for a pull request, by its number. */
+export function waitingOnPulls(reports: readonly Report[]): Map<number, string[]> {
+  const pulls = new Map<number, string[]>();
+  for (const r of reports) if (r.status === 'open' && r.pull !== null) pulls.set(r.pull, [...(pulls.get(r.pull) ?? []), r.id]);
+  return pulls;
 }
 
 /** Link to the item's editor with the reported question, card or task selected (nothing for the whole item). */

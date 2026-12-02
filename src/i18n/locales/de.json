@@ -1571,6 +1571,10 @@
     "newAnswers_other": "{{count}} neue Antworten auf deine Meldungen",
     "instructorReply": "Lehrkraft:",
     "reportItem": "Problem mit dieser Seite melden",
-    "wholeItem": "Ganze Seite"
+    "wholeItem": "Ganze Seite",
+    "fixedByPull": "In der Bibliothek korrigiert (Pull Request #{{number}}). Danke für die Meldung!",
+    "fixInReview": "Korrektur in Prüfung: Pull Request #{{number}}",
+    "connectForPulls_one": "{{count}} Pull Request beantwortet offene Meldungen. Verbinde GitHub, um sie nach dem Merge zu schließen.",
+    "connectForPulls_other": "{{count}} Pull Requests beantworten offene Meldungen. Verbinde GitHub, um sie nach dem Merge zu schließen."
   }
 }

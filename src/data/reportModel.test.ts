@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editorLink, groupReports, nextLimit, unseenAnswers, WHOLE_ITEM, type Report } from './reportModel';
+import { editorLink, groupReports, nextLimit, unseenAnswers, waitingOnPulls, WHOLE_ITEM, type Report } from './reportModel';
 
 const report = (id: string, over: Partial<Report> = {}): Report => ({
   id,
@@ -14,6 +14,7 @@ const report = (id: string, over: Partial<Report> = {}): Report => ({
   createdAt: 1000,
   status: 'open',
   reply: null,
+  pull: null,
   updatedAt: 1000,
   ...over,
 });
@@ -55,6 +56,16 @@ describe('nextLimit', () => {
     expect(nextLimit({ windowStart: 0, count: 3 }, 1000)).toEqual({ fresh: false, count: 4 });
     expect(nextLimit({ windowStart: 0, count: 10 }, day - 1)).toBeUndefined();
     expect(nextLimit({ windowStart: 0, count: 10 }, day + 1)).toEqual({ fresh: true });
+  });
+});
+
+describe('waitingOnPulls', () => {
+  it('collects open reports by the pull request that answers them', () => {
+    const list = [report('a', { pull: 42 }), report('b', { pull: 42 }), report('c', { pull: 7 }), report('d'), report('e', { pull: 42, status: 'fixed' })];
+    expect([...waitingOnPulls(list)]).toEqual([
+      [42, ['a', 'b']],
+      [7, ['c']],
+    ]);
   });
 });
 

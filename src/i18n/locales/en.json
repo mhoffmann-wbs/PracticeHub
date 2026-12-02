@@ -1571,6 +1571,10 @@
     "newAnswers_other": "{{count}} new answers to your reports",
     "instructorReply": "Instructor:",
     "reportItem": "Report a problem with this page",
-    "wholeItem": "Whole page"
+    "wholeItem": "Whole page",
+    "fixedByPull": "Fixed in the library (pull request #{{number}}). Thanks for reporting it!",
+    "fixInReview": "Fix in review: pull request #{{number}}",
+    "connectForPulls_one": "{{count}} pull request answers open reports. Connect GitHub to close them once it is merged.",
+    "connectForPulls_other": "{{count}} pull requests answer open reports. Connect GitHub to close them once they are merged."
   }
 }

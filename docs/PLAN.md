@@ -66,6 +66,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 23 | [Reports on whole items and material pages](plan/23-item-reports.md) | done ✅ |
 | 24 | [Instructor-promoted student quizzes](plan/24-promote-quizzes.md) | done ✅ |
 | 25 | [Voice and video: screen sharing, raised hands, speaking indicators](plan/25-av-upgrades.md) | done ✅ |
+| 26 | [Reports closed when their pull request is merged](plan/26-reports-merged.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -93,4 +94,3 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
 - Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
 - Voice and video: a TURN server for restrictive networks (the app takes one from `VITE_TURN_*`; it needs a provider, see [step 25](plan/25-av-upgrades.md#as-built)), and for classes well past ~30 Trystero's `scale()` plugin (data only) or a media server (SFU) for voice and video.
-- Marking reports fixed automatically when their pull request is merged.

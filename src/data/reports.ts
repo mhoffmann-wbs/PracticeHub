@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, limit as take, type QuerySnapshot } from 'firebase/firestore';
+import { collection, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, limit as take, type QuerySnapshot } from 'firebase/firestore';
 import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
 import { useLive, type Live } from './live';
@@ -57,6 +57,27 @@ export const createReport = (input: ReportInput) =>
 /** Instructors: sets the status and the reply the reporter sees. */
 export const answerReport = (id: string, status: ReportStatus, reply: string) =>
   guarded(() => updateDoc(doc(reports(), id), { status, reply: reply.trim() ? reply.trim().slice(0, 1000) : null, updatedAt: serverTimestamp() }));
+
+/** Instructors: the pull request that answers these reports (step 26: they are fixed once it is merged). */
+export const linkReportsToPull = (ids: readonly string[], pull: number) =>
+  guarded(async () => {
+    const batch = writeBatch(firebase().db);
+    for (const id of ids) batch.update(doc(reports(), id), { pull, updatedAt: serverTimestamp() });
+    await batch.commit();
+  });
+
+/**
+ * Instructors: a pull request was merged (the reports are fixed, with `reply` where they had
+ * none) or closed without merging (they stay open and forget it).
+ */
+export const settlePull = (pending: readonly Pick<Report, 'id' | 'reply'>[], merged: boolean, reply: string) =>
+  guarded(async () => {
+    const batch = writeBatch(firebase().db);
+    for (const r of pending) {
+      batch.update(doc(reports(), r.id), merged ? { status: 'fixed', reply: r.reply ?? reply, updatedAt: serverTimestamp() } : { pull: null, updatedAt: serverTimestamp() });
+    }
+    await batch.commit();
+  });
 
 /** Instructors: open reports, or the last 100 answered ones. */
 export function useReportInbox(show: 'open' | 'answered'): Live<Report[]> {
