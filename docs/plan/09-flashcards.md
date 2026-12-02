@@ -64,6 +64,15 @@ Each importer produces a pack draft opened in the flashcard editor; by file uplo
 - Import the CLF-C02 prep cards as a pack.
 - The Tableau Desktop Foundations cards (by Samaardi) are **not** copied into the repo: the original app is listed as an external link in the learning material instead. Its format stays supported by the importer (tested with the trimmed fixture), so instructors can import similar decks they are allowed to use.
 
+## As built
+
+- Packs are built by a folder-aware content type; the folder name must equal the pack id. Images in pack folders aren't supported yet (cards link images by URL); see "Ideas not yet scheduled" in PLAN.md.
+- Review state is stored per card with its own change time and also cached in the browser at every rating: the progress queue writes at most every 30 s, and a write started while the page unloads doesn't reliably finish, so without the cache a reload could forget the last ratings. Copies are merged card by card, newest first.
+- The queue shows truly due cards first, then new cards, then learning cards coming up in the next 20 minutes (Anki's "learn ahead"), so a card just rated doesn't come straight back.
+- Browse mode's "I know this" is a flag on the card's state; it doesn't change scheduling.
+- Imported packs keep their subtopic ids; new subtopics get one from their title. Editing a library pack publishes only changed files (and deletes the files of removed subtopics); changes on main show as a conflict on `pack.md`.
+- The CLF-C02 seed pack (`content/flashcards/aws-cloud-practitioner/`, 527 cards) was generated with the prep-app importer and then grouped by exam task (19 subtopics in 4 domain groups) rather than by objective, which would have meant about a hundred tiny subtopics.
+
 ## Acceptance
 
 - Both fixtures import into valid packs with the right subtopics and card counts.

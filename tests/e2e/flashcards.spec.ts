@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { SEED } from '../../scripts/emulatorSeed';
+import { fakeGitHub } from './github';
+import { signIn, signUp, uniqueEmail } from './helpers';
+
+const PACK_DIR = 'tests/fixtures/content/flashcards/sql-basics';
+
+/** Shows the answer with the keyboard and rates the card. */
+async function rate(page: Page, front: string, rating: 'Again' | 'Hard' | 'Good' | 'Easy') {
+  const card = page.getByRole('region', { name: 'Flashcard' });
+  await expect(card).toContainText(front);
+  await page.keyboard.press('Space');
+  await page.getByRole('button', { name: new RegExp(`^${rating}`) }).click();
+}
+
+test('studying a library pack: subtopics, daily limit, ratings saved across reloads', async ({ page }) => {
+  // A new student, so the review state starts empty.
+  await signUp(page, uniqueEmail('cards'), 'Carla');
+  await page.goto('./#/flashcards');
+  await page.getByRole('link', { name: 'SQL basics' }).click();
+  await expect(page.getByRole('heading', { name: 'SQL basics', level: 1 })).toBeVisible();
+  await expect(page.getByText('0 of 4 cards learned')).toBeVisible();
+  // Three new cards a day for this pack; without "Grouping" only its two cards.
+  await expect(page.getByRole('button', { name: 'Study (3 cards)' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /Grouping/ }).uncheck();
+  await expect(page.getByRole('button', { name: 'Study (2 cards)' })).toBeVisible();
+  await page.getByRole('checkbox', { name: /Grouping/ }).check();
+
+  await page.getByRole('button', { name: 'Study (3 cards)' }).click();
+  await rate(page, 'Which clause filters rows before grouping?', 'Easy');
+  // Reloading resumes the queue where it was.
+  await page.reload();
+  await rate(page, 'Which operator matches a pattern?', 'Good');
+  await rate(page, 'Which clause filters groups?', 'Easy');
+  // "Good" on a new card brings it back within the session, after the new ones.
+  await rate(page, 'Which operator matches a pattern?', 'Easy');
+  await expect(page.getByText('All done for now')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText('All done for now')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the pack' }).first().click();
+  await expect(page.getByText(/started 3 new cards today/)).toBeVisible();
+
+  // Browsing shows every card, also the one not studied yet.
+  await page.getByRole('button', { name: 'Browse' }).click();
+  await expect(page.getByText('Card 1 of 4')).toBeVisible();
+  await page.getByRole('button', { name: 'I know this' }).click();
+  await page.getByRole('checkbox', { name: 'Hide cards I know' }).check();
+  await expect(page.getByText('Card 1 of 3')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Front of the card' })).toContainText('Which operator matches a pattern?');
+});
+
+test('importing prep-app JSON into my own packs', async ({ page }) => {
+  await signIn(page, SEED.student.email, './#/flashcards/import');
+  await page.getByLabel('Pack title').fill('Cloud concepts');
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/flashcards/clf-c02-1.1.json');
+  await expect(page.getByText('12 cards in 3 subtopics.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save to my packs' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Cloud concepts', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Study (12 cards)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Study (12 cards)' }).click();
+  await rate(page, 'Name the six advantages of cloud computing', 'Easy');
+  await page.goto('./#/flashcards?tab=mine');
+  await expect(page.getByRole('link', { name: 'Cloud concepts' })).toBeVisible();
+  await page.getByRole('link', { name: 'Cloud concepts' }).click();
+  await expect(page.getByRole('button', { name: 'Study (11 cards)' })).toBeVisible();
+});
+
+test('an instructor imports a flashcard web page and publishes it as a hidden library pack', async ({ page }) => {
+  const github = await fakeGitHub(page, {});
+  await signIn(page, SEED.instructor.email, './#/flashcards/import');
+  await page.locator('input[type=file]').setInputFiles('tests/fixtures/flashcards/tableau-excerpt.html');
+  await expect(page.getByText('7 cards in 3 subtopics.')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit and publish to the library' }).click();
+
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Tableau Desktop Foundations Flashcards');
+  await expect(page.getByLabel('Visibility')).toHaveValue('hidden');
+  await page.getByRole('checkbox', { name: 'Data Analytics' }).check();
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+
+  const dir = 'content/flashcards/tableau-desktop-foundations-flashcards';
+  expect(github.recorded.trees[0]!.map((f) => f.path).sort()).toEqual([`${dir}/conn.md`, `${dir}/exam.md`, `${dir}/pack.md`, `${dir}/ui.md`]);
+  expect(github.recorded.blobs.find((b) => b.includes('subtopics:'))).toContain('visibility: hidden');
+});
+
+test('editing a library pack publishes only the changed file', async ({ page }) => {
+  const files = Object.fromEntries(['pack.md', 'filtering.md', 'grouping.md'].map((f) => [`content/flashcards/sql-basics/${f}`, readFileSync(`${PACK_DIR}/${f}`, 'utf8')]));
+  const github = await fakeGitHub(page, files);
+  await signIn(page, SEED.instructor.email, './#/flashcards/sql-basics');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const back = page.getByLabel('Card 2: back').first();
+  await expect(back).toHaveValue('`LIKE`, with `%` for any characters and `_` for one.');
+  await back.fill('`LIKE`: `%` stands for any characters, `_` for exactly one.');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+
+  // pack.md changes too: the instructor is added to the authors.
+  expect(github.recorded.trees[0]!.map((f) => f.path).sort()).toEqual(['content/flashcards/sql-basics/filtering.md', 'content/flashcards/sql-basics/pack.md']);
+  expect(github.recorded.blobs.join('\n')).toContain('`LIKE`: `%` stands for any characters');
+});

@@ -49,7 +49,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 6 | [Publishing: GitHub sign-in, pull requests, editors for quizzes and material](plan/06-publishing.md) | done ✅ |
 | 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | done ✅ |
 | 8 | [Live quizzes](plan/08-live-quizzes.md) | done ✅ |
-| 9 | [Flashcards](plan/09-flashcards.md) | open |
+| 9 | [Flashcards](plan/09-flashcards.md) | done ✅ |
 | 10 | [Warmups: SQL](plan/10-warmups-sql.md) | open |
 | 11 | [Warmups: Python](plan/11-warmups-python.md) | open |
 | 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | open |
@@ -79,6 +79,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 ## Ideas not yet scheduled
 
+- Images in flashcard pack folders (`images/`), emitted as assets by the content build.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Installable app (PWA) with offline flashcards.
 - Anki export of flashcard packs.

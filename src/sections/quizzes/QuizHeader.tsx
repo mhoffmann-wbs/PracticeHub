@@ -12,6 +12,7 @@ export function QuizHeader({
   actions,
   extra,
   backTo = '/quizzes',
+  backLabel,
 }: {
   title: string;
   description?: string;
@@ -19,13 +20,15 @@ export function QuizHeader({
   actions?: ReactNode;
   extra?: ReactNode;
   backTo?: string;
+  /** Defaults to "All quizzes". */
+  backLabel?: string;
 }) {
   const { t } = useTranslation();
   return (
     <header className={styles.header}>
       <Link to={backTo} className={styles.back}>
         <ArrowLeft size={16} aria-hidden="true" />
-        {t('quiz.backToQuizzes')}
+        {backLabel ?? t('quiz.backToQuizzes')}
       </Link>
       <div className={styles.titleRow}>
         <h1>{title}</h1>

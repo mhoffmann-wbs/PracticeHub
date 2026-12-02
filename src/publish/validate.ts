@@ -8,15 +8,21 @@ import { stringify } from 'yaml';
 // from the catalog plus any new topics that go into the same pull request.
 
 export function validateContentFile(path: string, text: string, catalog: Catalog, newTopics: Topic[] = []): Issue[] {
-  const relative = path.replace(/^content\//, '');
-  const type = contentTypes.find((t) => relative.startsWith(`${t.dir}/`));
-  if (!type) return [{ severity: 'error', file: relative, message: 'not a content file' }];
+  return validateContentFiles([{ path, text }], catalog, newTopics);
+}
+
+/** The files of one item of one type (e.g. a flashcard pack's folder), checked together. */
+export function validateContentFiles(files: readonly { path: string; text: string }[], catalog: Catalog, newTopics: Topic[] = []): Issue[] {
+  const relative = files.map((f) => ({ path: f.path.replace(/^content\//, ''), text: f.text }));
+  const first = relative[0]?.path ?? '';
+  const type = contentTypes.find((t) => first.startsWith(`${t.dir}/`));
+  if (!type || relative.some((f) => !f.path.startsWith(`${type.dir}/`))) return [{ severity: 'error', file: first, message: 'not a content file' }];
   const vocab = { site: { title: '', defaultLanguage: catalog.defaultLanguage }, courses: catalog.courses, topics: [...catalog.topics, ...newTopics] };
-  const { issues, items } = type.build([{ path: relative, text }], { vocab });
-  // Ids are unique per type: another file must not use this one's id.
+  const { issues, items } = type.build(relative, { vocab });
+  // Ids are unique per type: another item must not use this one's id.
   for (const item of items) {
-    const clash = catalog.entries.find((e) => e.key === item.entry.key && e.source !== relative);
-    if (clash) issues.push({ severity: 'error', file: relative, message: `id "${item.entry.id}" is already used by ${clash.source ?? clash.key}` });
+    const clash = catalog.entries.find((e) => e.key === item.entry.key && e.source !== item.file);
+    if (clash) issues.push({ severity: 'error', file: item.file, message: `id "${item.entry.id}" is already used by ${clash.source ?? clash.key}` });
   }
   return issues;
 }

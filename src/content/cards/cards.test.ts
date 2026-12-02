@@ -1,0 +1,171 @@
+import { describe, expect, it } from 'vitest';
+import { buildContent } from '../build';
+import type { SourceFile } from '../contentType';
+import { importDelimited, importHtmlDeck, importPrepJson, packFromZip, packToZip, parseDelimited } from '../importers/cards';
+import { formatIssue } from '../issues';
+import { cardCount, cardsItemSchema } from './model';
+import { parsePack } from './parse';
+import { serializePack } from './serialize';
+import { cardsType } from '../types/cards';
+import prepJson from '../../../tests/fixtures/flashcards/clf-c02-1.1.json?raw';
+import tableauHtml from '../../../tests/fixtures/flashcards/tableau-excerpt.html?raw';
+import fixturePack from '../../../tests/fixtures/content/flashcards/sql-basics/pack.md?raw';
+import fixtureFiltering from '../../../tests/fixtures/content/flashcards/sql-basics/filtering.md?raw';
+import fixtureGrouping from '../../../tests/fixtures/content/flashcards/sql-basics/grouping.md?raw';
+
+const vocab: SourceFile[] = [
+  { path: 'site.yml', text: 'title: PracticeHub\ndefaultLanguage: en\n' },
+  { path: 'courses.yml', text: '- id: data-science\n  name: { en: Data Science, de: Data Science }\n' },
+  { path: 'topics.yml', text: '- id: pandas\n  name: { en: Pandas, de: Pandas }\n  courses: [data-science]\n' },
+];
+
+const PACK = `---
+id: pandas-basics
+title: Pandas basics
+courses: [data-science]
+topics: [pandas]
+subtopics:
+  - { id: groupby, title: Grouping, group: Aggregation }
+  - { id: select, title: Selecting rows }
+---
+
+Short cards on everyday pandas.
+`;
+
+const GROUPBY = `## What does \`df.groupby("city")\` return? {#c-01}
+A \`DataFrameGroupBy\` object. Nothing is computed until you aggregate (\`.mean()\`, \`.agg(...)\`).
+
+## {#c-02}
+Front with code:
+
+    df.groupby("a")["b"].sum()
+???
+The sum of \`b\` per value of \`a\`, as a Series.
+`;
+
+const SELECT = `---
+topics: [pandas]
+---
+
+## How do you keep the rows where \`a\` > 1? {#c-03}
+\`df[df["a"] > 1]\`
+`;
+
+const packFiles = (dir = 'flashcards/pandas-basics'): SourceFile[] => [
+  { path: `${dir}/pack.md`, text: PACK },
+  { path: `${dir}/groupby.md`, text: GROUPBY },
+  { path: `${dir}/select.md`, text: SELECT },
+];
+
+describe('flashcard packs', () => {
+  it('parse: subtopics in order, cards with heading or ??? fronts', () => {
+    const { pack, issues } = parsePack(packFiles(), 'flashcards/pandas-basics');
+    expect(issues).toEqual([]);
+    expect(pack?.meta).toMatchObject({ id: 'pandas-basics', newPerDay: 20 });
+    expect(pack?.intro).toBe('Short cards on everyday pandas.');
+    expect(pack?.subtopics.map((s) => [s.id, s.title, s.group, s.topics, s.cards.length])).toEqual([
+      ['groupby', 'Grouping', 'Aggregation', undefined, 2],
+      ['select', 'Selecting rows', undefined, ['pandas'], 1],
+    ]);
+    expect(pack?.subtopics[0]?.cards[1]).toEqual({ id: 'c-02', front: 'Front with code:\n\n    df.groupby("a")["b"].sum()', back: 'The sum of `b` per value of `a`, as a Series.' });
+  });
+
+  it('serialize and parse round-trip', () => {
+    const { pack } = parsePack(packFiles(), 'flashcards/pandas-basics');
+    const files = serializePack(pack!).map((f) => ({ ...f, path: `flashcards/pandas-basics/${f.path}` }));
+    expect(parsePack(files, 'flashcards/pandas-basics').pack).toEqual(pack);
+    // Titles with commas or braces stay intact in the subtopic list.
+    const commas = { ...pack!, subtopics: [{ ...pack!.subtopics[0]!, title: 'Billing, budget, and {costs}', group: 'Domain 4: "Billing"' }] };
+    expect(parsePack(serializePack(commas), '').pack?.subtopics[0]).toMatchObject({ title: 'Billing, budget, and {costs}', group: 'Domain 4: "Billing"' });
+    // Headings inside a card would split it: they are demoted.
+    const tricky = { ...pack!, subtopics: [{ id: 'x', title: 'X', cards: [{ id: 'c-9', front: 'Ends with {braces}', back: '## Not a card\ntext' }] }] };
+    const again = parsePack(serializePack(tricky), '', {}).pack;
+    expect(again?.subtopics[0]?.cards[0]).toEqual({ id: 'c-9', front: 'Ends with {braces}', back: '### Not a card\ntext' });
+  });
+
+  it('writes files in the repo format unchanged (so pull requests only show real edits)', () => {
+    const files = [
+      { path: 'pack.md', text: fixturePack },
+      { path: 'filtering.md', text: fixtureFiltering },
+      { path: 'grouping.md', text: fixtureGrouping },
+    ];
+    expect(serializePack(parsePack(files, '').pack!)).toEqual(files);
+  });
+
+  it('reports missing files, ids, backs and duplicate card ids', () => {
+    const dir = 'flashcards/pandas-basics';
+    const messages = (files: SourceFile[]) => parsePack(files, dir).issues.map(formatIssue);
+    expect(messages([{ path: `${dir}/pack.md`, text: PACK }])).toEqual(['flashcards/pandas-basics/pack.md:7: subtopic "groupby" has no file groupby.md', 'flashcards/pandas-basics/pack.md:8: subtopic "select" has no file select.md']);
+    const broken = [...packFiles().slice(0, 2), { path: `${dir}/select.md`, text: '## No id\nback\n\n## Dup {#c-01}\nback\n\n## Empty back {#c-04}\n' }];
+    expect(messages(broken)).toEqual([
+      expect.stringContaining('select.md:1: card without an id'),
+      expect.stringContaining('select.md:7: card c-04 has no back'),
+    ]);
+    const dup = [...packFiles().slice(0, 2), { path: `${dir}/select.md`, text: '## Dup {#c-01}\nback\n' }];
+    expect(messages(dup)).toEqual(['flashcards/pandas-basics/select.md:1: card id "c-01" is also used in flashcards/pandas-basics/groupby.md']);
+    expect(messages([...packFiles(), { path: `${dir}/extra.md`, text: '' }])).toEqual(['flashcards/pandas-basics/extra.md: warning: ignored: not listed in the subtopics of pack.md']);
+  });
+
+  it('builds a catalog entry and the pack JSON', () => {
+    const result = buildContent([...vocab, ...packFiles()]);
+    expect(result.issues.map(formatIssue)).toEqual([]);
+    expect(result.catalog?.entries).toEqual([expect.objectContaining({ key: 'cards:pandas-basics', type: 'cards', count: 3, source: 'flashcards/pandas-basics/pack.md' })]);
+    const item = cardsItemSchema.parse(JSON.parse(result.outputs.get('cards/pandas-basics.json')!));
+    expect(item.subtopics.map((s) => s.cards.map((c) => c.id))).toEqual([['c-01', 'c-02'], ['c-03']]);
+    expect(buildContent([...vocab, ...packFiles('flashcards/other')]).issues.map(formatIssue)).toEqual(['flashcards/other/pack.md:2: id "pandas-basics" must match the folder name "other"']);
+  });
+
+  it('adds missing pack and card ids', () => {
+    expect(cardsType.addIds!('---\ntitle: X\n---\n', 'flashcards/my-pack/pack.md')).toBe('---\nid: my-pack\ntitle: X\n---\n');
+    const added = cardsType.addIds!('## Front\nback\n\n##\nfront\n???\nback\n', 'flashcards/my-pack/a.md')!;
+    expect(added).toMatch(/^## Front \{#c-[a-z0-9]{4}\}\nback\n\n## \{#c-[a-z0-9]{4}\}\nfront/);
+  });
+});
+
+describe('flashcard importers', () => {
+  it('prep-app JSON: a subtopic per objective, ids kept', () => {
+    const { pack, issues } = importPrepJson([{ name: '1.1.json', text: prepJson }], 'AWS Cloud Practitioner');
+    expect(issues).toEqual([]);
+    expect(pack?.meta).toMatchObject({ id: 'aws-cloud-practitioner', visibility: 'hidden', courses: [] });
+    expect(pack?.subtopics.map((s) => [s.id, s.title, s.group, s.cards.length])).toEqual([
+      ['1-1-1', '1.1.1', '1.1', 4],
+      ['1-1-2', '1.1.2', '1.1', 4],
+      ['1-1-3', '1.1.3', '1.1', 4],
+    ]);
+    expect(pack?.subtopics[0]?.cards[0]?.id).toBe('1-1-c01');
+    // Valid in the repo once courses are chosen.
+    const files = serializePack({ ...pack!, meta: { ...pack!.meta, courses: ['data-science'] } }).map((f) => ({ ...f, path: `flashcards/aws-cloud-practitioner/${f.path}` }));
+    expect(buildContent([...vocab, ...files]).issues).toEqual([]);
+  });
+
+  it('single-page HTML app: decks become subtopics, groups their groups', () => {
+    const html = tableauHtml;
+    const { pack, issues } = importHtmlDeck(html);
+    expect(issues).toEqual([]);
+    expect(pack?.meta.title).toBe('Tableau Desktop Foundations Flashcards');
+    expect(pack?.subtopics.map((s) => [s.id, s.title, s.group, s.cards.length])).toEqual([
+      ['exam', 'Exam format and strategy', 'Getting started', 3],
+      ['ui', 'Workspace and interface', 'Getting started', 2],
+      ['conn', 'Live connections and extracts', '1 · Connecting to & preparing data', 2],
+    ]);
+    expect(cardCount(pack!)).toBe(7);
+    // Ids come from the question, so a second import gives the same ones.
+    expect(importHtmlDeck(html).pack?.subtopics[0]?.cards.map((c) => c.id)).toEqual(pack?.subtopics[0]?.cards.map((c) => c.id));
+    expect(importHtmlDeck('<script>const CARDS = [];</script>').issues[0]?.message).toMatch(/no "const DECKS/);
+  });
+
+  it('CSV and TSV: delimiter, quotes, header and subtopic column', () => {
+    expect(parseDelimited('a,"b, ""c"""\n"multi\nline",d\n')).toEqual([['a', 'b, "c"'], ['multi\nline', 'd']]);
+    const tsv = importDelimited('front\tback\tdeck\nQ1\tA1\tBasics\nQ2\tA2\tBasics\nQ3\tA3\tMore\nlonely\n', 'My cards');
+    expect(tsv.pack?.subtopics.map((s) => [s.id, s.cards.length])).toEqual([['basics', 2], ['more', 1]]);
+    expect(tsv.issues.map((i) => i.message)).toEqual(['row skipped: needs a front and a back']);
+    const csv = importDelimited('What is 2+2?;4\n', 'Maths');
+    expect(csv.pack?.subtopics).toEqual([{ id: 'maths', title: 'Maths', cards: [{ id: expect.stringMatching(/^c-/), front: 'What is 2+2?', back: '4' }] }]);
+  });
+
+  it('pack zip files round-trip', () => {
+    const { pack } = parsePack(packFiles(), 'flashcards/pandas-basics');
+    expect(packFromZip(packToZip(pack!)).pack).toEqual(pack);
+    expect(packFromZip(new Uint8Array([1, 2, 3])).issues[0]?.message).toBe('not a zip file');
+  });
+});

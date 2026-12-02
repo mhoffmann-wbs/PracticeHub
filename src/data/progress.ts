@@ -178,6 +178,30 @@ export function useItemProgress(key: string, type: string): ItemProgress {
   return { record: summary.items[key], report, flush };
 }
 
+/**
+ * The item's stored details (per question, card or task) for the signed-in student, read once
+ * (from Firestore's local copy when offline). Changes go through `useItemProgress().report`.
+ */
+export function useItemDetails(key: string): { loaded: boolean; details: Record<string, unknown> } {
+  const session = useSession();
+  const uid = session.status === 'signedIn' ? session.user.uid : undefined;
+  const [state, setState] = useState<{ id: string; details: Record<string, unknown> }>();
+  const id = `${uid}/${key}`;
+  useEffect(() => {
+    if (!uid) return;
+    let cancelled = false;
+    getDoc(doc(firebase().db, 'progress', uid, 'items', key))
+      .then((snap) => (snap.data()?.details as Record<string, unknown> | undefined) ?? {})
+      .catch(() => ({}))
+      .then((details) => !cancelled && setState({ id, details }));
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, key, id]);
+  if (!uid) return { loaded: session.status !== 'loading', details: {} };
+  return state?.id === id ? { loaded: true, details: state.details } : { loaded: false, details: {} };
+}
+
 const INTERACTIONS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;
 
 /**

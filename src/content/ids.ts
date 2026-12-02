@@ -26,8 +26,8 @@ export function addMissingHeadingIds(text: string, newId: (taken: ReadonlySet<st
   const headings: number[] = [];
   const taken = new Set<string>();
   eachLine(split.body, (line, index, kind) => {
-    if (kind !== 'text' || !/^##\s+/.test(line)) return;
-    const attrs = parseHeadingAttrs(line.replace(/^##\s+/, ''));
+    if (kind !== 'text' || !/^##(\s|$)/.test(line)) return;
+    const attrs = parseHeadingAttrs(line.replace(/^##\s*/, ''));
     if (attrs.id) taken.add(attrs.id);
     else headings.push(offset + index);
   });
@@ -36,7 +36,11 @@ export function addMissingHeadingIds(text: string, newId: (taken: ReadonlySet<st
     const line = lines[i] ?? '';
     const id = newId(taken);
     taken.add(id);
-    lines[i] = /\{[^{}]*\}\s*$/.test(line) ? line.replace(/\{([^{}]*)\}\s*$/, (_, inner: string) => `{#${id} ${inner.trim()}}`) : `${line.trimEnd()} {#${id}}`;
+    lines[i] = /\{[^{}]*\}\s*$/.test(line)
+      ? line.replace(/\{([^{}]*)\}\s*$/, (_, inner: string) => `{#${id} ${inner.trim()}}`)
+      : line.trim() === '##'
+        ? `## {#${id}}`
+        : `${line.trimEnd()} {#${id}}`;
   }
   return lines.join('\n');
 }

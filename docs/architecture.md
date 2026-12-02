@@ -91,6 +91,13 @@ authors: [mhoffmann-wbs]     # GitHub logins, filled in by the editors
 description: Optional one-liner for cards and search.
 ```
 
+## Flashcards
+
+- **Format and build.** A pack is a folder (`content/flashcards/<id>/`: `pack.md` plus one file per subtopic). The `cards` content type (`src/content/types/cards.ts`) groups the files by folder and parses them with `src/content/cards/parse.ts`; `serialize.ts` is its inverse and writes the canonical format, so the editor's pull requests contain only the files that changed. The build writes the whole pack as `cards/<id>.json` (`CardsItem`); there is nothing to hide, so no key file. Publishing validates all of a pack's files together (`validateContentFiles`).
+- **Importers** (`src/content/importers/cards.ts`, Node-safe): prep-app JSON, single-page HTML apps (the `GROUPS`/`DECKS`/`CARDS` array literals are cut out by bracket matching and parsed as JSON, never executed), CSV/TSV, and pack zips (fflate). They produce a `Pack` draft, hidden by default; card ids come from the original ids or a hash of the front, so importing again gives the same ids.
+- **Scheduling** (`src/sections/flashcards/srs.ts`): FSRS through `ts-fsrs`. Each card's state is stored compactly (`due`, stability, difficulty, reps, lapses, state, last and first review, the "known" flag from browsing, and `u`, the time of the last change). The study queue is due cards, then new cards up to the pack's daily limit (`newPerDay`, counted from first reviews today), then learning cards due within 20 minutes. A card is learned once its stability exceeds 21 days; pack progress is learned / total.
+- **Where review state lives.** Library packs: `details` of `progress/{uid}/items/cards:<id>` (one entry per card, written through the progress queue, so at most every 30 s), read once with `useItemDetails`, plus a copy in `ph.cardCache.<uid>.<key>` written at every rating, so a reload or going offline loses nothing; the newer copy of each card (by `u`) wins. Students' own packs and their states stay in the browser (`ph.myPacks`, `ph.cardStates.<id>`), like own quizzes. Which subtopics are ticked is remembered per pack (`ph.cardSelection.<key>`).
+
 ## Answers
 
 - The quiz module (`src/content/quiz/`: model, parse, serialize, split, scoring, ids; Node-safe) splits a quiz into `QuizItem` (no correct options, accepted answers, numbers, rank order or explanations; rank items sorted by id so their order gives nothing away) and `QuizKey`. The build writes them as `quiz/<id>.json` and `quiz/<id>.key.json`.
