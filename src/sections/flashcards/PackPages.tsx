@@ -15,6 +15,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { ItemSharing } from '../batches/ItemSharing';
 import { QuizHeader } from '../quizzes/QuizHeader';
+import { AnkiExportButton } from './anki';
 import { downloadPack } from './download';
 import { packImageUrls } from './images';
 import { deleteMyPack, getMyPack } from './local';
@@ -59,6 +60,7 @@ function CatalogPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
               {t('cards.download')}
             </Button>
           )}
+          {item.status === 'ready' && <AnkiExportButton item={item.item} />}
           {item.status === 'ready' && <SourceLink item={item.item} />}
           <InstructorOnly>
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/flashcards/${entry.id}/edit`)}>
@@ -137,6 +139,7 @@ function OwnPack({ id, item }: { id: string; item: CardsItem }) {
           <Button size="s" icon={<Download size={16} />} onClick={() => void downloadPack(fromCardsItem(item))}>
             {t('cards.download')}
           </Button>
+          <AnkiExportButton item={item} />
           <SourceLink item={item} />
           <Button
             size="s"

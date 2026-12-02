@@ -1073,7 +1073,11 @@
     "nothingDueAnywhere": "No cards due",
     "nothingDueAnywhereHint": "None of your flashcard packs has cards due right now.",
     "importedImages_one": "With {{count}} image: it is kept when you edit and publish the pack to the library, not in your own packs.",
-    "importedImages_other": "With {{count}} images: they are kept when you edit and publish the pack to the library, not in your own packs."
+    "importedImages_other": "With {{count}} images: they are kept when you edit and publish the pack to the library, not in your own packs.",
+    "anki": "Export for Anki",
+    "ankiBusy": "Exporting…",
+    "ankiHint": "An .apkg file for Anki (File → Import): one deck per subtopic, with the images. Importing it again updates the cards and keeps your Anki progress.",
+    "ankiFailed": "The Anki export didn't work. Try again."
   },
   "cardEditor": {
     "newTitle": "New library pack",

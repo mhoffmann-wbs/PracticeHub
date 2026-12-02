@@ -1,4 +1,5 @@
 import type { CompareOptions } from '../content/sql/compare';
+import type { AnkiPackage } from './ankiCore';
 import type { PyCheckOutcome, PyCheckSpec, PyRun } from './pythonCore';
 import type { CheckOutcome, DumpReport, RunOutcome, SqlTableInfo } from './sqlCore';
 
@@ -13,6 +14,7 @@ export type WorkerRequest =
   | { id: number; type: 'check'; dataset: string | null; setup: string; query: string; solution: string; options: CompareOptions }
   | { id: number; type: 'describe'; dataset: string | null }
   | { id: number; type: 'inspect'; dump: string }
+  | { id: number; type: 'anki'; pkg: AnkiPackage }
   | { id: number; type: 'py-restart'; setup: string }
   | { id: number; type: 'py-run'; code: string; name: string; setup?: string }
   | { id: number; type: 'py-check'; code: string; name: string; setup?: string; spec: PyCheckSpec };

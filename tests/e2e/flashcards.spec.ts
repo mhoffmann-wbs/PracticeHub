@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { strFromU8, unzipSync } from 'fflate';
+import { loadSqlJs } from '../../scripts/datasets';
 import { SEED } from '../../scripts/emulatorSeed';
 import { fakeGitHub } from './github';
 import { signIn, signUp, uniqueEmail } from './helpers';
@@ -59,6 +61,24 @@ test('a pack shows its images, also when browsing', async ({ page }) => {
   const image = page.getByRole('img', { name: 'Rows filtered by WHERE' });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
+});
+
+test('a pack exports to Anki: notes in a deck per subtopic, with the images', async ({ page }) => {
+  await signIn(page, SEED.student.email, './#/flashcards/sql-basics');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export for Anki' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('sql-basics.apkg');
+  const files = unzipSync(new Uint8Array(readFileSync(await file.path())));
+  expect(JSON.parse(strFromU8(files.media!))).toEqual({ 0: 'sql-basics-where.svg' });
+  const SQL = await loadSqlJs();
+  const db = new SQL.Database(files['collection.anki2']);
+  const notes = db.exec('SELECT sfld FROM notes ORDER BY id')[0]!.values.flat();
+  expect(notes).toContain('Which clause filters rows before grouping?');
+  expect(notes).toHaveLength(4);
+  const decks = Object.values(JSON.parse(String(db.exec('SELECT decks FROM col')[0]!.values[0]![0])) as Record<string, { name: string }>).map((d) => d.name);
+  expect(decks).toEqual(expect.arrayContaining(['PracticeHub::SQL basics::Queries::Filtering rows', 'PracticeHub::SQL basics::Queries::Grouping']));
+  db.close();
 });
 
 test('importing prep-app JSON into my own packs', async ({ page }) => {

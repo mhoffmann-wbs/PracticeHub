@@ -62,6 +62,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 19 | [Dataset editor: upload a dump, CSV files or a workbook, published as a pull request](plan/19-dataset-editor.md) | done ✅ |
 | 20 | [Badge celebration while practising](plan/20-badge-celebration.md) | done ✅ |
 | 21 | [Images in flashcard packs](plan/21-flashcard-images.md) | done ✅ |
+| 22 | [Anki export of flashcard packs](plan/22-anki-export.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -85,7 +86,6 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 ## Ideas not yet scheduled
 
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
-- Anki export of flashcard packs.
 - Instructor-promoted student quizzes (a student's shared quiz turned into a PR).
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.

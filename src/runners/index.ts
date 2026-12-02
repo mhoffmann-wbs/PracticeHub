@@ -1,5 +1,6 @@
 import type { CompareOptions } from '../content/sql/compare';
 import type { DatasetRef } from '../content/warmups/model';
+import type { AnkiPackage } from './ankiCore';
 import type { CheckOutcome, DumpReport, PyCheckOutcome, PyCheckSpec, PyRun, RunOutcome, SqlTableInfo, WorkerRequest, WorkerResponse } from './protocol';
 
 // The code runners (ported from DataScienceEscapeRooms): one worker per engine, created on first
@@ -203,6 +204,8 @@ export const sqlRunner = {
   },
   /** Builds a MySQL dump as the site build would (dataset editor); nothing stays in the worker. */
   inspect: (dump: string) => sql.request<DumpReport>({ type: 'inspect', dump }, [], INIT_TIMEOUT_MS),
+  /** Builds an Anki package (.apkg) from rendered notes and their media. */
+  anki: (pkg: AnkiPackage) => sql.request<Uint8Array>({ type: 'anki', pkg }, [], INIT_TIMEOUT_MS),
 };
 
 export const pythonRunner = {
@@ -222,4 +225,5 @@ export const pythonRunner = {
   stop: () => python.stop(),
 };
 
+export type { AnkiNote, AnkiPackage } from './ankiCore';
 export type { CheckOutcome, DumpReport, PyCheckOutcome, PyCheckSpec, PyRun, RunOutcome, SqlTableInfo };

@@ -1073,7 +1073,11 @@
     "nothingDueAnywhere": "Keine Karten fällig",
     "nothingDueAnywhereHint": "In keinem deiner Kartenstapel sind gerade Karten fällig.",
     "importedImages_one": "Mit {{count}} Bild: Es bleibt erhalten, wenn du das Paket bearbeitest und in der Bibliothek veröffentlichst, nicht in deinen eigenen Paketen.",
-    "importedImages_other": "Mit {{count}} Bildern: Sie bleiben erhalten, wenn du das Paket bearbeitest und in der Bibliothek veröffentlichst, nicht in deinen eigenen Paketen."
+    "importedImages_other": "Mit {{count}} Bildern: Sie bleiben erhalten, wenn du das Paket bearbeitest und in der Bibliothek veröffentlichst, nicht in deinen eigenen Paketen.",
+    "anki": "Für Anki exportieren",
+    "ankiBusy": "Wird exportiert …",
+    "ankiHint": "Eine .apkg-Datei für Anki (Datei → Importieren): ein Stapel pro Unterthema, mit den Bildern. Erneutes Importieren aktualisiert die Karten und behält deinen Anki-Fortschritt.",
+    "ankiFailed": "Der Anki-Export hat nicht geklappt. Versuch es noch einmal."
   },
   "cardEditor": {
     "newTitle": "Neuer Bibliotheksstapel",
