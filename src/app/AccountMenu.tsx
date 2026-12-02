@@ -2,10 +2,11 @@ import { Flag, LogIn, LogOut, UserRound, Users } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { signOut } from '../data/actions';
+import { leaveAsGuest, signOut } from '../data/actions';
 import type { Session } from '../data/session';
 import { useUnseenAnswers } from '../sections/reports/seen';
 import { CountBadge } from '../ui/CountBadge';
+import { Tag } from '../ui/Tag';
 import styles from './AccountMenu.module.css';
 
 const initials = (name: string) =>
@@ -96,13 +97,21 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
         <div id={menuId} role="menu" className={styles.menu} onKeyDown={onMenuKey}>
           <div className={styles.who}>
             <strong>{name}</strong>
-            <span>{session.user.email}</span>
+            {session.guest ? (
+              <span>
+                <Tag color="var(--warn)">{t('guest.tag')}</Tag> {session.batches[0]?.name}
+              </span>
+            ) : (
+              <span>{session.user.email}</span>
+            )}
             {session.role === 'instructor' && <span className={styles.badge}>{t('account.instructor')}</span>}
           </div>
-          <button type="button" role="menuitem" onClick={() => go('/account/profile')}>
-            <UserRound size={18} aria-hidden="true" />
-            {t('account.profile')}
-          </button>
+          {!session.guest && (
+            <button type="button" role="menuitem" onClick={() => go('/account/profile')}>
+              <UserRound size={18} aria-hidden="true" />
+              {t('account.profile')}
+            </button>
+          )}
           {(session.reports?.length ?? 0) > 0 && (
             <button type="button" role="menuitem" onClick={() => go('/reports/mine')}>
               <Flag size={18} aria-hidden="true" />
@@ -116,17 +125,32 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
               {t('nav.batches')}
             </button>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              void signOut().then(() => navigate('/'));
-            }}
-          >
-            <LogOut size={18} aria-hidden="true" />
-            {t('account.signOut')}
-          </button>
+          {session.guest ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                // Signing out would lose the guest access for good, so leaving is the only way out.
+                if (window.confirm(t('guest.leaveConfirm'))) void leaveAsGuest().then(() => navigate('/'), () => window.alert(t('errors.unknown')));
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {t('guest.leave')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                void signOut().then(() => navigate('/'));
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {t('account.signOut')}
+            </button>
+          )}
         </div>
       )}
     </div>

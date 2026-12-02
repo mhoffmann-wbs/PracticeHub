@@ -8,6 +8,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { FormError } from '../../ui/Field';
 import { useAction } from '../../ui/useAction';
 import styles from './Live.module.css';
+import { PersonName } from '../../ui/PersonName';
 
 const points = (n: number, lang: string) => n.toLocaleString(lang);
 
@@ -43,7 +44,9 @@ export function Leaderboard({ entries, podium, highlight }: { entries: readonly 
           {top.map((e, i) => (
             <li key={`${e.name}-${i}`} data-place={i + 1}>
               <span className={styles.podiumRank}>{e.rank}</span>
-              <span className={styles.podiumName}>{e.name}</span>
+              <span className={styles.podiumName}>
+                <PersonName name={e.name} guest={e.guest} />
+              </span>
               <span>{t('live.points', { points: points(e.points, i18n.language) })}</span>
             </li>
           ))}
@@ -54,7 +57,9 @@ export function Leaderboard({ entries, podium, highlight }: { entries: readonly 
           {rest.map((e, i) => (
             <li key={`${e.name}-${i}`} data-me={highlight === e.rank || undefined}>
               <span className={styles.rank}>{e.rank}</span>
-              <span className={styles.grow}>{e.name}</span>
+              <span className={styles.grow}>
+                <PersonName name={e.name} guest={e.guest} />
+              </span>
               <span>{points(e.points, i18n.language)}</span>
             </li>
           ))}

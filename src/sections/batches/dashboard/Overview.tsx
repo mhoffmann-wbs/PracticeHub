@@ -14,6 +14,7 @@ import { Checkbox, Field, Input, Select } from '../../../ui/Field';
 import { formatDuration, formatRelative } from '../../../ui/format';
 import { cellOf, filterColumns, inactiveStudents, itemTotals, scorePercent, sortRows, studentTotals, type Column, type Filters, type SortBy, type StudentRow } from './model';
 import styles from './Dashboard.module.css';
+import { PersonName } from '../../../ui/PersonName';
 
 // The batch overview: students × items, coloured by completion, with totals both ways.
 
@@ -41,6 +42,8 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
   const rows = sortRows(data.students, sort, shown, filters);
   const groups = [...new Set(shown.map((c) => c.entry.type))].map((tp) => ({ type: tp, count: shown.filter((c) => c.entry.type === tp).length }));
   const totals = new Map(rows.map((r) => [r.uid, studentTotals(r, shown, filters)]));
+  // Batch totals: guests' practice isn't shared, so they would only pull averages down.
+  const students = rows.filter((r) => !r.guest);
   const usedTypes = [...new Set(columns.map((c) => c.entry.type))];
   const usedTopics = [...new Set(columns.flatMap((c) => c.entry.topics))].sort((a, b) => vocab.topicName(a).localeCompare(vocab.topicName(b)));
   const inactive = inactiveStudents(data.students, inactiveDays, now);
@@ -51,13 +54,14 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
 
   const csvRows = (): CsvCell[][] => {
     const scored = new Set(shown.filter((c) => rows.some((r) => scorePercent(cellOf(r, c.entry.key, filters)) !== undefined)).map((c) => c.entry.key));
-    const header = [t('account.displayName'), t('dashboard.completion'), t('dashboard.done'), t('dashboard.score'), t('dashboard.minutes'), t('progress.lastActive'), t('game.streak')];
+    const header = [t('account.displayName'), t('guest.column'), t('dashboard.completion'), t('dashboard.done'), t('dashboard.score'), t('dashboard.minutes'), t('progress.lastActive'), t('game.streak')];
     for (const c of shown) header.push(`${typeName(c.entry.type)}: ${c.entry.title} (%)`, ...(scored.has(c.entry.key) ? [`${c.entry.title} (${t('dashboard.score')} %)`] : []));
     return [
       header,
       ...rows.map((r) => {
+        if (r.guest) return [r.name, t('guest.yes')];
         const tot = totals.get(r.uid)!;
-        const cells: CsvCell[] = [r.name, tot.completion, tot.done, tot.score, Math.round(tot.timeSec / 60), tot.lastActive?.toISOString().slice(0, 10), tot.streak];
+        const cells: CsvCell[] = [r.name, '', tot.completion, tot.done, tot.score, Math.round(tot.timeSec / 60), tot.lastActive?.toISOString().slice(0, 10), tot.streak];
         for (const c of shown) {
           const cell = cellOf(r, c.entry.key, filters);
           cells.push(cell?.percent ?? 0, ...(scored.has(c.entry.key) ? [scorePercent(cell)] : []));
@@ -173,6 +177,21 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
               </thead>
               <tbody>
                 {rows.map((r) => {
+                  // Guests' practice stays in their browser: only their name, marked.
+                  if (r.guest) {
+                    return (
+                      <tr key={r.uid}>
+                        <th scope="row" className={styles.sticky}>
+                          <Link to={studentHref(r)}>
+                            <PersonName name={r.name} guest />
+                          </Link>
+                        </th>
+                        <td colSpan={5 + shown.length} className={styles.muted}>
+                          {t('guest.notShared')}
+                        </td>
+                      </tr>
+                    );
+                  }
                   const tot = totals.get(r.uid)!;
                   return (
                     <tr key={r.uid}>
@@ -215,15 +234,15 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
                   <th scope="row" className={styles.sticky}>
                     {t('dashboard.batchTotals')}
                   </th>
-                  <td data-number>{percentOf(average(rows.map((r) => totals.get(r.uid)!.completion)))}</td>
-                  <td data-number>{percentOf(average(rows.flatMap((r) => totals.get(r.uid)!.score ?? [])))}</td>
-                  <td data-number>{formatDuration(rows.reduce((n, r) => n + totals.get(r.uid)!.timeSec, 0), t)}</td>
+                  <td data-number>{percentOf(average(students.map((r) => totals.get(r.uid)!.completion)))}</td>
+                  <td data-number>{percentOf(average(students.flatMap((r) => totals.get(r.uid)!.score ?? [])))}</td>
+                  <td data-number>{formatDuration(students.reduce((n, r) => n + totals.get(r.uid)!.timeSec, 0), t)}</td>
                   <td />
                   <td />
                   {shown.map((c) => {
-                    const it = itemTotals(c, rows, filters);
+                    const it = itemTotals(c, students, filters);
                     return (
-                      <td key={c.entry.key} className={styles.itemTotals} title={t('dashboard.itemTotalsHint', { opened: it.opened, completed: it.completed, total: rows.length })}>
+                      <td key={c.entry.key} className={styles.itemTotals} title={t('dashboard.itemTotalsHint', { opened: it.opened, completed: it.completed, total: students.length })}>
                         {t('dashboard.itemTotals', { opened: it.opened, completed: it.completed })}
                         {it.score !== undefined && <span className={styles.cellScore}>⌀ {Math.round(it.score)} %</span>}
                       </td>

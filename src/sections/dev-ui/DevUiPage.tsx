@@ -13,6 +13,7 @@ import { Markdown } from '../../ui/Markdown';
 import { ProgressBar, ProgressRing } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tabs } from '../../ui/Tabs';
+import { PersonName } from '../../ui/PersonName';
 import { Tag } from '../../ui/Tag';
 import { useToast } from '../../ui/Toast';
 import styles from './DevUiPage.module.css';
@@ -76,6 +77,8 @@ export function DevUiPage() {
           <Tag>pandas</Tag>
           <CountBadge count={3} label={t('reports.openCount', { count: 3 })} />
           <CountBadge count={120} label={t('reports.openCount', { count: 120 })} />
+          <PersonName name="Ada" />
+          <PersonName name="Night Owl" guest />
         </div>
       </section>
 

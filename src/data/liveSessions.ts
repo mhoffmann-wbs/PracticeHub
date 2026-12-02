@@ -198,7 +198,17 @@ export async function fetchAllResponses(sessionId: string): Promise<LiveResponse
 export const joinLiveSession = (sessionId: string, batchId: string, displayName: string, anonymous: boolean) =>
   guarded(async () => {
     const uid = myUid();
-    await setDoc(doc(sub(sessionId, 'participants'), uid), { uid, displayName: displayName.slice(0, 60) || 'Student', anonymous, batchId, joinedAt: serverTimestamp() });
+    const session = currentSession();
+    // Guests join under their alias, marked (the rules check both).
+    const guest = session.status === 'signedIn' ? session.guest : undefined;
+    await setDoc(doc(sub(sessionId, 'participants'), uid), {
+      uid,
+      displayName: guest ? guest.alias : displayName.slice(0, 60) || 'Student',
+      anonymous: guest ? false : anonymous,
+      batchId,
+      joinedAt: serverTimestamp(),
+      ...(guest ? { guest: true } : {}),
+    });
   });
 
 /** Locks in an answer; the rules refuse it once the question has closed. */

@@ -1,7 +1,7 @@
 import { Download, Link2, LogOut, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
 import { deleteMyAccount, exportMyData } from '../../data/account';
 import { changePassword, connectGitHub, disconnectGitHub, MIN_PASSWORD_LENGTH, updateMyProfile } from '../../data/auth';
@@ -27,6 +27,8 @@ export function ProfilePage() {
   const session = useSession();
   if (session.status === 'disabled') return <EmptyState title={t('account.profile')} headingLevel={1}>{t('account.disabled')}</EmptyState>;
   if (session.status !== 'signedIn') return null;
+  // Guests have no profile (their menu doesn't link here).
+  if (session.guest) return <Navigate to="/" replace />;
   return (
     <div className={styles.page}>
       <h1>{t('account.profile')}</h1>

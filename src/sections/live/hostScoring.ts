@@ -14,7 +14,7 @@ export const questionOf = (item: QuizItem, id: string | null): ItemQuestion | un
 /** A question's time limit: its own, or the session's; info slides have none. */
 export const timeFor = (q: ItemQuestion | undefined, s: LiveSession): number | null => (!q || q.type === 'info' ? null : (q.time ?? s.settings.timePerQuestion));
 
-const players = (participants: readonly Participant[]) => Object.fromEntries(participants.map((p) => [p.uid, { name: p.displayName, anonymous: p.anonymous }]));
+const players = (participants: readonly Participant[]) => Object.fromEntries(participants.map((p) => [p.uid, { name: p.displayName, anonymous: p.anonymous, guest: p.guest }]));
 
 /** Scores the session's current question and updates everyone's totals, ranks and the leaderboard. */
 export function scoreCurrentQuestion(

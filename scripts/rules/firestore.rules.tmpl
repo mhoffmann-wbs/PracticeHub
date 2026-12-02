@@ -13,6 +13,20 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // Guests (step 17) sign in anonymously. They have no profile, progress, summary or reports;
+    // a guest document in one batch lets them take part in its activities.
+    function isAnonymous() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function hasAccount() {
+      return signedIn() && !isAnonymous();
+    }
+
+    function isAccountSelf(uid) {
+      return isSelf(uid) && !isAnonymous();
+    }
+
     // Instructors are recognised by the GitHub account linked to their PracticeHub account
     // (the numeric GitHub user id, which survives login renames).
     function isInstructor() {
@@ -27,6 +41,17 @@ service cloud.firestore {
 
     function isMember(batchId) {
       return signedIn() && exists(/databases/$(database)/documents/batches/$(batchId)/members/$(request.auth.uid));
+    }
+
+    // Guest access ends when the batch is archived.
+    function isGuest(batchId) {
+      return isAnonymous()
+        && exists(/databases/$(database)/documents/batches/$(batchId)/guests/$(request.auth.uid))
+        && get(/databases/$(database)/documents/batches/$(batchId)).data.archived == false;
+    }
+
+    function inBatch(batchId) {
+      return isMember(batchId) || isGuest(batchId);
     }
 
     function isText(value, min, max) {
@@ -57,7 +82,7 @@ service cloud.firestore {
 
       allow get: if isSelf(uid) || isInstructor();
       allow list: if isInstructor();
-      allow create: if isSelf(uid) && validProfile()
+      allow create: if isAccountSelf(uid) && validProfile()
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
       allow update: if isSelf(uid) && validProfile()
@@ -68,7 +93,7 @@ service cloud.firestore {
       // The student's own list of batches, mirroring batches/{batchId}/members/{uid}.
       match /batches/{batchId} {
         allow read: if isSelf(uid) || isInstructor();
-        allow create: if isSelf(uid)
+        allow create: if isAccountSelf(uid)
           && existsAfter(/databases/$(database)/documents/batches/$(batchId)/members/$(uid))
           && request.resource.data.keys().hasOnly(['joinedAt'])
           && request.resource.data.joinedAt == request.time;
@@ -93,7 +118,7 @@ service cloud.firestore {
         }
 
         allow get: if isSelf(uid);
-        allow create, update: if isSelf(uid) && validReportLimit();
+        allow create, update: if isAccountSelf(uid) && validReportLimit();
         allow delete: if isSelf(uid);
       }
     }
@@ -101,17 +126,18 @@ service cloud.firestore {
     match /batches/{batchId} {
       function validBatch() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['name', 'course', 'startDate', 'endDate', 'instructorEmails', 'archived', 'createdAt', 'createdBy'])
+        return d.keys().hasOnly(['name', 'course', 'startDate', 'endDate', 'instructorEmails', 'archived', 'allowGuests', 'createdAt', 'createdBy'])
           && d.keys().hasAll(['name', 'course', 'instructorEmails', 'archived', 'createdAt', 'createdBy'])
           && isText(d.name, 1, 80)
           && isText(d.course, 1, 60)
           && (!('startDate' in d) || isDate(d.startDate))
           && (!('endDate' in d) || isDate(d.endDate))
           && d.instructorEmails is list && d.instructorEmails.size() <= 20
-          && d.archived is bool;
+          && d.archived is bool
+          && (!('allowGuests' in d) || d.allowGuests is bool);
       }
 
-      allow read: if isInstructor() || isMember(batchId);
+      allow read: if isInstructor() || inBatch(batchId);
       allow create: if isInstructor() && validBatch()
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time;
@@ -139,8 +165,47 @@ service cloud.firestore {
 
         allow get: if isSelf(uid) || isInstructor();
         allow list: if isInstructor();
-        allow create: if isSelf(uid) && validJoin();
+        allow create: if isAccountSelf(uid) && validJoin();
         allow delete: if isSelf(uid) || isInstructor();
+      }
+
+      // Guests: anonymous users who joined with the batch password and an alias, if the batch
+      // allows guests. The alias is unique among the batch's guests: aliases/{lowercased alias}
+      // is written in the same batch and can't be overwritten.
+      match /guests/{uid} {
+        function validGuest() {
+          let d = request.resource.data;
+          let code = docPath('joinCodes', d.code);
+          let b = get(docPath('batches', batchId)).data;
+          return d.keys().hasOnly(['alias', 'code', 'joinedAt'])
+            && d.keys().hasAll(['alias', 'code', 'joinedAt'])
+            && isText(d.alias, 1, 30)
+            && d.alias == d.alias.trim()
+            && !d.alias.matches('.*/.*') && !d.alias.matches('^[.].*') && !d.alias.matches('^__.*')
+            && isText(d.code, 8, 40)
+            && d.joinedAt == request.time
+            && exists(code)
+            && get(code).data.batchId == batchId
+            && get(code).data.expiresAt > request.time
+            && b.archived == false
+            && b.get('allowGuests', false) == true
+            && getAfter(/databases/$(database)/documents/batches/$(batchId)/aliases/$(d.alias.lower())).data.uid == uid;
+        }
+
+        allow get: if isSelf(uid) || isInstructor();
+        allow list: if isInstructor();
+        allow create: if isSelf(uid) && isAnonymous() && validGuest();
+        allow delete: if isSelf(uid) || isInstructor();
+      }
+
+      match /aliases/{alias} {
+        // Whether an alias is taken (the join form says so before trying).
+        allow get: if signedIn();
+        allow create: if isAnonymous()
+          && request.resource.data.keys().hasOnly(['uid'])
+          && request.resource.data.uid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/batches/$(batchId)/guests/$(request.auth.uid)).data.alias.lower() == alias;
+        allow delete: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
       }
 
       // Content shared with the batch: `share` makes an item visible (hidden items) or marks it
@@ -164,7 +229,7 @@ service cloud.firestore {
                 && d.singleAttempt is bool));
         }
 
-        allow read: if isInstructor() || isMember(batchId);
+        allow read: if isInstructor() || inBatch(batchId);
         allow create: if isInstructor() && validAssignment()
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
@@ -188,7 +253,7 @@ service cloud.firestore {
               && d.updatedAt == request.time;
           }
 
-          allow read: if isInstructor() || isMember(batchId);
+          allow read: if isInstructor() || inBatch(batchId);
           allow create, update: if isInstructor() && validResults();
           allow delete: if isInstructor();
         }
@@ -208,7 +273,7 @@ service cloud.firestore {
             && d.createdAt == request.time;
         }
 
-        allow read: if isInstructor() || isMember(batchId);
+        allow read: if isInstructor() || inBatch(batchId);
         allow create, update: if isInstructor() && validPointer();
         allow delete: if isInstructor();
       }
@@ -275,18 +340,20 @@ service cloud.firestore {
         && (request.resource.data.phase == 'ended') == (request.resource.data.endedAt != null);
 
       // Who joined (through which of the session's batches). Display name as the student chose
-      // it; `anonymous` keeps them off the leaderboard.
+      // it; `anonymous` keeps them off the leaderboard. Guests join under their alias, with `guest`.
       match /participants/{uid} {
         function validJoin() {
           let d = request.resource.data;
           let s = session();
-          return d.keys().hasOnly(['uid', 'displayName', 'anonymous', 'batchId', 'joinedAt'])
+          return d.keys().hasOnly(['uid', 'displayName', 'anonymous', 'batchId', 'joinedAt', 'guest'])
             && d.keys().hasAll(['uid', 'displayName', 'anonymous', 'batchId', 'joinedAt'])
             && d.uid == uid
             && isText(d.displayName, 1, 60)
             && d.anonymous is bool
             && d.batchId in s.batchIds
-            && isMember(d.batchId)
+            && inBatch(d.batchId)
+            && d.get('guest', false) == isAnonymous()
+            && (!isAnonymous() || d.displayName == get(/databases/$(database)/documents/batches/$(d.batchId)/guests/$(uid)).data.alias)
             && s.phase != 'ended'
             && d.joinedAt == request.time;
         }
@@ -433,11 +500,11 @@ service cloud.firestore {
       }
 
       allow get, list: if isSelf(uid) || isInstructor();
-      allow create: if isSelf(uid) && validItem()
+      allow create: if isAccountSelf(uid) && validItem()
         && request.resource.data.openedAt == request.time
         && (request.resource.data.completedAt == null || request.resource.data.completedAt == request.time)
         && request.resource.data.timeSpentSec <= 3600;
-      allow update: if isSelf(uid) && validItem()
+      allow update: if isAccountSelf(uid) && validItem()
         && request.resource.data.openedAt == resource.data.openedAt
         && (request.resource.data.completedAt == null
           || request.resource.data.completedAt == resource.data.completedAt
@@ -492,7 +559,7 @@ service cloud.firestore {
         let a = get(path).data;
         let grace = duration.value(120, 's');
         return d.batchId is string && d.assignmentId is string
-          && isMember(d.batchId)
+          && inBatch(d.batchId)
           && exists(path)
           && a.kind == 'timed'
           && a.contentKey == d.contentKey
@@ -503,13 +570,18 @@ service cloud.firestore {
           && (!a.singleAttempt || attemptId == d.assignmentId + '_' + request.auth.uid);
       }
 
-      allow create: if signedIn() && validAttempt();
+      // Guests submit only timed attempts (their self-paced ones stay in the browser).
+      allow create: if signedIn() && validAttempt() && (hasAccount() || request.resource.data.mode == 'timed');
       allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
       // Timed attempts go only together with the batch membership (leaving or deleting the
       // account), so a single-attempt quiz can't be taken again.
       allow delete: if signedIn() && resource.data.uid == request.auth.uid
         && (resource.data.mode != 'timed'
-          || !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/members/$(request.auth.uid)));
+          || (!existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/members/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(request.auth.uid))));
+      // Instructors delete guests' timed attempts ("Delete guest data"), before the guest documents.
+      allow delete: if isInstructor() && resource.data.mode == 'timed'
+        && exists(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(resource.data.uid));
     }
 
     // One small document per student with every item's percentage, so overviews read one
@@ -544,8 +616,8 @@ service cloud.firestore {
 
       allow get: if isSelf(uid) || isInstructor();
       allow list: if isInstructor();
-      allow create: if isSelf(uid) && validSummary() && request.resource.data.totalTimeSec <= 3600;
-      allow update: if isSelf(uid) && validSummary()
+      allow create: if isAccountSelf(uid) && validSummary() && request.resource.data.totalTimeSec <= 3600;
+      allow update: if isAccountSelf(uid) && validSummary()
         && request.resource.data.totalTimeSec >= resource.data.totalTimeSec;
       allow delete: if isSelf(uid);
     }
@@ -582,7 +654,7 @@ service cloud.firestore {
       }
 
       allow get, list: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn() && validReport();
+      allow create: if hasAccount() && validReport();
       allow update: if isInstructor() && validAnswer();
       allow delete: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
     }

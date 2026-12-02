@@ -27,7 +27,7 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   avHosts: [],
   ...over,
 });
-const participant = (uid: string, anonymous = false): Participant => ({ uid, displayName: uid.toUpperCase(), anonymous, batchId: 'b1', joinedAt: null });
+const participant = (uid: string, anonymous = false, guest = false): Participant => ({ uid, displayName: uid.toUpperCase(), anonymous, batchId: 'b1', joinedAt: null, guest });
 const participants = [participant('ada'), participant('bob', true), participant('cleo')];
 const response = (uid: string, questionId: string, answer: LiveResponseDoc['answer']): LiveResponseDoc => ({ uid, questionId, answer, answeredAt: 12_000 });
 const responses = [response('ada', 'q-71c0', o('Clustering')), response('bob', 'q-71c0', o('Clustering')), response('cleo', 'q-71c0', o('Classification')), response('ada', 'q-po01', o('SQL'))];

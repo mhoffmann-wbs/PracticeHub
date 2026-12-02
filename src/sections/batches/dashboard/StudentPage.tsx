@@ -22,6 +22,7 @@ import { formatDuration } from '../../../ui/format';
 import { studentTotals, weakTopics, type QuestionResults, type StudentRow } from './model';
 import { questionResultsOf, useColumns, useContentDashboards } from './useDashboard';
 import styles from './Dashboard.module.css';
+import { PersonName } from '../../../ui/PersonName';
 
 // One student of a batch: what they did, when, how well, and where they struggle. Reads their
 // item documents, attempts and profile (instructors see the email).
@@ -39,7 +40,7 @@ function Loader({ catalog, batchId, uid }: { catalog: Catalog; batchId: string; 
   const { t } = useTranslation();
   const batch = useBatch(batchId);
   const assignments = useBatchAssignments(batchId);
-  const detail = useStudentDetail(uid);
+  const detail = useStudentDetail(uid, batchId);
   if (batch.status === 'error' || (batch.status === 'ready' && !batch.data)) return <NotFound />;
   if (detail[0].status === 'error' || assignments.status === 'error') return <p role="alert">{t('dashboard.loadError')}</p>;
   if (batch.status !== 'ready' || detail[0].status !== 'ready' || assignments.status !== 'ready') return <Skeleton lines={10} />;
@@ -65,7 +66,7 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
   const contentTypes = useContentTypes();
   const dashboards = useContentDashboards();
   const columns = useColumns(catalog, assignments);
-  const name = detail.profile?.displayName ?? uid;
+  const name = detail.profile?.displayName ?? detail.guestAlias ?? uid;
   usePageTitle(name);
   const row = useMemo(() => rowOf(uid, name, detail.progress, detail.game), [uid, name, detail.progress, detail.game]);
   const totals = studentTotals(row, columns);
@@ -148,8 +149,11 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
       <Link to={`/batches/${batch.id}`} className={styles.back}>
         <ArrowLeft size={16} aria-hidden="true" /> {batch.name}
       </Link>
-      <h1>{name}</h1>
+      <h1>
+        <PersonName name={name} guest={detail.guestAlias !== undefined} />
+      </h1>
       {detail.profile?.email && <p className={styles.muted}>{detail.profile.email}</p>}
+      {detail.guestAlias !== undefined && <p className={styles.muted}>{t('guest.studentNote')}</p>}
       <dl className={styles.stats}>
         <div>
           <dt>{t('dashboard.completion')}</dt>

@@ -13,6 +13,10 @@ Die Lerninhalte selbst (Quizze, Karteikarten, Warm-ups, Material) sind öffentli
 
 **Sprache, Video und Chat in Live-Quizzen** werden nirgends gespeichert. Sie laufen direkt zwischen den Browsern der Session (Peer-to-Peer, verschlüsselt). Um sich zu finden, tauschen die Browser Verbindungsdaten über öffentliche Relay-Server aus; dieser Austausch ist mit einem Schlüssel verschlüsselt, den nur die Teilnehmenden der Session haben, aber die Relays und die Browser der anderen Teilnehmenden sehen deine IP-Adresse. Deine Dozierenden können den Chat einer Session am Ende als Datei herunterladen.
 
+## Gäste ohne Konto
+
+Wenn dein Batch es erlaubt, kannst du statt mit einem Konto mit dem Batch-Passwort und einem Alias teilnehmen. Firebase gibt deinem Browser dann eine anonyme Anmeldung (ohne E-Mail und Passwort). Bei uns gespeichert werden nur: dein Alias und wann du beigetreten bist (in deinem Batch), deine Antworten, Punkte und Reaktionen in Live-Quizzen und die Quizze mit Zeitlimit, die du abgibst. Dein Übungsfortschritt, deine Serien und die Ergebnisse selbst gestarteter Quizze bleiben in deinem Browser und erreichen uns nie; sie gehen verloren, wenn du die Browserdaten löschst. Deine Dozierenden sehen deinen Alias, als Gast gekennzeichnet, bei deinen Ergebnissen in Live-Quizzen und Quizzen mit Zeitlimit; andere Teilnehmende sehen deinen Alias in Live-Bestenlisten. **Gastzugang beenden** im Kontomenü löscht all das. Der Gastzugang endet, wenn der Batch archiviert wird, und Dozierende können die Gastdaten eines Batches jederzeit löschen.
+
 ## Wozu
 
 Damit du dich anmelden kannst, die Inhalte deines Batches und deinen eigenen Fortschritt siehst und deine Dozierenden verfolgen können, wie es im Batch läuft, um dich zu unterstützen.

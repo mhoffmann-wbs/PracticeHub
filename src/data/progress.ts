@@ -1,17 +1,32 @@
-import { deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, writeBatch, type Unsubscribe } from 'firebase/firestore';
+import { deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { z } from 'zod';
 import { createActiveTimer } from './activeTime';
 import { mergeNewest, parseEntries, readCache, writeCache, type Stamped } from './detailsCache';
 import { firebase } from './firebase';
 import { applyPractice } from './gameModel';
+import { readLocalDetails, readLocalSummary, saveLocalBadges, writeLocal, type LocalSummary } from './guestProgress';
 import { EMPTY_SUMMARY, parseSummary, type Summary, type SummaryEntry } from './progressSchemas';
 import { createProgressQueue, type ProgressChange, type ProgressQueue } from './progressQueue';
-import { useSession } from './session';
+import { currentSession, useSession } from './session';
 
 // Practice progress (docs/plan/04-progress-core.md). Each item has progress/{uid}/items/{key};
 // summaries/{uid} holds every item's percentage for overviews. Both are written together in one
-// batch, at most every 30 s per item (progressQueue.ts).
+// batch, at most every 30 s per item (progressQueue.ts). Guests' progress stays in the browser
+// (guestProgress.ts) in the same shape.
+
+function isGuest(uid: string) {
+  const session = currentSession();
+  return session.status === 'signedIn' && !!session.guest && session.user.uid === uid;
+}
+
+const fromLocal = (local: LocalSummary): Summary => ({
+  items: Object.fromEntries(Object.entries(local.items).map(([key, { lastActiveAt, ...entry }]) => [key, { ...entry, lastActiveAt: Timestamp.fromMillis(lastActiveAt) }])),
+  totalTimeSec: local.totalTimeSec,
+  batches: [],
+  game: local.game,
+  ...(local.lastActiveAt ? { lastActiveAt: new Date(local.lastActiveAt) } : {}),
+});
 
 // ---- The signed-in student's summary, shared by every view ----
 
@@ -24,6 +39,11 @@ const emit = () => listeners.forEach((l) => l());
 function watchSummary(uid: string) {
   if (state?.uid === uid) return;
   stopSummary?.();
+  if (isGuest(uid)) {
+    stopSummary = undefined;
+    setLocal(uid, readLocalSummary(uid));
+    return;
+  }
   state = { uid, summary: EMPTY_SUMMARY, loaded: false };
   stopSummary = onSnapshot(
     doc(firebase().db, 'summaries', uid),
@@ -40,6 +60,11 @@ function watchSummary(uid: string) {
 }
 
 let summaryFailed: string | undefined;
+
+function setLocal(uid: string, local: LocalSummary) {
+  state = { uid, summary: fromLocal(local), loaded: true };
+  emit();
+}
 
 /** The student's summary once it has loaded (from Firestore or its local copy); undefined if it can't be read. */
 function loadedSummary(uid: string): Promise<Summary | undefined> {
@@ -82,6 +107,10 @@ export function useProgressSummary(): { loaded: boolean; summary: Summary } {
 const knownItems = new Set<string>();
 
 async function writeProgress(uid: string, key: string, type: string, change: ProgressChange) {
+  if (isGuest(uid)) {
+    setLocal(uid, writeLocal(uid, key, type, change));
+    return;
+  }
   const { db } = firebase();
   const itemRef = doc(db, 'progress', uid, 'items', key);
   const summaryEntry = state?.uid === uid ? state.summary.items[key] : undefined;
@@ -175,6 +204,10 @@ async function gameFields(uid: string, key: string, change: ProgressChange, comp
 /** Stores badges as earned (summaries/{uid}.game.badges), with the time they were first seen. */
 export async function saveBadges(uid: string, ids: readonly string[]) {
   if (!ids.length) return;
+  if (isGuest(uid)) {
+    setLocal(uid, saveLocalBadges(uid, ids));
+    return;
+  }
   const now = Date.now();
   await setDoc(doc(firebase().db, 'summaries', uid), { game: { badges: Object.fromEntries(ids.map((id) => [id, now])) } }, { merge: true });
 }
@@ -239,10 +272,12 @@ export function useItemProgress(key: string, type: string): ItemProgress {
 export function useItemDetails(key: string): { loaded: boolean; details: Record<string, unknown> } {
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
+  const guest = session.status === 'signedIn' && !!session.guest;
   const [state, setState] = useState<{ id: string; details: Record<string, unknown> }>();
   const id = `${uid}/${key}`;
+  const local = useMemo(() => (guest && uid ? readLocalDetails(uid, key) : undefined), [guest, uid, key]);
   useEffect(() => {
-    if (!uid) return;
+    if (!uid || guest) return;
     let cancelled = false;
     getDoc(doc(firebase().db, 'progress', uid, 'items', key))
       .then((snap) => (snap.data()?.details as Record<string, unknown> | undefined) ?? {})
@@ -251,8 +286,9 @@ export function useItemDetails(key: string): { loaded: boolean; details: Record<
     return () => {
       cancelled = true;
     };
-  }, [uid, key, id]);
+  }, [uid, key, id, guest]);
   if (!uid) return { loaded: session.status !== 'loading', details: {} };
+  if (local) return { loaded: true, details: local };
   return state?.id === id ? { loaded: true, details: state.details } : { loaded: false, details: {} };
 }
 
@@ -287,6 +323,7 @@ export function useCachedDetails<T extends Stamped>(key: string, schema: z.ZodTy
 export function useCachedDetailsOf<T extends Stamped>(keys: readonly string[], schema: z.ZodType<T>): Record<string, Record<string, T>> | undefined {
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
+  const guest = session.status === 'signedIn' && !!session.guest;
   const id = `${uid}|${keys.join(',')}`;
   const [state, setState] = useState<{ id: string; values: Record<string, Record<string, T>> }>();
   useEffect(() => {
@@ -295,8 +332,7 @@ export function useCachedDetailsOf<T extends Stamped>(keys: readonly string[], s
     const list = id.slice(id.indexOf('|') + 1).split(',').filter(Boolean);
     void Promise.all(
       list.map((key) =>
-        getDoc(doc(firebase().db, 'progress', uid, 'items', key))
-          .then((snap) => snap.data()?.details as Record<string, unknown> | undefined)
+        (guest ? Promise.resolve(readLocalDetails(uid, key)) : getDoc(doc(firebase().db, 'progress', uid, 'items', key)).then((snap) => snap.data()?.details as Record<string, unknown> | undefined))
           .catch(() => undefined)
           .then((details) => [key, mergeNewest(parseEntries(details, schema), readCache(uid, key, schema))] as const),
       ),
@@ -304,7 +340,7 @@ export function useCachedDetailsOf<T extends Stamped>(keys: readonly string[], s
     return () => {
       cancelled = true;
     };
-  }, [uid, id, schema]);
+  }, [uid, id, schema, guest]);
   if (!uid) return {};
   return state?.id === id ? state.values : undefined;
 }

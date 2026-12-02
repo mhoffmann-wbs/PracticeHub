@@ -1,13 +1,15 @@
 import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
+import { readStored, writeStored } from '../lib/storage';
 import type { TimedAssignment } from './assignmentModel';
 import { guarded } from './errors';
 import { firebase } from './firebase';
-import { useSession } from './session';
+import { currentSession, useSession } from './session';
 
 // Submitted quiz attempts (attempts/{id}); see firestore.rules. Attempts at the student's own
-// quizzes stay in the browser (src/sections/quizzes/local.ts).
+// quizzes stay in the browser (src/sections/quizzes/local.ts), and so do guests' self-paced
+// attempts (step 17; their timed and live attempts are stored like everyone's).
 
 const resultSchema = z.object({ correct: z.boolean().optional(), points: z.number(), maxPoints: z.number(), answered: z.boolean(), scorable: z.boolean() });
 
@@ -48,9 +50,37 @@ export interface NewAttempt {
   answerable: number;
 }
 
+// ---- Guests' self-paced attempts, in the browser ----
+
+const localAttemptSchema = attemptSchema.extend({ id: z.string(), startedAt: z.number(), submittedAt: z.number() });
+const localKey = (uid: string) => `guestAttempts.${uid}`;
+const LOCAL_PREFIX = 'local-';
+
+function guestUid(): string | undefined {
+  const session = currentSession();
+  return session.status === 'signedIn' && session.guest ? session.user.uid : undefined;
+}
+
+function readLocalAttempts(uid: string): Attempt[] {
+  return (readStored(localKey(uid), z.array(localAttemptSchema)) ?? []).map((a) => ({ ...a, startedAt: Timestamp.fromMillis(a.startedAt), submittedAt: Timestamp.fromMillis(a.submittedAt) }));
+}
+
+const localListeners = new Set<() => void>();
+
+function saveLocalAttempt(uid: string, attempt: NewAttempt): string {
+  const id = `${LOCAL_PREFIX}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const stored = readStored(localKey(uid), z.array(localAttemptSchema)) ?? [];
+  const now = Date.now();
+  writeStored(localKey(uid), [...stored, { ...attempt, id, uid, mode: 'self', startedAt: Math.min(attempt.startedAt.getTime(), now), submittedAt: now }]);
+  localListeners.forEach((l) => l());
+  return id;
+}
+
 /** Saves a submitted self-paced attempt; returns its id. */
 export const saveAttempt = (attempt: NewAttempt) =>
   guarded(async () => {
+    const guest = guestUid();
+    if (guest) return saveLocalAttempt(guest, attempt);
     const { auth, db } = firebase();
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('not signed in');
@@ -97,7 +127,18 @@ const parse = (id: string, data: unknown): Attempt | undefined => {
 export function useMyAttempts(contentKey?: string): { loaded: boolean; attempts: Attempt[] } {
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
+  const guest = session.status === 'signedIn' && !!session.guest;
   const [state, setState] = useState<{ uid?: string; attempts: Attempt[] }>({ attempts: [] });
+  const [local, setLocal] = useState<Attempt[]>([]);
+  useEffect(() => {
+    if (!uid || !guest) return;
+    const load = () => setLocal(readLocalAttempts(uid));
+    load();
+    localListeners.add(load);
+    return () => {
+      localListeners.delete(load);
+    };
+  }, [uid, guest]);
   useEffect(() => {
     if (!uid) return;
     return onSnapshot(
@@ -106,13 +147,15 @@ export function useMyAttempts(contentKey?: string): { loaded: boolean; attempts:
       () => setState({ uid, attempts: [] }),
     );
   }, [uid]);
-  const attempts = (state.uid === uid ? state.attempts : [])
+  const attempts = [...(state.uid === uid ? state.attempts : []), ...(guest ? local : [])]
     .filter((a) => !contentKey || a.contentKey === contentKey)
     .sort((a, b) => (b.submittedAt?.toMillis() ?? Infinity) - (a.submittedAt?.toMillis() ?? Infinity));
   return { loaded: !uid || state.uid === uid, attempts };
 }
 
 export async function getAttempt(id: string): Promise<Attempt | undefined> {
+  const guest = guestUid();
+  if (id.startsWith(LOCAL_PREFIX)) return guest ? readLocalAttempts(guest).find((a) => a.id === id) : undefined;
   const snap = await getDoc(doc(firebase().db, 'attempts', id));
   return snap.exists() ? parse(snap.id, snap.data()) : undefined;
 }

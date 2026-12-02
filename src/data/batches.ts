@@ -18,7 +18,7 @@ import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
 import { generateCode, isValidCode, normalizeCode } from './joinCodes';
 import { useLive, type Live } from './live';
-import { batchSchema, joinCodeSchema, memberSchema, type Batch, type JoinCode, type Member } from './schemas';
+import { batchSchema, guestSchema, joinCodeSchema, memberSchema, type Batch, type JoinCode, type Member } from './schemas';
 import { currentSession } from './session';
 
 export const DEFAULT_CODE_DAYS = 30;
@@ -60,11 +60,13 @@ export const createBatch = (input: BatchInput) =>
 
 export const updateBatch = (batch: Batch, input: BatchInput) =>
   guarded(async () => {
-    const data = { ...clean(input), archived: batch.archived, createdAt: batch.createdAt, createdBy: batch.createdBy };
+    const data = { ...clean(input), archived: batch.archived, allowGuests: batch.allowGuests, createdAt: batch.createdAt, createdBy: batch.createdBy };
     await setDoc(doc(firebase().db, 'batches', batch.id), data);
   });
 
 export const setArchived = (batchId: string, archived: boolean) => guarded(() => updateDoc(doc(firebase().db, 'batches', batchId), { archived }));
+
+export const setAllowGuests = (batchId: string, allowGuests: boolean) => guarded(() => updateDoc(doc(firebase().db, 'batches', batchId), { allowGuests }));
 
 /** A new batch password; `custom` lets the instructor choose one (at least 8 letters or digits). */
 export const createJoinCode = (batchId: string, custom?: string, days = DEFAULT_CODE_DAYS) =>
@@ -127,22 +129,40 @@ export function useBatch(batchId: string): Live<Batch | null> {
   );
 }
 
+/** The batch's members and guests (marked `guest`, step 17), by name. */
 export function useMembers(batchId: string): Live<Member[]> {
   return useLive<Member[]>(
-    (next, fail) =>
-      onSnapshot(
-        collection(firebase().db, 'batches', batchId, 'members'),
-        (snap) =>
-          next(
-            snap.docs
-              .flatMap((d) => {
-                const parsed = memberSchema.safeParse(d.data());
-                return parsed.success ? [parsed.data] : [];
-              })
-              .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-          ),
-        fail,
-      ),
+    (next, fail) => {
+      const { db } = firebase();
+      let members: Member[] | undefined;
+      let guests: Member[] | undefined;
+      const emit = () => members && guests && next([...members, ...guests].sort((a, b) => a.displayName.localeCompare(b.displayName)));
+      const stops = [
+        onSnapshot(
+          collection(db, 'batches', batchId, 'members'),
+          (snap) => {
+            members = snap.docs.flatMap((d) => {
+              const parsed = memberSchema.safeParse(d.data());
+              return parsed.success ? [parsed.data] : [];
+            });
+            emit();
+          },
+          fail,
+        ),
+        onSnapshot(
+          collection(db, 'batches', batchId, 'guests'),
+          (snap) => {
+            guests = snap.docs.flatMap((d) => {
+              const parsed = guestSchema.safeParse(d.data());
+              return parsed.success ? [{ uid: d.id, displayName: parsed.data.alias, code: parsed.data.code, joinedAt: parsed.data.joinedAt, guest: true }] : [];
+            });
+            emit();
+          },
+          fail,
+        ),
+      ];
+      return () => stops.forEach((s) => s());
+    },
     [batchId],
   );
 }

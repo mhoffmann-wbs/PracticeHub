@@ -74,12 +74,14 @@ export interface LeaderboardEntry {
   name: string;
   points: number;
   rank: number;
+  /** A guest (step 17), shown marked. */
+  guest?: boolean;
 }
 
 /** The top of the standings; students who hide themselves from leaderboards are left out. */
 export function leaderboard(
   totals: Readonly<Record<string, number>>,
-  players: Readonly<Record<string, { name: string; anonymous: boolean }>>,
+  players: Readonly<Record<string, { name: string; anonymous: boolean; guest?: boolean }>>,
   size = 10,
 ): LeaderboardEntry[] {
   const ranks = rankings(totals);
@@ -87,7 +89,7 @@ export function leaderboard(
     .filter(([uid]) => players[uid] && !players[uid].anonymous)
     .sort((a, b) => b[1] - a[1] || players[a[0]]!.name.localeCompare(players[b[0]]!.name))
     .slice(0, size)
-    .map(([uid, points]) => ({ name: players[uid]!.name, points, rank: ranks[uid]! }));
+    .map(([uid, points]) => ({ name: players[uid]!.name, points, rank: ranks[uid]!, ...(players[uid]!.guest ? { guest: true } : {}) }));
 }
 
 /** Total points from the points per question. */

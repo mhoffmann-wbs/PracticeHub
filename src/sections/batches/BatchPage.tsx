@@ -12,6 +12,7 @@ import {
   DEFAULT_CODE_DAYS,
   deleteJoinCode,
   removeMember,
+  setAllowGuests,
   setArchived,
   setCodeExpiry,
   updateBatch,
@@ -19,12 +20,14 @@ import {
   useJoinCodes,
   useMembers,
 } from '../../data/batches';
+import { removeGuests } from '../../data/guests';
 import { formatCode } from '../../data/joinCodes';
 import type { Batch, Member } from '../../data/schemas';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Dialog } from '../../ui/Dialog';
-import { Field, FormError, FormStack, Input } from '../../ui/Field';
+import { Checkbox, Field, FormError, FormStack, Input } from '../../ui/Field';
+import { PersonName } from '../../ui/PersonName';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { useToast } from '../../ui/Toast';
@@ -233,12 +236,25 @@ function JoinCodes({ batch, locale }: { batch: Batch; locale: string }) {
 function Members({ batch, locale }: { batch: Batch; locale: string }) {
   const { t } = useTranslation();
   const members = useMembers(batch.id);
-  const [removing, setRemoving] = useState<Member>();
+  const [removing, setRemoving] = useState<Member | 'guests'>();
   const remove = useAction();
+  const toggle = useAction();
+  const guests = members.status === 'ready' ? members.data.filter((m) => m.guest) : [];
+  const removeGuestsOf = (list: readonly Member[]) => removeGuests(batch.id, list.map((m) => ({ uid: m.uid, alias: m.displayName, code: m.code, joinedAt: m.joinedAt })));
 
   return (
     <Card as="section" aria-labelledby="members-title">
       <h2 id="members-title">{t('batch.members', { count: members.status === 'ready' ? members.data.length : 0 })}</h2>
+      <div className={styles.guestSettings}>
+        <Checkbox checked={batch.allowGuests} disabled={toggle.pending || batch.archived} onChange={(e) => void toggle.run(() => setAllowGuests(batch.id, e.target.checked))} label={t('guest.allow')} />
+        <p className={styles.muted}>{t('guest.allowHint')}</p>
+        {guests.length > 0 && (
+          <Button size="s" variant="danger" icon={<Trash2 size={16} />} onClick={() => setRemoving('guests')}>
+            {t('guest.deleteAll', { count: guests.length })}
+          </Button>
+        )}
+        <FormError>{toggle.error}</FormError>
+      </div>
       {members.status === 'loading' && <Skeleton lines={4} />}
       {members.status === 'ready' && members.data.length === 0 && <p className={styles.muted}>{t('batch.noMembers')}</p>}
       {members.status === 'ready' && members.data.length > 0 && (
@@ -255,7 +271,9 @@ function Members({ batch, locale }: { batch: Batch; locale: string }) {
           <tbody>
             {members.data.map((m) => (
               <tr key={m.uid}>
-                <td>{m.displayName}</td>
+                <td>
+                  <PersonName name={m.displayName} guest={m.guest} />
+                </td>
                 <td>{m.joinedAt?.toDate().toLocaleDateString(locale) ?? '…'}</td>
                 <td className={styles.actionCell}>
                   <IconButton label={t('batch.remove', { name: m.displayName })} icon={<UserMinus size={16} />} onClick={() => setRemoving(m)} />
@@ -268,21 +286,26 @@ function Members({ batch, locale }: { batch: Batch; locale: string }) {
       <Dialog
         open={removing !== undefined}
         onClose={() => setRemoving(undefined)}
-        title={t('batch.removeTitle', { name: removing?.displayName })}
+        title={removing === 'guests' ? t('guest.deleteAllTitle') : t('batch.removeTitle', { name: removing?.displayName })}
         footer={
           <>
             <Button onClick={() => setRemoving(undefined)}>{t('ui.cancel')}</Button>
             <Button
               variant="danger"
               disabled={remove.pending}
-              onClick={() => removing && void remove.run(() => removeMember(batch.id, removing.uid)).then((r) => r.ok && setRemoving(undefined))}
+              onClick={() =>
+                removing &&
+                void remove
+                  .run(() => (removing === 'guests' ? removeGuestsOf(guests) : removing.guest ? removeGuestsOf([removing]) : removeMember(batch.id, removing.uid)))
+                  .then((r) => r.ok && setRemoving(undefined))
+              }
             >
               {t('batch.removeConfirm')}
             </Button>
           </>
         }
       >
-        <p>{t('batch.removeText')}</p>
+        <p>{removing === 'guests' || (removing && removing.guest) ? t('guest.removeText') : t('batch.removeText')}</p>
         <FormError>{remove.error}</FormError>
       </Dialog>
     </Card>

@@ -1,0 +1,10 @@
+.guest {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.guest em {
+  font-style: italic;
+}

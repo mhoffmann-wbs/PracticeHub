@@ -6,17 +6,20 @@ import { firebase } from './firebase';
 import { useLive, type Live } from './live';
 import type { Game } from './gameModel';
 import { EMPTY_SUMMARY, parseSummary, type Summary } from './progressSchemas';
-import { memberSchema, profileSchema, type Profile } from './schemas';
+import { guestSchema, memberSchema, profileSchema, type Profile } from './schemas';
 
 // Reads for the instructor dashboard (docs/plan/12-instructor-dashboard.md). The overview costs
 // one read per student: their summaries are found by batch (summaries/{uid}.batches, kept up to
 // date by each student's session) and checked against the member count (one read). Only when
-// the two disagree are the members read too. Drill-downs load item documents and attempts.
+// the two disagree are the members read too. Guests (step 17) are listed from their guest
+// documents, without a summary. Drill-downs load item documents and attempts.
 
 export interface BatchStudent {
   uid: string;
   name: string;
   summary: Summary;
+  /** A guest (step 17), listed with an empty summary: their practice stays in their browser. */
+  guest?: boolean;
 }
 
 export interface BatchStudents {
@@ -28,6 +31,20 @@ export interface BatchStudents {
 const EMPTY: Summary = EMPTY_SUMMARY;
 
 async function loadBatchStudents(db: Firestore, batchId: string): Promise<BatchStudents> {
+  const [students, guests] = await Promise.all([loadMembers(db, batchId), getDocs(collection(db, 'batches', batchId, 'guests'))]);
+  return {
+    students: [
+      ...students.students,
+      ...guests.docs.flatMap((d) => {
+        const guest = guestSchema.safeParse(d.data());
+        return guest.success ? [{ uid: d.id, name: guest.data.alias, summary: EMPTY, guest: true }] : [];
+      }),
+    ],
+    reads: students.reads + Math.max(1, guests.size),
+  };
+}
+
+async function loadMembers(db: Firestore, batchId: string): Promise<BatchStudents> {
   const [summaries, count] = await Promise.all([
     getDocs(query(collection(db, 'summaries'), where('batches', 'array-contains', batchId))),
     getCountFromServer(collection(db, 'batches', batchId, 'members')),
@@ -113,31 +130,36 @@ const chunks = <T,>(values: readonly T[], size = 30): T[][] => Array.from({ leng
 
 export interface StudentDetail {
   profile?: Profile;
+  /** For a guest of the batch (step 17): their alias. */
+  guestAlias?: string;
   progress: ProgressDoc[];
   attempts: Attempt[];
   /** Streak days and best streak (XP isn't shown to instructors). */
   game: Game;
 }
 
-async function loadStudent(uid: string): Promise<StudentDetail> {
+async function loadStudent(uid: string, batchId: string): Promise<StudentDetail> {
   const { db } = firebase();
-  const [profile, progress, attempts, summary] = await Promise.all([
+  const [profile, progress, attempts, summary, guest] = await Promise.all([
     getDoc(doc(db, 'users', uid)),
     getDocs(collection(db, 'progress', uid, 'items')),
     getDocs(query(collection(db, 'attempts'), where('uid', '==', uid))),
     getDoc(doc(db, 'summaries', uid)),
+    getDoc(doc(db, 'batches', batchId, 'guests', uid)),
   ]);
   const parsedProfile = profileSchema.safeParse(profile.data());
+  const parsedGuest = guestSchema.safeParse(guest.data());
   return {
     ...(parsedProfile.success ? { profile: parsedProfile.data } : {}),
+    ...(parsedGuest.success ? { guestAlias: parsedGuest.data.alias } : {}),
     progress: progress.docs.flatMap((d) => parseProgress(d.data()) ?? []),
     attempts: parseAttempts(attempts.docs).sort((a, b) => (b.submittedAt?.toMillis() ?? 0) - (a.submittedAt?.toMillis() ?? 0)),
     game: parseSummary(summary.data()).game,
   };
 }
 
-/** One student's profile, item documents (with details), quiz attempts and streak. */
-export const useStudentDetail = (uid: string) => useLoad(() => loadStudent(uid), [uid]);
+/** One student's (or guest's) profile, item documents (with details), quiz attempts and streak. */
+export const useStudentDetail = (uid: string, batchId: string) => useLoad(() => loadStudent(uid, batchId), [uid, batchId]);
 
 export interface ItemDetail {
   /** The item document of each student who opened it, by uid. */

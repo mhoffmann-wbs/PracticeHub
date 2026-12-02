@@ -44,3 +44,13 @@ export function writeSession(key: string, value: unknown): void {
     // storage unavailable
   }
 }
+
+/** Removes every stored key (without the "ph." prefix) that `match` accepts. */
+export function removeStored(match: (key: string) => boolean): void {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k): k is string => !!k?.startsWith(PREFIX));
+    for (const key of keys) if (match(key.slice(PREFIX.length))) localStorage.removeItem(key);
+  } catch {
+    // storage unavailable
+  }
+}

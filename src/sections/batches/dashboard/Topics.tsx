@@ -22,8 +22,10 @@ export function Topics({ catalog, batchId, columns, data }: { catalog: Catalog; 
   const vocab = useVocabulary(catalog);
   const [detail, setDetail] = useState<{ status: 'idle' } | { status: 'loading' } | { status: 'ready'; results: Detail; attempts: number } | { status: 'error' }>({ status: 'idle' });
   const results = detail.status === 'ready' ? detail.results : {};
-  const topics = weakTopics(data.students, columns, results);
-  const perStudent = data.students
+  // Guests' practice isn't shared: they have no topics to show.
+  const students = data.students.filter((s) => !s.guest);
+  const topics = weakTopics(students, columns, results);
+  const perStudent = students
     .map((s) => ({ student: s, topics: new Map(weakTopics([s], columns, results).map((x) => [x.topic, x])) }))
     .sort((a, b) => a.student.name.localeCompare(b.student.name));
   const percent = (v: number | undefined) => (v === undefined ? '–' : `${Math.round(v)} %`);
@@ -33,7 +35,7 @@ export function Topics({ catalog, batchId, columns, data }: { catalog: Catalog; 
   const loadDetail = async () => {
     setDetail({ status: 'loading' });
     try {
-      const attempts = await loadAttemptsOf(data.students.map((s) => s.uid));
+      const attempts = await loadAttemptsOf(students.map((s) => s.uid));
       setDetail({ status: 'ready', results: await questionResultsOf(catalog, attempts), attempts: attempts.length });
     } catch {
       setDetail({ status: 'error' });
@@ -105,7 +107,7 @@ export function Topics({ catalog, batchId, columns, data }: { catalog: Catalog; 
         <p className={styles.muted}>{t('dashboard.topics.followUp')}</p>
       </Card>
 
-      {scored.length > 0 && data.students.length > 0 && (
+      {scored.length > 0 && students.length > 0 && (
         <Card as="section" aria-labelledby="heatmap-title" className={styles.card}>
           <h2 id="heatmap-title">{t('dashboard.topics.heatmap')}</h2>
           <p className={styles.muted}>{t('dashboard.topics.heatmapIntro')}</p>

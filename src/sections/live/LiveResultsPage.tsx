@@ -25,6 +25,7 @@ import { downloadCsv, preferredSeparator } from '../../lib/csv';
 import { LiveChart } from './LiveChart';
 import { QuizMissing } from './parts';
 import styles from './Live.module.css';
+import { PersonName } from '../../ui/PersonName';
 
 /** A live session's results for instructors: every participant re-scored from their answers, per question, as CSV. */
 export function LiveResultsPage() {
@@ -109,10 +110,10 @@ function ResultsView({
   const questions = s.questionIds.flatMap((id) => questionOf(item, id) ?? []).filter(isAnswerable);
 
   const download = () => {
-    const header = [t('account.displayName'), t('live.batch'), t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
+    const header = [t('account.displayName'), t('guest.column'), t('live.batch'), t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
     const lines = rows.map((r) => {
       const p = byUid.get(r.uid);
-      return [p?.displayName ?? r.uid, p ? batchName(p.batchId) : '', r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
+      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p ? batchName(p.batchId) : '', r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
     });
     downloadCsv(`live-${s.contentKey.replace(/^quiz:/, '')}-${new Date(s.createdAt ?? Date.now()).toISOString().slice(0, 10)}.csv`, [header, ...lines], preferredSeparator(i18n.language));
   };
@@ -145,7 +146,7 @@ function ResultsView({
                 <tr key={r.uid}>
                   <td>{r.rank}</td>
                   <th scope="row">
-                    {byUid.get(r.uid)?.displayName}
+                    <PersonName name={byUid.get(r.uid)?.displayName ?? ''} guest={byUid.get(r.uid)?.guest} />
                     {byUid.get(r.uid)?.anonymous && <span className={styles.muted}> · {t('live.hiddenFromBoard')}</span>}
                   </th>
                   <td>{r.livePoints.toLocaleString(i18n.language)}</td>

@@ -9,6 +9,8 @@ export interface StudentRow {
   uid: string;
   name: string;
   summary: Summary;
+  /** A guest (step 17): their practice stays in their browser, so the summary is empty. */
+  guest?: boolean;
 }
 
 export interface Filters {
@@ -119,10 +121,11 @@ export function sortRows(rows: readonly StudentRow[], by: SortBy, columns: reado
   return [...rows].sort((a, b) => (values.get(b.uid) ?? -Infinity) - (values.get(a.uid) ?? -Infinity) || byName(a, b));
 }
 
-/** Students without practice in the last `days` days (or never), longest inactive first. */
+/** Students without practice in the last `days` days (or never), longest inactive first. Guests' practice isn't shared, so they never count. */
 export function inactiveStudents(rows: readonly StudentRow[], days: number, now: number): { row: StudentRow; lastActive?: Date }[] {
   const limit = now - days * 86_400_000;
   return rows
+    .filter((row) => !row.guest)
     .map((row) => ({ row, lastActive: lastActivity(row) }))
     .filter(({ lastActive }) => !lastActive || lastActive.getTime() < limit)
     .sort((a, b) => (a.lastActive?.getTime() ?? -Infinity) - (b.lastActive?.getTime() ?? -Infinity) || a.row.name.localeCompare(b.row.name));

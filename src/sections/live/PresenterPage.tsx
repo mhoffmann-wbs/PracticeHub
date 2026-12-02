@@ -18,6 +18,7 @@ import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
 import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import styles from './Live.module.css';
+import { PersonName } from '../../ui/PersonName';
 
 /** The projector view: big question, countdown, results, leaderboard, reactions and Q&A. */
 export function PresenterPage() {
@@ -117,7 +118,7 @@ function Lobby({ ctx }: { ctx: HostContext }) {
       <h2>{t('live.joined', { count: ctx.participants.length })}</h2>
       <ul className={styles.names}>
         {ctx.participants.map((p) => (
-          <li key={p.uid}>{p.anonymous ? t('live.anonymous') : p.displayName}</li>
+          <li key={p.uid}>{p.anonymous ? t('live.anonymous') : <PersonName name={p.displayName} guest={p.guest} />}</li>
         ))}
       </ul>
     </div>
@@ -179,7 +180,7 @@ function Final({ ctx }: { ctx: HostContext }) {
   const { t } = useTranslation();
   const { session: s, item } = ctx;
   const totals = Object.fromEntries(ctx.participants.map((p) => [p.uid, ctx.scores[p.uid]?.total ?? 0]));
-  const players = Object.fromEntries(ctx.participants.map((p) => [p.uid, { name: p.displayName, anonymous: p.anonymous }]));
+  const players = Object.fromEntries(ctx.participants.map((p) => [p.uid, { name: p.displayName, anonymous: p.anonymous, guest: p.guest }]));
   const ranks = rankings(totals);
   const questions = s.questionIds.flatMap((id) => questionOf(item, id) ?? []).filter(isAnswerable);
   return (

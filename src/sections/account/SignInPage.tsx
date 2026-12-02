@@ -51,6 +51,9 @@ export function SignInPage() {
           <Link to={`/account/signup?next=${encodeURIComponent(next)}`}>{t('account.createAccount')}</Link>
           <Link to="/account/reset">{t('account.forgotPassword')}</Link>
         </div>
+        <p className={styles.guestLink}>
+          {t('guest.noAccount')} <Link to="/account/guest">{t('guest.joinTitle')}</Link>
+        </p>
       </FormStack>
     </AuthLayout>
   );

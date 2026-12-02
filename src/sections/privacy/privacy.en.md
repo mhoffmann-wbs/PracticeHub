@@ -13,6 +13,10 @@ The learning content itself (quizzes, flashcards, warmups, material) is public o
 
 **Voice, video and chat in live quizzes** are not stored anywhere. They go directly between the browsers in the session (peer to peer, encrypted). To find each other, the browsers exchange connection details through public relay servers; that exchange is encrypted with a key only the session's participants have, but the relays and the other participants' browsers see your IP address. Your instructor can download the chat of a session as a file at its end.
 
+## Guests without an account
+
+If your batch allows it, you can join with the batch password and an alias instead of an account. Firebase then gives your browser an anonymous sign-in (no email, no password). Stored on our side are only: your alias and when you joined (in your batch), your answers, points and reactions in live quizzes, and the timed quizzes you submit. Your practice progress, streaks and self-paced quiz results stay in your browser and never reach us; they are lost when you clear the browser's data. Your instructors see your alias, marked as a guest, next to your live and timed quiz results; other students see your alias on live leaderboards. **Leave guest access** in the account menu deletes all of it. Guest access ends when the batch is archived, and instructors can delete a batch's guest data at any time.
+
 ## Why
 
 To let you sign in, to show you your batch's content and your own progress, and to let your instructors follow how the batch is doing and support you.

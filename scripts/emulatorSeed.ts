@@ -88,7 +88,7 @@ export async function seed() {
     await setDoc(doc(db, 'users', lone), profile(SEED.loneStudent.email, SEED.loneStudent.name));
     await setDoc(doc(db, 'users', other), profile(SEED.otherStudent.email, SEED.otherStudent.name));
     const batch = { instructorEmails: [], createdAt: Timestamp.now(), createdBy: instructor };
-    await setDoc(doc(db, 'batches', SEED.batch.id), { ...batch, name: SEED.batch.name, course: SEED.batch.course, startDate: '2026-09-01', endDate: '2027-03-31', archived: false });
+    await setDoc(doc(db, 'batches', SEED.batch.id), { ...batch, name: SEED.batch.name, course: SEED.batch.course, startDate: '2026-09-01', endDate: '2027-03-31', archived: false, allowGuests: true });
     await setDoc(doc(db, 'batches', SEED.archivedBatch.id), { ...batch, name: SEED.archivedBatch.name, course: SEED.archivedBatch.course, archived: true });
     await setDoc(doc(db, 'joinCodes', SEED.joinCode), { batchId: SEED.batch.id, expiresAt: inDays(365), createdBy: instructor, createdAt: Timestamp.now() });
     await setDoc(doc(db, 'joinCodes', SEED.archivedCode), { batchId: SEED.archivedBatch.id, expiresAt: inDays(365), createdBy: instructor, createdAt: Timestamp.now() });

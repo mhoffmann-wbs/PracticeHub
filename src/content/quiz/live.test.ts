@@ -70,6 +70,14 @@ describe('standings', () => {
       { name: 'Ada', points: 1000, rank: 3 },
     ]);
   });
+
+  it('marks guests on the leaderboard', () => {
+    const players = { ada: { name: 'Ada', anonymous: false }, owl: { name: 'Night Owl', anonymous: false, guest: true } };
+    expect(leaderboard({ ada: 1000, owl: 2000 }, players)).toEqual([
+      { name: 'Night Owl', points: 2000, rank: 1, guest: true },
+      { name: 'Ada', points: 1000, rank: 2 },
+    ]);
+  });
 });
 
 describe('foldWord', () => {

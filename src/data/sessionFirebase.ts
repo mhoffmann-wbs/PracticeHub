@@ -144,11 +144,9 @@ function watchUser(user: User) {
     }),
   );
 
-  // My batches: the membership mirror lists ids; the batch documents hold names and dates, each
-  // batch's assignments say what is shared with me, and its live pointer which live session it is
-  // invited to. Only memberships the server has
-  // confirmed count: while joining, the mirror shows up locally before the rules let me read the
-  // batch, and a listener started then is refused.
+  // My batches: the membership mirror lists ids. Only memberships the server has confirmed
+  // count: while joining, the mirror shows up locally before the rules let me read the batch,
+  // and a listener started then is refused.
   let batchListeners: Unsubscribe[] = [];
   let listening: string | undefined;
   stopUserListeners.push(() => batchListeners.forEach((u) => u()));
@@ -161,14 +159,26 @@ function watchUser(user: User) {
       if (ids.join() === listening) return;
       listening = ids.join();
       batchListeners.forEach((u) => u());
-      const loaded = new Map<string, Batch>();
-      const assignments = new Map<string, Assignment[]>();
-      const live = new Map<string, LiveNotice>();
-      if (!ids.length) patchSession({ batches: [], assignments: [], live: [] });
-      const publishAssignments = () => {
-        if (ids.every((i) => assignments.has(i))) patchSession({ assignments: ids.flatMap((i) => assignments.get(i)!) });
-      };
-      batchListeners = ids.flatMap((id) => [
+      batchListeners = listenToBatches(ids);
+    }),
+  );
+}
+
+/**
+ * Keeps the session's batches, assignments and live invitations in step: the batch documents
+ * hold names and dates, each batch's assignments say what is shared with me, and its live
+ * pointer which live session it is invited to.
+ */
+function listenToBatches(ids: string[]): Unsubscribe[] {
+  const { db } = firebase();
+  const loaded = new Map<string, Batch>();
+  const assignments = new Map<string, Assignment[]>();
+  const live = new Map<string, LiveNotice>();
+  if (!ids.length) patchSession({ batches: [], assignments: [], live: [] });
+  const publishAssignments = () => {
+    if (ids.every((i) => assignments.has(i))) patchSession({ assignments: ids.flatMap((i) => assignments.get(i)!) });
+  };
+  return ids.flatMap((id) => [
         onSnapshot(
           doc(db, 'batches', id),
           (batchSnap) => {
@@ -202,7 +212,53 @@ function watchUser(user: User) {
           () => undefined,
         ),
       ]);
-    }),
+}
+
+// ---- Guests (step 17) ----
+
+export const storedGuestSchema = z.object({ batchId: z.string(), alias: z.string() });
+export type StoredGuest = z.infer<typeof storedGuestSchema>;
+/** Which batch an anonymous user is a guest of, and their alias; kept in the browser like the sign-in. */
+export const guestKey = (uid: string) => `guest.${uid}`;
+
+/** While joining as a guest, the new anonymous user has no guest document yet: joinAsGuest starts the session itself. */
+let guestJoinInProgress = false;
+
+export async function duringGuestJoin<T>(fn: () => Promise<T>): Promise<T> {
+  guestJoinInProgress = true;
+  try {
+    return await fn();
+  } finally {
+    guestJoinInProgress = false;
+  }
+}
+
+/** A guest's session: their one batch, through the guest document (no profile, reports or roster). */
+export function watchGuest(user: User, guest: StoredGuest) {
+  stopWatching();
+  const { db } = firebase();
+  setSession({ status: 'signedIn', user: { ...toSessionUser(user), displayName: guest.alias }, guest, role: 'student', batches: [], reports: [] });
+  let batchListeners: Unsubscribe[] = [];
+  const stopBatch = () => {
+    batchListeners.forEach((u) => u());
+    batchListeners = [];
+  };
+  const end = () => {
+    stopBatch();
+    patchSession({ guest: { ...guest, ended: true }, batches: [], assignments: [], live: [] });
+  };
+  stopUserListeners.push(stopBatch);
+  stopUserListeners.push(
+    onSnapshot(
+      doc(db, 'batches', guest.batchId, 'guests', user.uid),
+      (snap) => {
+        if (snap.exists() && !batchListeners.length) {
+          patchSession({ guest });
+          batchListeners = listenToBatches([guest.batchId]);
+        } else if (!snap.exists() && !snap.metadata.fromCache) end();
+      },
+      end,
+    ),
   );
 }
 
@@ -226,6 +282,18 @@ function stopWatching() {
 
 export function startSession() {
   onAuthStateChanged(firebase().auth, (user) => {
+    if (user?.isAnonymous) {
+      if (guestJoinInProgress) return;
+      const guest = readStored(guestKey(user.uid), storedGuestSchema);
+      if (guest) watchGuest(user, guest);
+      else {
+        // A guest whose browser lost what it knew: nothing to show, so back to the sign-in page.
+        stopWatching();
+        setSession({ status: 'signedOut' });
+        void firebase().auth.signOut();
+      }
+      return;
+    }
     stopWatching();
     if (user) watchUser(user);
     else setSession({ status: 'signedOut' });
@@ -243,7 +311,9 @@ export async function withoutSessionListeners<T>(fn: () => Promise<T>): Promise<
     return await fn();
   } catch (err) {
     const user = firebase().auth.currentUser;
-    if (user) watchUser(user);
+    const guest = user?.isAnonymous ? readStored(guestKey(user.uid), storedGuestSchema) : undefined;
+    if (user && guest) watchGuest(user, guest);
+    else if (user) watchUser(user);
     throw err;
   }
 }

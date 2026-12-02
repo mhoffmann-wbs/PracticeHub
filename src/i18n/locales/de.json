@@ -54,6 +54,32 @@
     "backToSignIn": "Zurück zur Anmeldung",
     "disabled": "Für diese Seite sind keine Konten eingerichtet, hier gibt es also nichts zu verwalten."
   },
+  "guest": {
+    "tag": "Gast",
+    "joinTitle": "Als Gast teilnehmen",
+    "noAccount": "Kein Konto und keins gewünscht?",
+    "intro": "Nimm ohne E-Mail-Adresse an den Quizzen und Übungen deines Batches teil: Gib das Batch-Passwort deiner Lehrkraft und einen Namen ein, unter dem du erscheinen möchtest.",
+    "code": "Batch-Passwort",
+    "alias": "Dein Alias",
+    "aliasHint": "Sichtbar für deine Lehrkraft und in Live-Quizzen in der Rangliste. Bis zu 30 Zeichen; er muss im Batch eindeutig sein.",
+    "localWarning": "Dein Lernfortschritt wird nur in diesem Browser gespeichert. Er geht verloren, wenn du die Browserdaten löschst oder ein anderes Gerät nutzt. Auf unserem Server werden nur dein Alias, Antworten in Live-Quizzen und abgegebene Quizze mit Zeitlimit gespeichert.",
+    "join": "Teilnehmen",
+    "haveAccount": "Du hast ein Konto? Anmelden",
+    "privacy": "Datenschutz",
+    "leave": "Gastzugang beenden",
+    "leaveConfirm": "Den Batch verlassen? Dein Alias, deine Live-Antworten und abgegebenen Quizze mit Zeitlimit werden gelöscht, ebenso dein Lernfortschritt in diesem Browser. Das lässt sich nicht rückgängig machen.",
+    "ended": "Dein Gastzugang zum Batch ist beendet (deine Lehrkraft hat ihn entfernt oder der Batch wurde archiviert). Du kannst in diesem Browser weiter mit der Bibliothek üben oder den Zugang beenden.",
+    "allow": "Gäste zulassen",
+    "allowHint": "Gäste treten mit dem Batch-Passwort und einem Alias bei, ohne Konto. Ihr Lernfortschritt bleibt in ihrem Browser; ihre Live-Antworten und abgegebenen Quizze mit Zeitlimit siehst du.",
+    "deleteAll_one": "Daten von {{count}} Gast löschen",
+    "deleteAll_other": "Daten von {{count}} Gästen löschen",
+    "deleteAllTitle": "Alle Gastdaten löschen?",
+    "removeText": "Der Gast verliert den Zugang zum Batch, und seine abgegebenen Quizze mit Zeitlimit werden gelöscht. Seine Antworten in vergangenen Live-Sitzungen bleiben in deren Ergebnissen.",
+    "column": "Gast",
+    "yes": "ja",
+    "notShared": "Gast: Lernfortschritt nur in seinem Browser",
+    "studentNote": "Gast ohne Konto: Der Lernfortschritt bleibt in seinem Browser; Quizze mit Zeitlimit und Live-Sitzungen werden angezeigt."
+  },
   "home": {
     "title": "Willkommen bei PracticeHub",
     "lead": "Übe Data- und Cloud-Skills auf deine Art: Quizze, Karteikarten, kleine Coding-Warm-ups und ausgewähltes Lernmaterial.",
@@ -320,7 +346,11 @@
     "githubNotEnabled": "Die Anmeldung mit GitHub ist für diese Seite noch nicht eingerichtet.",
     "popupBlocked": "Der Browser hat das GitHub-Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal.",
     "cancelled": "Abgebrochen.",
-    "reportLimit": "Du hast in den letzten 24 Stunden 10 Meldungen gesendet. Bitte versuche es später noch einmal."
+    "reportLimit": "Du hast in den letzten 24 Stunden 10 Meldungen gesendet. Bitte versuche es später noch einmal.",
+    "guestsNotAllowed": "Dieser Batch nimmt keine Gäste auf oder wurde archiviert. Frag deine Lehrkraft.",
+    "guestsNotEnabled": "Die Teilnahme als Gast ist für diese Seite noch nicht eingerichtet.",
+    "aliasTaken": "Jemand in diesem Batch nutzt diesen Alias schon. Bitte wähle einen anderen.",
+    "invalidAlias": "Bitte wähle einen Alias mit 1 bis 30 Zeichen, ohne „/“ und nicht mit „.“ am Anfang."
   },
   "github": {
     "title": "GitHub (Dozierende)",

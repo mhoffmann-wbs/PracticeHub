@@ -16,6 +16,10 @@ export type ErrorKey =
   | 'popupBlocked'
   | 'cancelled'
   | 'reportLimit'
+  | 'guestsNotAllowed'
+  | 'guestsNotEnabled'
+  | 'aliasTaken'
+  | 'invalidAlias'
   | 'unknown';
 
 /** An error the UI can explain; thrown by the functions in src/data/. */

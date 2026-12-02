@@ -17,6 +17,7 @@ import { Skeleton } from '../../../ui/Skeleton';
 import { formatDuration } from '../../../ui/format';
 import { useContentDashboard } from './useDashboard';
 import styles from './Dashboard.module.css';
+import { PersonName } from '../../../ui/PersonName';
 
 // One item across a batch: who opened and finished it, and what its type adds (per-question
 // results for quizzes, hardest cards, struggling tasks). Reads the students' item documents.
@@ -100,7 +101,9 @@ function Item({ catalog, batch, entry, students, parts }: { catalog: Catalog; ba
                     return (
                       <tr key={s.uid}>
                         <th scope="row">
-                          <Link to={`/batches/${batch.id}/students/${s.uid}`}>{s.name}</Link>
+                          <Link to={`/batches/${batch.id}/students/${s.uid}`}>
+                            <PersonName name={s.name} guest={s.guest} />
+                          </Link>
                         </th>
                         <td data-number>{p ? (p.completedAt ? `✓ ${p.percent} %` : `${p.percent} %`) : <span className={styles.muted}>{t('dashboard.notStarted')}</span>}</td>
                         <td data-number>{p?.score !== undefined && p.maxScore ? t('dashboard.scoreOf', { score: p.score, max: p.maxScore }) : '–'}</td>

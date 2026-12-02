@@ -9,6 +9,7 @@ import { IconButton } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 import { THEMES, useTheme } from '../ui/theme';
 import { AccountMenu } from './AccountMenu';
+import { GuestEndedBanner } from './GuestEndedBanner';
 import { PageLoading } from './PageLoading';
 import { contentTypesOf, navEntries, type Role, type Section } from './section';
 import { SectionsContext } from './SectionsContext';
@@ -67,7 +68,8 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
         )}
         <main id="main" tabIndex={-1} className={styles.main}>
           <PwaBanners />
-          {session.status === 'signedIn' && !session.user.emailVerified && <VerifyBanner email={session.user.email} />}
+          {session.status === 'signedIn' && !session.guest && !session.user.emailVerified && <VerifyBanner email={session.user.email} />}
+          {session.status === 'signedIn' && session.guest?.ended && <GuestEndedBanner />}
           {sections.map((s) => s.banner && <s.banner key={s.id} />)}
           <div className={styles.content}>
             <Suspense fallback={<PageLoading inline />}>{page}</Suspense>
@@ -121,7 +123,7 @@ function TopBar({ session }: { session: Session }) {
   const switchLanguage = () => {
     void i18n.changeLanguage(nextLanguage);
     // Remembered in the profile too, e.g. for emails and other devices.
-    if (session.status === 'signedIn') void updateMyProfile({ locale: nextLanguage }).catch(() => undefined);
+    if (session.status === 'signedIn' && !session.guest) void updateMyProfile({ locale: nextLanguage }).catch(() => undefined);
   };
 
   return (

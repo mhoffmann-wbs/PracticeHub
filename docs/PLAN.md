@@ -15,7 +15,7 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Ownership | Starts under Markus's business accounts (GitHub user, Firebase project on the business Google account); may move to central WBS accounts later. The default Pages URL is fine even though it changes on transfer. Handover: transfer the repo, add the WBS Google account as Firebase project Owner (the project and its data stay), transfer or recreate the GitHub OAuth app. Firebase console access is for project admins only; instructors get their role through `instructors.yml`, not the console |
 | Data store | Firebase Spark plan: Authentication and Cloud Firestore (EU location); no Realtime Database (voice and video signal through public relays). No Cloud Functions (they need the paid Blaze plan) |
 | Swappability | All Firebase access goes through `src/data/`; nothing else imports the Firebase SDK, so the backend can be replaced later |
-| Student login | Email and password (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches |
+| Student login | Email and password (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches. Guests (step 17) join one batch with an alias through Firebase Anonymous Auth, if the batch allows it; their practice stays in the browser |
 | Instructors | Allowlist of GitHub accounts in the repo (`content/instructors.yml`: login and numeric id, no emails). Instructors sign in like everyone else and link their GitHub account in the profile; the Firestore security rules (generated from the allowlist, deployed by the deploy workflow) recognise them by the linked account's id, and the app learns the role from the rules themselves. The same link later lets them publish content as pull requests. Instructors can read every student's data (the app shows them the batches they open); see [architecture.md](architecture.md#firebase-data-model) for why |
 | Content → PR | Instructors sign in with GitHub through Firebase Auth's GitHub provider, which hands the app a GitHub token; the app creates branch, commit and pull request with the GitHub REST API. No server |
 | Offline authoring | Content can be written directly in the repo; the same files the editors produce. CI validates every file |
@@ -57,12 +57,16 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 14 | [Report a problem](plan/14-report-problem.md) | done ✅ |
 | 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | done ✅ |
 | 16 | [Installable app with offline flashcards](plan/16-pwa.md) | done ✅ |
+| 17 | [Guest mode: join a batch with an alias](plan/17-guest-mode.md) | done ✅ |
+| 18 | [Guest to account](plan/18-guest-upgrade.md) | |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
 ## Needed from you
 
-Nothing at the moment. Done: the Firebase project (step 3; the site is deployed with accounts from `main` by the deploy workflow, checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)) and the GitHub OAuth app for instructor sign-in and publishing (step 6).
+- Before step 17 is deployed: enable the **Anonymous** sign-in provider (Firebase console → Authentication → Sign-in method), and approve the guest section of the privacy page.
+
+Done: the Firebase project (step 3; the site is deployed with accounts from `main` by the deploy workflow, checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)) and the GitHub OAuth app for instructor sign-in and publishing (step 6).
 
 ## Known limits
 

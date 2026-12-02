@@ -6,4 +6,6 @@ import type { ProfileChanges } from './auth';
 export const signOut = async () => (await import('./auth')).signOut();
 export const updateMyProfile = async (changes: ProfileChanges) => (await import('./auth')).updateMyProfile(changes);
 export const resendVerification = async () => (await import('./auth')).resendVerification();
+/** Guests (step 17): leave the batch and delete what is stored about them. */
+export const leaveAsGuest = async () => (await import('./guests')).leaveAsGuest();
 export const checkVerification = async () => (await import('./auth')).checkVerification();

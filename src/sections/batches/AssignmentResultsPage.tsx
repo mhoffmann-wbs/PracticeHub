@@ -26,6 +26,7 @@ import { QuestionStats } from '../quizzes/QuestionStats';
 import { quizResultsCsv } from '../quizzes/resultsCsv';
 import { catalogKeyLoader } from '../quizzes/sources';
 import styles from './Batches.module.css';
+import { PersonName } from '../../ui/PersonName';
 
 export function AssignmentResultsPage() {
   const { batchId = '', assignmentId = '' } = useParams();
@@ -91,7 +92,10 @@ function ResultsView({ item, keyData, assignment, members, attempts }: { item: Q
   );
   const byUid = new Map(results.students.map((s) => [s.uid, s]));
   // Members, then anyone who submitted and has left the batch since.
-  const rows = [...members.map((m) => ({ uid: m.uid, name: m.displayName })), ...results.students.filter((s) => !members.some((m) => m.uid === s.uid)).map((s) => ({ uid: s.uid, name: t('results.formerMember') }))];
+  const rows = [
+    ...members.map((m) => ({ uid: m.uid, name: m.displayName, guest: m.guest })),
+    ...results.students.filter((s) => !members.some((m) => m.uid === s.uid)).map((s) => ({ uid: s.uid, name: t('results.formerMember'), guest: false })),
+  ];
   const scored = results.students.filter((s) => s.result.percent !== null);
   const average = scored.length ? Math.round(scored.reduce((sum, s) => sum + (s.result.percent ?? 0), 0) / scored.length) : null;
   const open = timedStatus(assignment, now) !== 'closed';
@@ -133,7 +137,7 @@ function ResultsView({ item, keyData, assignment, members, attempts }: { item: Q
           <h2 id="students-title">{t('results.students', { submitted: members.filter((m) => byUid.has(m.uid)).length, total: members.length })}</h2>
           <CsvExport
             fileName={`${item.id}-${assignment.id}-results`}
-            rows={() => quizResultsCsv(item, results, (uid) => rows.find((r) => r.uid === uid)?.name ?? uid, t)}
+            rows={() => quizResultsCsv(item, results, (uid) => rows.find((r) => r.uid === uid)?.name ?? uid, t, (uid) => !!rows.find((r) => r.uid === uid)?.guest)}
             disabled={!results.students.length}
           />
         </div>
@@ -153,7 +157,9 @@ function ResultsView({ item, keyData, assignment, members, attempts }: { item: Q
                 const s = byUid.get(row.uid);
                 return (
                   <tr key={row.uid}>
-                    <th scope="row">{row.name}</th>
+                    <th scope="row">
+                      <PersonName name={row.name} guest={row.guest} />
+                    </th>
                     <td>{s ? date(s.submittedAt) : <span className={styles.muted}>{t('results.notSubmitted')}</span>}</td>
                     <td>
                       {s && (s.result.percent === null ? '–' : `${s.result.points} / ${s.result.maxPoints} (${s.result.percent} %)`)}

@@ -27,6 +27,8 @@ export const batchSchema = z.object({
   endDate: z.string().optional(),
   instructorEmails: z.array(z.string()),
   archived: z.boolean(),
+  /** Guests may join with the batch password and an alias (step 17). */
+  allowGuests: z.boolean().default(false),
   createdAt: pendingTimestamp,
   createdBy: z.string(),
 });
@@ -38,7 +40,16 @@ export const memberSchema = z.object({
   code: z.string(),
   joinedAt: pendingTimestamp,
 });
-export type Member = z.infer<typeof memberSchema>;
+/** A member, or (with `guest`) a guest listed like one: displayName is the alias. */
+export type Member = z.infer<typeof memberSchema> & { guest?: boolean };
+
+/** batches/{b}/guests/{uid}: a guest (anonymous user) in the batch. */
+export const guestSchema = z.object({
+  alias: z.string(),
+  code: z.string(),
+  joinedAt: pendingTimestamp,
+});
+export type Guest = z.infer<typeof guestSchema> & { uid: string };
 
 export const membershipSchema = z.object({ joinedAt: pendingTimestamp });
 
@@ -134,7 +145,7 @@ export function parseLiveSession(id: string, data: unknown): LiveSession | undef
 
 export const liveNoticeSchema = z.object({ sessionId: z.string(), contentKey: z.string(), title: z.string(), createdAt: millis });
 
-export const participantSchema = z.object({ uid: z.string(), displayName: z.string(), anonymous: z.boolean(), batchId: z.string(), joinedAt: pendingTimestamp });
+export const participantSchema = z.object({ uid: z.string(), displayName: z.string(), anonymous: z.boolean(), batchId: z.string(), joinedAt: pendingTimestamp, guest: z.boolean().default(false) });
 export type Participant = z.infer<typeof participantSchema>;
 
 export const liveResponseSchema = z.object({
@@ -145,7 +156,7 @@ export const liveResponseSchema = z.object({
 });
 export type LiveResponseDoc = z.infer<typeof liveResponseSchema>;
 
-export const leaderboardEntrySchema = z.object({ name: z.string(), points: z.number(), rank: z.number() });
+export const leaderboardEntrySchema = z.object({ name: z.string(), points: z.number(), rank: z.number(), guest: z.boolean().optional() });
 
 export const liveResultSchema = z.object({
   stats: questionStatsSchema.extend({ positions: z.record(z.string(), z.number()).optional() }),

@@ -54,6 +54,32 @@
     "backToSignIn": "Back to sign-in",
     "disabled": "Accounts are not set up for this site, so there is nothing to manage here."
   },
+  "guest": {
+    "tag": "Guest",
+    "joinTitle": "Join as a guest",
+    "noAccount": "No account and don't want one?",
+    "intro": "Take part in your batch's quizzes and practice without an email address: enter the batch password from your instructor and a name to be known by.",
+    "code": "Batch password",
+    "alias": "Your alias",
+    "aliasHint": "Shown to your instructor and, in live quizzes, on the leaderboard. Up to 30 characters; it must be unique in the batch.",
+    "localWarning": "Your practice progress is kept only in this browser. It is lost when you clear the browser's data or switch to another device. Only your alias, live quiz answers and submitted timed quizzes are stored on our server.",
+    "join": "Join",
+    "haveAccount": "Have an account? Sign in",
+    "privacy": "Privacy",
+    "leave": "Leave guest access",
+    "leaveConfirm": "Leave the batch? Your alias, live answers and timed quiz submissions are deleted, and so is your practice progress in this browser. This can't be undone.",
+    "ended": "Your guest access to the batch has ended (your instructor removed it or the batch was archived). You can keep practising the library in this browser, or leave.",
+    "allow": "Allow guests",
+    "allowHint": "Guests join with the batch password and an alias, without an account. Their practice stays in their browser; you see their live answers and timed quiz submissions.",
+    "deleteAll_one": "Delete {{count}} guest's data",
+    "deleteAll_other": "Delete {{count}} guests' data",
+    "deleteAllTitle": "Delete all guest data?",
+    "removeText": "The guest loses access to the batch, and their timed quiz submissions are deleted. Their answers in past live sessions stay in those sessions' results.",
+    "column": "Guest",
+    "yes": "yes",
+    "notShared": "Guest: practice is kept in their browser only",
+    "studentNote": "Guest without an account: their practice is kept in their browser only; timed quizzes and live sessions are shown."
+  },
   "home": {
     "title": "Welcome to PracticeHub",
     "lead": "Practise data and cloud skills your way: quizzes, flashcards, small coding warmups and hand-picked learning material.",
@@ -320,7 +346,11 @@
     "githubNotEnabled": "GitHub sign-in is not enabled for this site yet.",
     "popupBlocked": "The browser blocked the GitHub window. Allow pop-ups for this site and try again.",
     "cancelled": "Cancelled.",
-    "reportLimit": "You've sent 10 reports in the last 24 hours. Please try again later."
+    "reportLimit": "You've sent 10 reports in the last 24 hours. Please try again later.",
+    "guestsNotAllowed": "This batch doesn't take guests, or it has been archived. Ask your instructor.",
+    "guestsNotEnabled": "Joining as a guest isn't set up for this site yet.",
+    "aliasTaken": "Someone in this batch already uses this alias. Please choose another one.",
+    "invalidAlias": "Please choose an alias of 1 to 30 characters, without “/” and not starting with “.”."
   },
   "github": {
     "title": "GitHub (instructors)",

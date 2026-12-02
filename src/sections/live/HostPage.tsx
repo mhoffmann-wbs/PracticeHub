@@ -18,6 +18,7 @@ import { phaseKey, useActionLabel } from './labels';
 import { Leaderboard, QnaPanel } from './parts';
 import { LiveAv } from './av/LiveAv';
 import styles from './Live.module.css';
+import { PersonName } from '../../ui/PersonName';
 
 /** Controls for the host's own laptop or phone: the steps, time, who hasn't answered, Q&A. */
 export function HostPage() {
@@ -36,7 +37,7 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
   const answered = new Set(ctx.responses.map((r) => r.uid));
   const waiting = ctx.participants.filter((p) => !answered.has(p.uid));
   const totals = Object.fromEntries(ctx.participants.map((p) => [p.uid, ctx.scores[p.uid]?.total ?? 0]));
-  const players = Object.fromEntries(ctx.participants.map((p) => [p.uid, { name: p.displayName, anonymous: false }]));
+  const players = Object.fromEntries(ctx.participants.map((p) => [p.uid, { name: p.displayName, anonymous: false, guest: p.guest }]));
 
   const session = useSession();
   const myName = session.status === 'signedIn' ? session.profile?.displayName || session.user.displayName : '';
@@ -115,7 +116,9 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
           <h2 id="host-waiting">{t('live.notAnswered', { count: waiting.length })}</h2>
           <ul className={styles.names}>
             {waiting.map((p) => (
-              <li key={p.uid}>{p.displayName}</li>
+              <li key={p.uid}>
+                <PersonName name={p.displayName} guest={p.guest} />
+              </li>
             ))}
           </ul>
         </Card>
@@ -126,7 +129,9 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
           <h2 id="host-joined">{t('live.joined', { count: ctx.participants.length })}</h2>
           <ul className={styles.names}>
             {ctx.participants.map((p) => (
-              <li key={p.uid}>{p.displayName}</li>
+              <li key={p.uid}>
+                <PersonName name={p.displayName} guest={p.guest} />
+              </li>
             ))}
           </ul>
         </Card>

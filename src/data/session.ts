@@ -19,9 +19,19 @@ export interface SessionUser {
   github?: { id: string; name: string };
 }
 
+/** A guest (step 17): signed in anonymously, in one batch under an alias; practice stays in the browser. */
+export interface GuestInfo {
+  alias: string;
+  batchId: string;
+  /** The guest document is gone (removed by an instructor, or the batch archived): batch activities are over. */
+  ended?: boolean;
+}
+
 export type SignedInSession = {
   status: 'signedIn';
   user: SessionUser;
+  /** Set for guests; they have no profile, reports or further batches. */
+  guest?: GuestInfo;
   profile?: Profile;
   role: Role;
   batches: Batch[];

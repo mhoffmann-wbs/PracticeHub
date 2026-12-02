@@ -35,7 +35,8 @@ export function ReportButton({ contentKey, itemId, excerpt }: ReportButtonProps)
   const session = useSession();
   const catalog = useSyncExternalStore(catalogStore.subscribe, catalogStore.getState);
   const [open, setOpen] = useState(false);
-  if (!key || session.status !== 'signedIn' || catalog.status !== 'ready' || !catalog.catalog.entries.some((e) => e.key === key)) return null;
+  // Guests can't report (reports need an account for the rate limit and the reply).
+  if (!key || session.status !== 'signedIn' || session.guest || catalog.status !== 'ready' || !catalog.catalog.entries.some((e) => e.key === key)) return null;
   return (
     <>
       <Button size="s" variant="ghost" icon={<Flag size={16} />} className={styles.reportButton} onClick={() => setOpen(true)}>
