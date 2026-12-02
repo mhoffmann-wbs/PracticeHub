@@ -41,6 +41,8 @@ type Target =
       path?: string;
       /** Blob sha of the file when it was loaded, to detect changes made meanwhile. */
       sha?: string;
+      /** Started from a student's shared quiz: hidden at first, its authors dropped. */
+      promoted?: boolean;
     };
 
 /** Own quizzes: /quizzes/mine/new (optionally with an imported draft) and /quizzes/mine/:id/edit. */
@@ -59,13 +61,16 @@ export function EditorPage() {
   );
 }
 
-/** Instructors: a new library quiz (/quizzes/repo/new), optionally starting from an own quiz. */
+/**
+ * Instructors: a new library quiz (/quizzes/repo/new), optionally starting from an own quiz or,
+ * `promoted`, from a quiz a student shared as a link.
+ */
 export function RepoNewQuizPage() {
   const location = useLocation();
-  const draft = (location.state as { source?: string } | null) ?? {};
+  const draft = (location.state as { source?: string; promoted?: boolean } | null) ?? {};
   return (
     <RequireInstructor>
-      <WithCatalog>{(catalog) => <QuizEditor catalog={catalog} target={{ kind: 'repo' }} source={draft.source} warnings={[]} />}</WithCatalog>
+      <WithCatalog>{(catalog) => <QuizEditor catalog={catalog} target={{ kind: 'repo', promoted: draft.promoted }} source={draft.source} warnings={[]} />}</WithCatalog>
     </RequireInstructor>
   );
 }
@@ -113,11 +118,18 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   const reported = useReportLink().item;
   useRevealItem(reported);
 
+  const promoted = repo && !!target.promoted;
   const initial = useMemo(() => {
     if (!source) return { quiz: emptyQuiz(vocab.courses[0]?.id), text: '' };
     const parsed = parseQuiz(source, 'quiz.md', { draft: true });
+    // A student's quiz: hidden until the instructor shares it or makes it public, and the
+    // authors a shared link claims aren't taken over (they become GitHub logins in the repo).
+    if (promoted && parsed.quiz) {
+      const quiz: Quiz = { ...parsed.quiz, meta: { ...parsed.quiz.meta, visibility: 'hidden', authors: [] } };
+      return { quiz, text: serializeQuiz(quiz) };
+    }
     return { quiz: parsed.quiz, text: source };
-  }, [source, vocab.courses]);
+  }, [source, vocab.courses, promoted]);
 
   // The form edits `quiz`; the Markdown tab edits `text`. Without a valid quiz, only Markdown works.
   const [view, setView] = useState<'form' | 'markdown'>(initial.quiz ? 'form' : 'markdown');
@@ -187,6 +199,7 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
     const path = (repo && target.path) || `content/quizzes/${final.meta.id}.md`;
     const files: FileChange[] = [{ path, content: serializeQuiz(quizFile) }];
     const changes = quizChanges(original, final);
+    if (promoted) changes.push('Started from a quiz a student shared as a link.');
     if (newTopics.length) {
       const topics = await github.getFile('content/topics.yml');
       files.push({ path: 'content/topics.yml', content: topicsYamlAppend(topics?.text ?? '', newTopics) });
@@ -211,6 +224,11 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
         }
       />
       {repo && <p className={styles.hint}>{t('editor.repoHint')}</p>}
+      {promoted && (
+        <p className={styles.warnings} role="status">
+          {t('editor.promotedHint')}
+        </p>
+      )}
       {draft.found && (
         <div className={styles.warnings} role="status">
           {t('editor.draftFound', { date: new Date(draft.found.at).toLocaleString() })}{' '}

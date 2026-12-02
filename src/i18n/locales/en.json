@@ -522,7 +522,9 @@
     "pause": "Pause",
     "skip": "Skip",
     "publishToLibrary": "Publish to library",
-    "newLibraryQuiz": "New library quiz"
+    "newLibraryQuiz": "New library quiz",
+    "addToLibrary": "Add to the library…",
+    "shareLibraryNote": "Made a good one? Send the link to your instructor: they can add it to the library for everyone."
   },
   "editor": {
     "newTitle": "New quiz",
@@ -619,7 +621,8 @@
     "newTopicPending": "{{name}} ({{id}}) will be added to topics.yml in the same pull request.",
     "removeTopic": "Remove",
     "prUpdate": "Update quiz \"{{title}}\"",
-    "prNew": "New quiz \"{{title}}\""
+    "prNew": "New quiz \"{{title}}\"",
+    "promotedHint": "This quiz comes from a student's share link. Check the questions and answers, choose courses and topics, and share it with a batch or make it public when it's ready (it starts hidden). The student isn't named in the pull request."
   },
   "publish": {
     "title": "Publish as pull request",

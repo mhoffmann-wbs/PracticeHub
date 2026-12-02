@@ -26,7 +26,7 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Progress | Opened, completed and percentage per item; scores and per-question correctness; time spent and last activity; weak topics by tag |
 | Quiz types | Info slide, single choice, multiple select, word cloud, scale, ranking, open text, numeric; live extras: reactions and anonymous Q&A |
 | Quiz modes | Self-paced, timed (window set by the instructor), live (instructor-driven, results after each question or at the end, optional leaderboard with speed points). Every past attempt and live session can be revisited |
-| Student-made quizzes | Kept in the browser (localStorage); shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes). Same editor as instructors will use; results stay in the browser |
+| Student-made quizzes | Kept in the browser (localStorage); shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes). Same editor as instructors will use; results stay in the browser. Instructors can add a shared quiz to the library (step 24) |
 | Flashcards | Packs with subtopics, spaced repetition (FSRS) plus a browse mode; importers for the prep apps' JSON (with code cards and blueprint titles), the Tableau HTML format, CSV/TSV, by file or URL; imported packs can pull changes from their source |
 | Warmups | SQL on SQLite (sql.js) with a MySQL-dump converter and MySQL function shims; Python on Pyodide with pandas, numpy, scikit-learn, matplotlib/seaborn and URL fetching. Optional automatic checking against the reference solution |
 | Live communication | Live quizzes over Firestore realtime. Voice, video and chat peer to peer (Trystero, ported from DataScienceEscapeRooms), signalling through public Nostr relays; no Realtime Database (see [step 15](plan/15-live-av-chat.md#as-built)) |
@@ -64,6 +64,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 21 | [Images in flashcard packs](plan/21-flashcard-images.md) | done ✅ |
 | 22 | [Anki export of flashcard packs](plan/22-anki-export.md) | done ✅ |
 | 23 | [Reports on whole items and material pages](plan/23-item-reports.md) | done ✅ |
+| 24 | [Instructor-promoted student quizzes](plan/24-promote-quizzes.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -87,7 +88,6 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 ## Ideas not yet scheduled
 
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
-- Instructor-promoted student quizzes (a student's shared quiz turned into a PR).
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
 - Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).

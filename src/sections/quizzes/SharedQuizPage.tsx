@@ -1,7 +1,8 @@
-import { Save } from 'lucide-react';
+import { GitPullRequest, Save } from 'lucide-react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
+import { InstructorOnly } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
@@ -36,17 +37,24 @@ export function SharedQuizPage() {
         title={parsed.meta.title}
         description={parsed.meta.description}
         actions={
-          <Button
-            size="s"
-            icon={<Save size={16} />}
-            onClick={() => {
-              const id = saveMyQuiz(source);
-              toast(t('quiz.saved'), 'success');
-              navigate(`/quizzes/mine/${id}`);
-            }}
-          >
-            {t('quiz.saveToMine')}
-          </Button>
+          <>
+            <Button
+              size="s"
+              icon={<Save size={16} />}
+              onClick={() => {
+                const id = saveMyQuiz(source);
+                toast(t('quiz.saved'), 'success');
+                navigate(`/quizzes/mine/${id}`);
+              }}
+            >
+              {t('quiz.saveToMine')}
+            </Button>
+            <InstructorOnly>
+              <Button size="s" icon={<GitPullRequest size={16} />} onClick={() => navigate('/quizzes/repo/new', { state: { source, promoted: true } })}>
+                {t('quiz.addToLibrary')}
+              </Button>
+            </InstructorOnly>
+          </>
         }
       />
       <p className={styles.muted}>{t('quiz.sharedHint')}</p>

@@ -522,7 +522,9 @@
     "pause": "Pause",
     "skip": "Überspringen",
     "publishToLibrary": "In der Bibliothek veröffentlichen",
-    "newLibraryQuiz": "Neues Bibliotheks-Quiz"
+    "newLibraryQuiz": "Neues Bibliotheks-Quiz",
+    "addToLibrary": "Zur Bibliothek hinzufügen …",
+    "shareLibraryNote": "Ein gutes Quiz gebaut? Schick den Link deiner Lehrkraft: Sie kann es für alle in die Bibliothek aufnehmen."
   },
   "editor": {
     "newTitle": "Neues Quiz",
@@ -619,7 +621,8 @@
     "newTopicPending": "{{name}} ({{id}}) wird im selben Pull Request zu topics.yml hinzugefügt.",
     "removeTopic": "Entfernen",
     "prUpdate": "Quiz „{{title}}“ aktualisieren",
-    "prNew": "Neues Quiz „{{title}}“"
+    "prNew": "Neues Quiz „{{title}}“",
+    "promotedHint": "Dieses Quiz stammt aus dem Link einer teilnehmenden Person. Prüfe Fragen und Antworten, wähle Kurse und Themen und teile es mit einem Batch oder mach es öffentlich, wenn es so weit ist (es startet versteckt). Im Pull Request wird die Person nicht genannt."
   },
   "publish": {
     "title": "Als Pull Request veröffentlichen",

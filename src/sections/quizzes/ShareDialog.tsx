@@ -37,6 +37,7 @@ export function ShareDialog({ quiz, source, onClose }: { quiz: Quiz; source: str
         </Button>
       </div>
       <p className={styles.muted}>{t('quiz.shareAnswersNote')}</p>
+      <p className={styles.muted}>{t('quiz.shareLibraryNote')}</p>
     </Dialog>
   );
 }

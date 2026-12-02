@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { asAdmin } from '../../scripts/emulatorSeed';
-import { signUp, uniqueEmail } from './helpers';
+import { readFileSync } from 'node:fs';
+import LZString from 'lz-string';
+import { asAdmin, SEED } from '../../scripts/emulatorSeed';
+import { fakeGitHub } from './github';
+import { signIn, signUp, uniqueEmail } from './helpers';
 
 const QUIZ = 'Unsupervised learning and clustering';
 const FIRST_RIGHT = ['Clustering data into groups', 'Compressing/remapping a high dimensional dataset', 'Identifying anomalies in the dataset'];
@@ -137,4 +140,28 @@ test('importing a Mentimeter export opens it in the editor', async ({ page }) =>
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'Clustering (imported)', level: 1 })).toBeVisible();
   await expect(page.getByText('22 questions')).toBeVisible();
+});
+
+test("an instructor adds a student's shared quiz to the library, hidden and without the student's claims", async ({ page }) => {
+  // What a student's share link carries; it claims a GitHub author and public visibility.
+  const source = readFileSync('tests/fixtures/content/quizzes/sql-checkpoint.md', 'utf8')
+    .replace('id: sql-checkpoint', 'id: student-sql')
+    .replace('title: SQL checkpoint', 'title: Student SQL quiz')
+    .replace('visibility: hidden', 'visibility: public')
+    .replace('authors: [mhoffmann-wbs]', 'authors: [someone-else]');
+  const github = await fakeGitHub(page, {});
+  await signIn(page, SEED.instructor.email, `./#/quizzes/shared/${LZString.compressToEncodedURIComponent(source)}`);
+  await page.getByRole('button', { name: 'Add to the library…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: "comes from a student's share link" })).toBeVisible();
+  await expect(page.getByLabel('Visibility')).toHaveValue('hidden');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+
+  expect(github.recorded.trees[0]!.map((f) => f.path)).toEqual(['content/quizzes/student-sql-quiz.md']);
+  const file = github.recorded.blobs[0]!;
+  expect(file).toContain('visibility: hidden');
+  expect(file).toContain(`authors: [${SEED.instructor.githubName}]`);
+  expect(file).not.toContain('someone-else');
+  expect(github.recorded.pulls[0]!.body).toContain('Started from a quiz a student shared as a link.');
 });
