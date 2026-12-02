@@ -5,7 +5,7 @@ import { splitQuiz } from '../../content/quiz/split';
 import type { LiveSession } from '../../data/liveModel';
 import type { LiveResponseDoc, Participant } from '../../data/schemas';
 import { SAMPLE } from '../../test/quizSample';
-import { liveAttempts, scoreCurrentQuestion, timeFor } from './hostScoring';
+import { currentTeamVotes, gameAfterQuestion, liveAttempts, scoreCurrentQuestion, timeFor } from './hostScoring';
 
 const { item, key } = splitQuiz(parseQuiz(SAMPLE, 'quizzes/x.md').quiz!, 'en');
 const session = (over: Partial<LiveSession> = {}): LiveSession => ({
@@ -25,6 +25,9 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   endedAt: null,
   avSecret: null,
   avHosts: [],
+  teams: [],
+  teamOf: {},
+  game: { scores: {}, rounds: {} },
   ...over,
 });
 const participant = (uid: string, anonymous = false, guest = false): Participant => ({ uid, displayName: uid.toUpperCase(), anonymous, batchId: 'b1', joinedAt: null, guest });
@@ -68,5 +71,36 @@ describe('liveAttempts', () => {
     expect(attempts.find((a) => a.uid === 'ada')).toMatchObject({ points: 2, maxPoints: 2, percent: 100, answered: 2, answerable: 2, livePoints: 1000, rank: 1, answers: { 'q-71c0': o('Clustering'), 'q-po01': o('SQL') } });
     expect(attempts.find((a) => a.uid === 'bob')).toMatchObject({ points: 2, rank: 1, answered: 1 });
     expect(attempts.find((a) => a.uid === 'cleo')).toMatchObject({ points: 0, percent: 0, livePoints: 0, rank: 3 });
+  });
+});
+
+describe('team games', () => {
+  const teams = [
+    { id: 't1', name: 'Pandas', color: 'blue' as const },
+    { id: 't2', name: 'Lambdas', color: 'orange' as const },
+  ];
+  const teamSession = (over: Partial<LiveSession> = {}) =>
+    session({ settings: { ...session().settings, game: { mode: 'teams' } }, teams, teamOf: { ada: 't1', bob: 't1', cleo: 't2' }, ...over });
+
+  it('scores each team by its majority when the host leaves a question', () => {
+    const game = gameAfterQuestion(item, key, teamSession(), responses)!;
+    expect(game.scores).toEqual({ t1: 1000, t2: 0 });
+    expect(game.rounds['q-71c0']).toMatchObject({ t1: { correct: true, answered: 2 }, t2: { correct: false, answered: 1 } });
+    expect(gameAfterQuestion(item, key, session(), responses)).toBeUndefined();
+  });
+
+  it("shows each team its members' votes while the question is open", () => {
+    expect(currentTeamVotes(item, teamSession({ phase: 'open' }), responses)).toEqual({
+      t1: { counts: { [`o:${o('Clustering')}`]: 2 }, answered: 2, members: 2 },
+      t2: { counts: { [`o:${o('Classification')}`]: 1 }, answered: 1, members: 1 },
+    });
+  });
+
+  it("adds each player's team result to their attempt", () => {
+    const s = teamSession();
+    const attempts = liveAttempts(item, key, s, participants, responses, {}, { scores: { t1: 2000, t2: 1000 }, rounds: {} });
+    expect(attempts.find((a) => a.uid === 'bob')?.game).toEqual({ mode: 'teams', team: 't1', teamName: 'Pandas', teamRank: 1, teamPoints: 2000, won: true });
+    expect(attempts.find((a) => a.uid === 'cleo')?.game).toMatchObject({ team: 't2', teamRank: 2, won: false });
+    expect(liveAttempts(item, key, session(), participants, responses, {})[0]?.game).toBeUndefined();
   });
 });

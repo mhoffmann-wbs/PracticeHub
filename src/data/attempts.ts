@@ -25,6 +25,8 @@ export const attemptSchema = z.object({
   sessionId: z.string().optional(),
   livePoints: z.number().optional(),
   rank: z.number().optional(),
+  /** Live games (step 27): the player's team and how it did. */
+  game: z.object({ mode: z.string(), team: z.string(), teamName: z.string(), teamRank: z.number(), teamPoints: z.number(), won: z.boolean() }).optional(),
   startedAt: z.instanceof(Timestamp),
   submittedAt: z.instanceof(Timestamp).nullable(),
   answers: z.record(z.string(), z.unknown()),

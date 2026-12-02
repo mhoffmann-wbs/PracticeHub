@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Emitter } from '../../../lib/emitter';
 import { LiveRoom, type LiveRoomMe } from '../../../live/net/liveRoom';
 import type { LiveSession } from '../../../data/liveModel';
-import { registerAvHost } from '../../../data/liveSessions';
+import { registerAvHost, useTeamDoc } from '../../../data/liveSessions';
 
 /** An emitter's current value as React state. */
 export function useEmitterValue<E extends object, K extends keyof E, T>(emitter: Emitter<E>, event: K, read: () => T): T {
@@ -61,4 +61,46 @@ export function useLiveRoom(s: LiveSession, me: LiveRoomMe): RoomState {
   }, [room, hosts, host, s.id]);
 
   return state?.key === key ? state.value : { status: 'connecting' };
+}
+
+/**
+ * A team's own room in a team game (step 27): opened with the team's secret, which only its
+ * members and instructors can read, while the session runs. Undefined until it is open.
+ */
+export function useTeamRoom(s: LiveSession, teamId: string | undefined, me: LiveRoomMe): LiveRoom | undefined {
+  const teamDoc = useTeamDoc(s.id, teamId);
+  const secret = teamDoc.status === 'ready' ? teamDoc.data?.secret : undefined;
+  const [state, setState] = useState<{ key: string; room: LiveRoom } | null>(null);
+  const active = s.phase !== 'ended';
+  const { name, host } = me;
+  const key = `${s.id}|${teamId}|${secret}|${name}|${host}`;
+  const [initialHosts] = useState(s.avHosts);
+
+  useEffect(() => {
+    if (!teamId || !secret || !active) return;
+    let cancelled = false;
+    let opened: LiveRoom | undefined;
+    LiveRoom.open(`${s.id}-team-${teamId}`, secret, { name, host }, initialHosts).then(
+      (room) => {
+        if (cancelled) return room.leave();
+        opened = room;
+        setState({ key, room });
+      },
+      () => undefined,
+    );
+    const onHide = () => opened?.leave();
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('pagehide', onHide);
+      opened?.leave();
+    };
+  }, [s.id, teamId, secret, active, name, host, key, initialHosts]);
+
+  const room = state?.key === key ? state.room : undefined;
+  const hosts = s.avHosts.join(',');
+  useEffect(() => {
+    if (room && !room.isLeft) room.setHostIds(hosts ? hosts.split(',') : []);
+  }, [room, hosts]);
+  return room;
 }

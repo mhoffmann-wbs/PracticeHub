@@ -1,5 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
+import { GAME_MODES } from '../content/quiz/games';
+import { TEAM_COLORS } from '../content/quiz/teams';
 import { keyEntrySchema } from '../content/quiz/model';
 import type { Assignment } from './assignmentModel';
 import type { LiveSession } from './liveModel';
@@ -114,6 +116,15 @@ const liveSettingsSchema = z.object({
   timePerQuestion: z.number().int(),
   qna: z.boolean(),
   reactions: z.boolean(),
+  /** Game mode (step 27); missing in sessions started before. */
+  game: z.object({ mode: z.enum(GAME_MODES) }).optional(),
+});
+
+const teamSchema = z.object({ id: z.string(), name: z.string(), color: z.enum(TEAM_COLORS) });
+const teamRoundSchema = z.object({ vote: z.string().nullable(), correct: z.boolean(), answered: z.number(), members: z.number(), points: z.number() });
+const gameStateSchema = z.object({
+  scores: z.record(z.string(), z.number()).default({}),
+  rounds: z.record(z.string(), z.record(z.string(), teamRoundSchema)).default({}),
 });
 
 /** Server timestamps are read with their local estimate while pending (host's own writes). */
@@ -136,7 +147,17 @@ export const liveSessionSchema = z.object({
   /** Voice, video and chat; missing in sessions started before step 15. */
   avSecret: z.string().nullable().default(null),
   avHosts: z.array(z.string()).default([]),
+  /** Game modes with teams (step 27): the teams and who is in which. */
+  teams: z.array(teamSchema).default([]),
+  teamOf: z.record(z.string(), z.string()).default({}),
+  game: gameStateSchema.default({ scores: {}, rounds: {} }),
 });
+
+/** A team's room secret and members (liveSessions/{id}/teams/{teamId}): only they and instructors read it. */
+export const teamDocSchema = z.object({ secret: z.string(), members: z.array(z.string()) });
+
+/** How a team votes on the open question (liveSessions/{id}/teamVotes/{teamId}), for its members. */
+export const teamVotesSchema = z.object({ questionId: z.string(), counts: z.record(z.string(), z.number()), answered: z.number(), members: z.number() });
 
 export function parseLiveSession(id: string, data: unknown): LiveSession | undefined {
   const parsed = liveSessionSchema.safeParse(data);

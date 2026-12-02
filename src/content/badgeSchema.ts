@@ -24,6 +24,8 @@ export const badgeRuleSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('topic'), topic: idSchema.optional(), percent: z.number().min(1).max(100), questions: count }),
   /** Total XP. */
   z.strictObject({ type: z.literal('xp'), xp: count }),
+  /** Live games (step 27) played, or won by the player's team; of one mode or any. */
+  z.strictObject({ type: z.literal('game'), mode: z.string().optional(), result: z.enum(['played', 'won']), count }),
 ]);
 
 export const badgeSchema = z.strictObject({

@@ -179,3 +179,20 @@ describe('badges', () => {
     expect(newlyEarned([badge('live', { type: 'live', count: 1 }), badge('xp', { type: 'xp', xp: 100 }), badge('xp2', { type: 'xp', xp: 500 })], facts({ game }))).toEqual(['xp']);
   });
 });
+
+describe('live games', () => {
+  it('records each game once, counts as practice, and earns game badges', () => {
+    const at = new Date(2026, 11, 2, 10).getTime();
+    const { game } = applyPractice(EMPTY_GAME, 'quiz:x', { games: { s1: { m: 'teams', w: true } }, xp: XP.win }, false, at);
+    expect(game.games).toEqual({ s1: { m: 'teams', w: true } });
+    expect(game.days).toEqual(['2026-12-02']);
+    // A second report of the same session doesn't change the record.
+    expect(applyPractice(game, 'quiz:x', { games: { s1: { m: 'teams', w: false } } }, false, at).game.games.s1).toEqual({ m: 'teams', w: true });
+    expect(mergeGameChanges({ games: { s1: { m: 'teams', w: true } } }, { games: { s2: { m: 'teams', w: false } } })?.games).toEqual({ s1: { m: 'teams', w: true }, s2: { m: 'teams', w: false } });
+
+    const facts = { game: { ...EMPTY_GAME, games: { s1: { m: 'teams', w: true }, s2: { m: 'teams', w: false } } }, items: {}, entries: [], today: '2026-12-02' };
+    expect(ruleMet({ type: 'game', result: 'played', count: 2 }, facts)).toBe(true);
+    expect(ruleMet({ type: 'game', result: 'won', count: 2 }, facts)).toBe(false);
+    expect(ruleMet({ type: 'game', mode: 'board', result: 'played', count: 1 }, facts)).toBe(false);
+  });
+});

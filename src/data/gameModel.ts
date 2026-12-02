@@ -18,9 +18,18 @@ export interface Game {
   live: Record<string, string>;
   /** Earned badges with the time they were first seen as earned (ms). */
   badges: Record<string, number>;
+  /** Live games played (step 27), by session id: the mode and whether the player's team won. */
+  games: Record<string, GameRecord>;
 }
 
-export const EMPTY_GAME: Game = { xp: 0, days: [], best: 0, cap: {}, topics: {}, live: {}, badges: {} };
+export interface GameRecord {
+  /** Game mode. */
+  m: string;
+  /** Won (the player's team ranked first). */
+  w: boolean;
+}
+
+export const EMPTY_GAME: Game = { xp: 0, days: [], best: 0, cap: {}, topics: {}, live: {}, badges: {}, games: {} };
 
 /** What a practice action adds; changes of one item are merged while they wait to be written. */
 export interface GameChange {
@@ -30,6 +39,8 @@ export interface GameChange {
   topics?: Record<string, { c: number; n: number }>;
   /** Live sessions taken part in to the end. */
   live?: string[];
+  /** Live games played to the end, by session id. */
+  games?: Record<string, GameRecord>;
 }
 
 export const XP = {
@@ -42,6 +53,8 @@ export const XP = {
   task: 10,
   /** Per item completed for the first time. */
   complete: 20,
+  /** For winning a live game (the player's team ranked first). */
+  win: 50,
 } as const;
 
 /** At most this much XP per item and day, so repeating easy things doesn't farm XP. */
@@ -57,6 +70,7 @@ export function mergeGameChanges(a: GameChange | undefined, b: GameChange | unde
     practice: a.practice || b.practice,
     ...(a.topics || b.topics ? { topics } : {}),
     ...(a.live || b.live ? { live: [...new Set([...(a.live ?? []), ...(b.live ?? [])])] } : {}),
+    ...(a.games || b.games ? { games: { ...a.games, ...b.games } } : {}),
   };
 }
 
@@ -148,7 +162,7 @@ export function applyPractice(game: Game, key: string, change: GameChange, compl
   const used = game.cap[key]?.d === day ? game.cap[key].xp : 0;
   const offered = Math.max(0, (change.xp ?? 0) + (completed ? XP.complete : 0));
   const gained = Math.min(offered, Math.max(0, DAILY_ITEM_CAP - used));
-  const practised = change.practice || offered > 0 || !!change.live?.length;
+  const practised = change.practice || offered > 0 || !!change.live?.length || !!Object.keys(change.games ?? {}).length;
 
   const days = practised && !game.days.includes(day) ? [...game.days, day].sort().slice(-DAYS_KEPT) : game.days;
   const cap = Object.fromEntries(Object.entries(game.cap).filter(([, entry]) => entry.d === day));
@@ -157,9 +171,11 @@ export function applyPractice(game: Game, key: string, change: GameChange, compl
   for (const [topic, { c, n }] of Object.entries(change.topics ?? {})) topics[topic] = { c: (topics[topic]?.c ?? 0) + c, n: (topics[topic]?.n ?? 0) + n };
   const live = { ...game.live };
   for (const id of change.live ?? []) live[id] ??= day;
+  const games = { ...game.games };
+  for (const [id, record] of Object.entries(change.games ?? {})) games[id] ??= record;
 
   return {
-    game: { ...game, xp: game.xp + gained, days, best: Math.max(game.best, streakOf(days, day).current), cap, topics, live },
+    game: { ...game, xp: game.xp + gained, days, best: Math.max(game.best, streakOf(days, day).current), cap, topics, live, games },
     gained,
   };
 }
@@ -195,6 +211,8 @@ export function ruleMet(rule: BadgeRule, { game, items, entries, today }: BadgeF
       return Object.entries(game.topics).some(([topic, { c, n }]) => (!rule.topic || topic === rule.topic) && n >= rule.questions && (c / n) * 100 >= rule.percent);
     case 'xp':
       return game.xp >= rule.xp;
+    case 'game':
+      return Object.values(game.games).filter((g) => (!rule.mode || g.m === rule.mode) && (rule.result === 'played' || g.w)).length >= rule.count;
   }
 }
 

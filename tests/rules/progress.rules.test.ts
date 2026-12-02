@@ -97,6 +97,8 @@ describe('summaries', () => {
     await assertSucceeds(setDoc(ref, summary({ game: { xp: 12, days: ['2026-12-02'], best: 1, cap: { [KEY]: { d: '2026-12-02', xp: 12 } } } })));
     await assertSucceeds(setDoc(ref, { game: { xp: increment(5), topics: { sql: { c: 1, n: 2 } }, live: { s1: '2026-12-02' } }, lastActiveAt: serverTimestamp() }, { merge: true }));
     await assertSucceeds(setDoc(ref, { game: { badges: { 'first-quiz': Date.now() } } }, { merge: true }));
+    // Live games played (step 27).
+    await assertSucceeds(setDoc(ref, { game: { games: { s1: { m: 'teams', w: true } } }, lastActiveAt: serverTimestamp() }, { merge: true }));
     await assertFails(setDoc(ref, { game: { coins: 5 }, lastActiveAt: serverTimestamp() }, { merge: true }));
     await assertFails(setDoc(ref, { game: { xp: -1 }, lastActiveAt: serverTimestamp() }, { merge: true }));
     await assertFails(setDoc(ref, { game: { days: Array.from({ length: 401 }, () => '2026-12-02') }, lastActiveAt: serverTimestamp() }, { merge: true }));

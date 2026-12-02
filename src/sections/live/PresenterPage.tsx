@@ -1,10 +1,13 @@
-import { ArrowRight, Expand, MessageCircleQuestion, Plus, SlidersHorizontal, Video } from 'lucide-react';
+import { ArrowRight, Check, Expand, MessageCircleQuestion, Plus, SlidersHorizontal, Video, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
 import { formatCountdown } from '../../catalog/assignmentText';
+import { usesTeams } from '../../content/quiz/games';
 import { leaderboard, rankings } from '../../content/quiz/live';
+import { teamRanks } from '../../content/quiz/teams';
 import { isAnswerable, type ItemQuestion } from '../../content/quiz/model';
 import { closesAt } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
@@ -17,6 +20,8 @@ import { LiveChart } from './LiveChart';
 import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
 import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
+import { useSoundOn, useSoundSetting } from './sounds';
+import { TeamScores, TeamTag } from './teams';
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
 
@@ -33,7 +38,10 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
   const stage = useRef<HTMLDivElement>(null);
   const [showQna, setShowQna] = useState(false);
   const [camera, setCamera] = useState(false);
+  const [sounds, setSounds] = useSoundSetting();
   const label = useActionLabel(actions.next);
+  const teams = usesTeams(s.settings.game?.mode) && s.teams.length > 0;
+  useSoundOn(sounds, `${s.phase}|${s.questionId}`, s.phase === 'open' ? 'start' : s.phase === 'revealed' ? 'reveal' : s.phase === 'final' ? 'win' : null);
 
   // Keyboard (and presentation clickers, which send PageDown): next, more time, Q&A, full screen.
   useEffect(() => {
@@ -67,6 +75,9 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
               {t('live.qna')}
             </Button>
           )}
+          <Button size="s" icon={sounds ? <Volume2 size={16} /> : <VolumeX size={16} />} aria-pressed={sounds} onClick={() => setSounds(!sounds)}>
+            {t('live.sounds')}
+          </Button>
           <Button size="s" icon={<Video size={16} />} aria-pressed={camera} onClick={() => setCamera((v) => !v)}>
             {t('liveAv.presenterCamera')}
           </Button>
@@ -84,6 +95,7 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
         </div>
       </header>
       {actions.error && <p role="alert">{actions.error}</p>}
+      {teams && s.phase !== 'lobby' && s.phase !== 'final' && s.phase !== 'ended' && <TeamScores session={s} />}
 
       <div className={styles.stageBody} data-with-aside={showQna || undefined}>
         <div className={styles.stageMain}>
@@ -116,11 +128,28 @@ function Lobby({ ctx }: { ctx: HostContext }) {
       <p className={styles.bigText}>{t('live.joinHint')}</p>
       <p className={styles.joinUrl}>{url}</p>
       <h2>{t('live.joined', { count: ctx.participants.length })}</h2>
-      <ul className={styles.names}>
-        {ctx.participants.map((p) => (
-          <li key={p.uid}>{p.anonymous ? t('live.anonymous') : <PersonName name={p.displayName} guest={p.guest} />}</li>
-        ))}
-      </ul>
+      {ctx.session.teams.length > 0 ? (
+        <div className={styles.teamGrid}>
+          {ctx.session.teams.map((team) => (
+            <div key={team.id}>
+              <TeamTag team={team} />
+              <ul className={styles.names}>
+                {ctx.participants
+                  .filter((p) => ctx.session.teamOf[p.uid] === team.id)
+                  .map((p) => (
+                    <li key={p.uid}>{p.anonymous ? t('live.anonymous') : <PersonName name={p.displayName} guest={p.guest} />}</li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ul className={styles.names}>
+          {ctx.participants.map((p) => (
+            <li key={p.uid}>{p.anonymous ? t('live.anonymous') : <PersonName name={p.displayName} guest={p.guest} />}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -161,6 +190,20 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
           <span>{t('live.answeredBy', { answered: ctx.responses.length, total: ctx.participants.length })}</span>
         </p>
       )}
+      {revealed && s.game.rounds[question.id] && (
+        <ul className={styles.teamRounds} aria-label={t('live.teamAnswers')}>
+          {s.teams.map((team) => {
+            const round = s.game.rounds[question.id]?.[team.id];
+            if (!round) return null;
+            return (
+              <li key={team.id} data-correct={round.correct || undefined}>
+                <TeamTag team={team} /> {round.correct ? <Check size={20} aria-label={t('live.teamRight')} role="img" /> : <X size={20} aria-label={t('live.teamWrong')} role="img" />}{' '}
+                <span className={styles.muted}>{round.vote === null && round.answered > 0 ? t('live.teamTie') : t('live.teamAnswered', { answered: round.answered, members: round.members })}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       {revealed && (
         <div className={board ? styles.revealGrid : undefined}>
           <LiveChart question={question} result={result} large />
@@ -176,6 +219,13 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
   );
 }
 
+/** "X wins!", or the teams that share first place. */
+function winnersText(s: HostContext['session'], t: TFunction): string {
+  const ranks = teamRanks(s.game.scores, s.teams);
+  const winners = s.teams.filter((team) => ranks[team.id] === 1).map((team) => team.name);
+  return winners.length === 1 ? t('live.teamWins', { team: winners[0] }) : t('live.teamsTie', { teams: winners.join(' & ') });
+}
+
 function Final({ ctx }: { ctx: HostContext }) {
   const { t } = useTranslation();
   const { session: s, item } = ctx;
@@ -188,6 +238,12 @@ function Final({ ctx }: { ctx: HostContext }) {
       <h2 id="final-title" className={styles.stageQuestion}>
         {s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}
       </h2>
+      {s.teams.length > 0 && usesTeams(s.settings.game?.mode) && (
+        <>
+          <p className={styles.bigText}>{winnersText(s, t)}</p>
+          <TeamScores session={s} large />
+        </>
+      )}
       {s.settings.leaderboard ? (
         <Leaderboard entries={leaderboard(totals, players)} podium />
       ) : (

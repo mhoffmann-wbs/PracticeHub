@@ -869,7 +869,13 @@
     "screenErrors": {
       "unsupported": "This browser can't share the screen.",
       "failed": "Screen sharing didn't start. Check the browser's permission for screen recording."
-    }
+    },
+    "teamChat": "Team {{team}} ({{count}})",
+    "joinTeam": "Join a team's room",
+    "noTeam": "No team",
+    "talkTo": "Talk to:",
+    "talkClass": "Class",
+    "talkTeam": "Team {{team}}"
   },
   "live": {
     "title": "Live quizzes",
@@ -986,7 +992,45 @@
     "attemptLabel": "Live",
     "quizMissing": "This quiz isn't available here yet",
     "quizMissingHint": "It may have just been published and the site is still updating. Try again in a minute.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "mode": "How to play",
+    "modes": {
+      "classic": "Classic",
+      "teams": "Teams"
+    },
+    "modeHints": {
+      "classic": "everyone for themselves, as usual",
+      "teams": "students play in teams; each team answers with its majority"
+    },
+    "teamScores": "Team scores",
+    "teams": "Teams",
+    "teamsHint": "Make teams from everyone who has joined; latecomers go to the smallest team. You can move people until the end.",
+    "makeTeams_one": "{{count}} team",
+    "makeTeams_other": "{{count}} teams",
+    "shuffleTeams": "Shuffle again",
+    "teamCount": "Teams",
+    "teamName": "Team name",
+    "membersOf": "Members of {{team}}",
+    "moveTo": "Team of {{name}}",
+    "teamStandings": "Teams",
+    "sounds": "Sounds",
+    "teamAnswers": "Team answers",
+    "teamRight": "right",
+    "teamWrong": "wrong",
+    "teamTie": "Tied: no majority",
+    "teamAnswered": "{{answered}} of {{members}} answered",
+    "teamWins": "{{team}} wins!",
+    "yourTeam": "Your team:",
+    "waitForTeams": "The teams will be made in a moment.",
+    "aRanking": "a ranking",
+    "teamMajority": "most chose: {{answer}}",
+    "teamGotIt": "Your team got it: +{{points}}",
+    "teamTieWrong": "Your team was tied, so no points this time.",
+    "teamMissed": "Your team missed this one.",
+    "yourTeamWon": "{{team}} won!",
+    "yourTeamRank": "{{team}} came {{rank}}. with {{points}} points.",
+    "teamColumn": "Team",
+    "teamsTie": "It's a tie: {{teams}}!"
   },
   "cards": {
     "tab": {

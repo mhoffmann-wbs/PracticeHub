@@ -18,6 +18,9 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   endedAt: null,
   avSecret: null,
   avHosts: [],
+  teams: [],
+  teamOf: {},
+  game: { scores: {}, rounds: {} },
   ...over,
 });
 const isInfo = (id: string) => id === 'intro';

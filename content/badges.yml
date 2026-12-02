@@ -6,6 +6,7 @@
 #   series     series (optional: any series)                                  every item of a series done
 #   topic      topic (optional: any topic), percent, questions                quiz questions in a topic answered correctly
 #   xp         xp                                                             total XP
+#   game       mode (optional), result (played or won), count                 live games played, or won with the team
 # Icons: award, trophy, medal, star, flame, zap, radio, layers, code, target, book-open, graduation-cap.
 - id: first-quiz
   icon: trophy
@@ -57,3 +58,13 @@
   name: { en: 1000 XP, de: 1000 XP }
   description: { en: Collect 1000 XP., de: Sammle 1000 XP. }
   rule: { type: xp, xp: 1000 }
+- id: team-player
+  icon: award
+  name: { en: Team player, de: Teamplayer }
+  description: { en: Play a live game in a team to the end., de: Spiele ein Live-Spiel im Team bis zum Ende. }
+  rule: { type: game, result: played, count: 1 }
+- id: winning-team
+  icon: trophy
+  name: { en: Winning team, de: Siegerteam }
+  description: { en: Win a live game with your team., de: Gewinne ein Live-Spiel mit deinem Team. }
+  rule: { type: game, result: won, count: 1 }

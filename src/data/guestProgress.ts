@@ -161,5 +161,6 @@ export function mergeGame(account: Game, guest: Game): Game {
     topics,
     live: { ...guest.live, ...account.live },
     badges,
+    games: { ...guest.games, ...account.games },
   };
 }

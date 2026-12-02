@@ -285,5 +285,6 @@ Jupyter and Colab notebooks (`.ipynb`, or Jupytext `.py` files with `# %%` cells
 | `series` | `series` (optional: any series) | every item of the series is done (warmups' `series`) |
 | `topic` | `topic` (optional: any topic), `percent`, `questions` | at least `questions` quiz questions in the topic were answered, `percent` % or more of them correctly |
 | `xp` | `xp` | the student has collected that much XP |
+| `game` | `mode` (optional: any game mode, e.g. `teams`), `result` (`played` or `won`), `count` | they played that many live games to the end, or won them with their team |
 
 Icons: `award`, `trophy`, `medal`, `star`, `flame`, `zap`, `radio`, `layers`, `code`, `target`, `book-open`, `graduation-cap`. `npm run content:check` reports unknown topics, duplicate ids and series without items.

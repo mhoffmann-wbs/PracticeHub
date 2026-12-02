@@ -314,3 +314,8 @@
   color: var(--muted);
   font-size: var(--text-s);
 }
+
+.talkTo {
+  display: grid;
+  gap: var(--space-2);
+}

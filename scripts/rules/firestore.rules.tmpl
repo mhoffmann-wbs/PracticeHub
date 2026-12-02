@@ -302,13 +302,15 @@ service cloud.firestore {
       function validSession() {
         let d = request.resource.data;
         let st = d.settings;
-        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt', 'avSecret', 'avHosts'])
+        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt', 'avSecret', 'avHosts', 'teams', 'teamOf', 'game'])
           && d.keys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt'])
           && d.contentKey.matches('^quiz:.+')
           && isText(d.title, 1, 200)
           && d.batchIds is list && d.batchIds.size() >= 1 && d.batchIds.size() <= 10
           && d.questionIds is list && d.questionIds.size() >= 1 && d.questionIds.size() <= 200
-          && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
+          && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game'])
+          // Game modes (step 27 on); fixed at the start like all settings.
+          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode']) && st.game.mode in ['classic', 'teams']))
           && st.keys().hasAll(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
           && st.resultsMode in ['each', 'end']
           && st.leaderboard is bool && st.speedPoints is bool && st.qna is bool && st.reactions is bool
@@ -321,7 +323,11 @@ service cloud.firestore {
           && (d.endedAt == null || d.endedAt == request.time || d.endedAt == resource.data.endedAt)
           // Voice, video and chat (step 15): the peer-to-peer room's secret, and the host browsers' ids.
           && (!('avSecret' in d) || isText(d.avSecret, 16, 64))
-          && (!('avHosts' in d) || (d.avHosts is list && d.avHosts.size() <= 10));
+          && (!('avHosts' in d) || (d.avHosts is list && d.avHosts.size() <= 10))
+          // Teams, who is in which and the game's state (step 27); the host's browser is trusted with their meaning.
+          && (!('teams' in d) || (d.teams is list && d.teams.size() <= 4))
+          && (!('teamOf' in d) || (d.teamOf is map && d.teamOf.size() <= 300))
+          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds']) && d.game.size() <= 2));
       }
 
       allow get: if isInstructor() || isParticipant();
@@ -447,6 +453,38 @@ service cloud.firestore {
         allow delete: if isSelf(uid);
       }
 
+      // A team's peer-to-peer room (step 27): its secret, readable only by the team's members and
+      // instructors; the host writes it with the teams.
+      match /teams/{teamId} {
+        function validTeam() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['secret', 'members'])
+            && d.keys().hasAll(['secret', 'members'])
+            && isText(d.secret, 16, 64)
+            && d.members is list && d.members.size() <= 300;
+        }
+
+        allow get: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members);
+        allow list: if isInstructor();
+        allow create, update: if isHost() && validTeam();
+      }
+
+      // How a team votes on the open question: counts only, for the team's members.
+      match /teamVotes/{teamId} {
+        function validVotes() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['questionId', 'counts', 'answered', 'members', 'updatedAt'])
+            && d.keys().hasAll(['questionId', 'counts', 'answered', 'members', 'updatedAt'])
+            && d.questionId in session().questionIds
+            && d.counts is map && d.counts.size() <= 300
+            && d.answered is int && d.members is int
+            && d.updatedAt == request.time;
+        }
+
+        allow get: if isInstructor() || (isParticipant() && session().teamOf.get(request.auth.uid, '') == teamId);
+        allow create, update: if isHost() && validVotes();
+      }
+
       // Anonymous questions to the host. The author is stored for moderation; students see the
       // questions the host hasn't hidden and upvote each once.
       match /qna/{questionId} {
@@ -524,7 +562,7 @@ service cloud.firestore {
     match /attempts/{attemptId} {
       function validAttempt() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
+        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank', 'game', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && d.keys().hasAll(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && (d.uid == request.auth.uid || d.mode == 'live')
           && isText(d.contentKey, 3, 200)
@@ -537,7 +575,8 @@ service cloud.firestore {
           && d.answered is int && d.answerable is int
           && ((d.mode == 'self' && !d.keys().hasAny(['batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank']))
             || (d.mode == 'timed' && !d.keys().hasAny(['sessionId', 'livePoints', 'rank']) && validTimed(d))
-            || (d.mode == 'live' && !d.keys().hasAny(['batchId', 'assignmentId']) && validLive(d)));
+            || (d.mode == 'live' && !d.keys().hasAny(['batchId', 'assignmentId']) && validLive(d)))
+          && (!('game' in d) || (d.mode == 'live' && d.game is map && d.game.keys().hasOnly(['mode', 'team', 'teamName', 'teamRank', 'teamPoints', 'won'])));
       }
 
       // Live attempts: the host writes one per participant when the session finishes, with a
@@ -597,7 +636,8 @@ service cloud.firestore {
     match /summaries/{uid} {
       function validGame(g) {
         return g is map
-          && g.keys().hasOnly(['xp', 'days', 'best', 'cap', 'topics', 'live', 'badges'])
+          && g.keys().hasOnly(['xp', 'days', 'best', 'cap', 'topics', 'live', 'badges', 'games'])
+          && (!('games' in g) || (g.games is map && g.games.size() <= 2000))
           && (!('xp' in g) || (g.xp is int && g.xp >= 0))
           && (!('days' in g) || (g.days is list && g.days.size() <= 400))
           && (!('best' in g) || (g.best is int && g.best >= 0))

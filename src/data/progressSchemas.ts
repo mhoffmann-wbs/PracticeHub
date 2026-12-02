@@ -37,6 +37,7 @@ const gameSchema = z.object({
   topics: z.record(z.string(), z.object({ c: z.number(), n: z.number() })).catch({}),
   live: z.record(z.string(), z.string()).catch({}),
   badges: z.record(z.string(), z.number()).catch({}),
+  games: z.record(z.string(), z.object({ m: z.string(), w: z.boolean() })).catch({}),
 });
 
 /** Streaks, XP and badges; malformed parts count as empty. */

@@ -1,4 +1,4 @@
-import { CircleCheck, Radio, Send } from 'lucide-react';
+import { Check, CircleCheck, Radio, Send, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -7,11 +7,13 @@ import { usePageTitle } from '../../app/usePageTitle';
 import { formatCountdown } from '../../catalog/assignmentText';
 import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
+import { usesTeams } from '../../content/quiz/games';
 import { isAnswerable, quizItemSchema, type Answer, type ItemQuestion, type QuizItem } from '../../content/quiz/model';
+import { majority, teamRanks, type Team } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
 import { closesAt, REACTIONS, resultsVisible, type LiveSession } from '../../data/liveModel';
-import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore } from '../../data/liveSessions';
+import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore, useTeamVotes } from '../../data/liveSessions';
 import { XP } from '../../data/gameModel';
 import { useActiveTime, useItemProgress, useProgressSummary } from '../../data/progress';
 import type { LiveResponseDoc, LiveResult, LiveScore } from '../../data/schemas';
@@ -29,6 +31,7 @@ import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
 import { Leaderboard, QnaPanel, QuizMissing } from './parts';
 import { LiveAv } from './av/LiveAv';
+import { TeamTag } from './teams';
 import styles from './Live.module.css';
 
 /** A listener refused while the join is still settling is tried again a few times. */
@@ -101,12 +104,17 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
   const { loaded: summaryLoaded, summary } = useProgressSummary();
   const answeredCount = mine.status === 'ready' ? Object.keys(mine.data).length : undefined;
   const counted = s.id in summary.game.live;
+  const mode = s.settings.game?.mode;
+  const team = usesTeams(mode) ? s.teams.find((x) => x.id === s.teamOf[uid]) : undefined;
+  const won = !!team && s.phase !== 'lobby' && teamRanks(s.game.scores, s.teams)[team.id] === 1;
   useEffect(() => {
     if (!finished || !summaryLoaded || answeredCount === undefined) return;
-    // XP per answer, once per session (the host scores correctness, so there's no bonus for it).
-    report({ completed: true, percent: 100, ...(counted ? {} : { game: { xp: answeredCount * XP.answer, live: [s.id] } }) });
+    // XP per answer, once per session (the host scores correctness, so there's no bonus for it),
+    // and in a team game a bonus for the winning team and the game in the student's record.
+    const game = { xp: answeredCount * XP.answer + (won ? XP.win : 0), live: [s.id], ...(team && mode ? { games: { [s.id]: { m: mode, w: won } } } : {}) };
+    report({ completed: true, percent: 100, ...(counted ? {} : { game }) });
     flush();
-  }, [finished, summaryLoaded, answeredCount, counted, s.id, report, flush]);
+  }, [finished, summaryLoaded, answeredCount, counted, s.id, report, flush, team, mode, won]);
 
   if (item.status === 'error') return <p role="alert">{t('live.loadError')}</p>;
   if (item.status !== 'ready' || mine.status === 'loading') return <Skeleton lines={6} height={24} />;
@@ -120,16 +128,21 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
       <h1 className={styles.studentTitle}>
         <Radio size={20} aria-hidden="true" /> {s.title}
       </h1>
+      {team && (
+        <p className={styles.myTeam}>
+          <Users size={16} aria-hidden="true" /> {t('live.yourTeam')} <TeamTag team={team} />
+        </p>
+      )}
       {s.phase === 'lobby' && (
         <Card className={styles.waiting}>
           <p className={styles.bigText}>{t('live.youreIn')}</p>
-          <p className={styles.muted}>{t('live.waitForStart')}</p>
+          <p className={styles.muted}>{usesTeams(mode) && !team ? t('live.waitForTeams') : t('live.waitForStart')}</p>
         </Card>
       )}
       {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && (
-        <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} />
+        <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} />
       )}
-      {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} />}
+      {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} team={team} />}
       {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}
       {s.settings.qna && <QnaPanel sessionId={s.id} mode="student" uid={uid} canAsk={s.phase !== 'ended'} />}
     </div>
@@ -145,7 +158,21 @@ function shuffled(ids: string[]): string[] {
   return copy;
 }
 
-function StudentQuestion({ session: s, question, response, result, score }: { session: LiveSession; question: ItemQuestion; response?: LiveResponseDoc; result?: LiveResult; score: LiveScore | null }) {
+function StudentQuestion({
+  session: s,
+  question,
+  response,
+  result,
+  score,
+  team,
+}: {
+  session: LiveSession;
+  question: ItemQuestion;
+  response?: LiveResponseDoc;
+  result?: LiveResult;
+  score: LiveScore | null;
+  team?: Team;
+}) {
   const { t, i18n } = useTranslation();
   const now = useNow(250);
   const [answer, setAnswer] = useState<Answer>(null);
@@ -173,6 +200,7 @@ function StudentQuestion({ session: s, question, response, result, score }: { se
             {t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}
           </p>
         )}
+        {team && <TeamRoundNote session={s} question={question} team={team} />}
         <h2 className={styles.groupTitle}>{t('live.groupAnswers')}</h2>
         <LiveChart question={question} result={result} />
       </>
@@ -189,6 +217,7 @@ function StudentQuestion({ session: s, question, response, result, score }: { se
           </p>
           <p className={styles.muted}>{s.phase === 'open' ? t('live.waitForOthers') : t('live.waitForResults')}</p>
         </Card>
+        {team && s.phase === 'open' && <TeamVoteNote session={s} question={question} team={team} />}
       </>
     );
   }
@@ -217,6 +246,7 @@ function StudentQuestion({ session: s, question, response, result, score }: { se
         </p>
       )}
       <QuestionView question={question} answer={answer ?? undefined} order={order} label={counter} onChange={setAnswer} />
+      {team && <TeamVoteNote session={s} question={question} team={team} />}
       <FormError>{error}</FormError>
       <div className={styles.sendRow}>
         <Button
@@ -234,14 +264,75 @@ function StudentQuestion({ session: s, question, response, result, score }: { se
   );
 }
 
-function StudentFinal({ session: s, item, uid, score, results }: { session: LiveSession; item: QuizItem; uid: string; score: LiveScore | null; results: Record<string, LiveResult> }) {
+/** What a vote key stands for, in words: option texts, the typed text or number. */
+function voteText(q: ItemQuestion, vote: string, t: (key: string) => string): string {
+  const [kind, value = ''] = [vote.slice(0, 1), vote.slice(2)];
+  if (kind === 'o' && (q.type === 'single' || q.type === 'multi')) {
+    return value
+      .split(',')
+      .map((id) => q.options.find((o) => o.id === id)?.text ?? id)
+      .join(', ');
+  }
+  if (kind === 'r') return t('live.aRanking');
+  return value;
+}
+
+/** How the student's team votes on the open question (from the host's counts). */
+function TeamVoteNote({ session: s, question, team }: { session: LiveSession; question: ItemQuestion; team: Team }) {
+  const { t } = useTranslation();
+  const live = useTeamVotes(s.id, team.id);
+  const votes = live.status === 'ready' && live.data?.questionId === question.id ? live.data : null;
+  if (!votes || !isAnswerable(question)) return null;
+  const top = majority(votes);
+  return (
+    <p className={styles.teamVotes} role="status">
+      {t('live.teamAnswered', { answered: votes.answered, members: votes.members })}
+      {votes.answered > 0 && <> · {top === null ? t('live.teamTie') : t('live.teamMajority', { answer: voteText(question, top, t) })}</>}
+    </p>
+  );
+}
+
+/** Whether the student's team got the revealed question right. */
+function TeamRoundNote({ session: s, question, team }: { session: LiveSession; question: ItemQuestion; team: Team }) {
   const { t, i18n } = useTranslation();
+  const round = s.game.rounds[question.id]?.[team.id];
+  if (!round) return null;
+  return (
+    <p className={styles.teamVotes} role="status" data-correct={round.correct || undefined}>
+      {round.correct ? <Check size={18} aria-hidden="true" /> : <X size={18} aria-hidden="true" />}{' '}
+      {round.correct ? t('live.teamGotIt', { points: round.points.toLocaleString(i18n.language) }) : round.vote === null ? t('live.teamTieWrong') : t('live.teamMissed')}
+    </p>
+  );
+}
+
+function StudentFinal({
+  session: s,
+  item,
+  uid,
+  score,
+  results,
+  team,
+}: {
+  session: LiveSession;
+  item: QuizItem;
+  uid: string;
+  score: LiveScore | null;
+  results: Record<string, LiveResult>;
+  team?: Team;
+}) {
+  const { t, i18n } = useTranslation();
+  const teamRank = team ? teamRanks(s.game.scores, s.teams)[team.id] : undefined;
   // The leaderboard after the last scored question.
   const board = [...s.questionIds].reverse().map((id) => results[id]?.leaderboard).find((l) => l);
   const scorable = s.questionIds.some((id) => results[id]?.key);
   return (
     <Card as="section" aria-labelledby="final-title" className={styles.waiting}>
       <h2 id="final-title">{s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}</h2>
+      {team && teamRank !== undefined && (
+        <p className={styles.bigText}>
+          {teamRank === 1 ? t('live.yourTeamWon', { team: team.name }) : t('live.yourTeamRank', { team: team.name, rank: teamRank, points: (s.game.scores[team.id] ?? 0).toLocaleString(i18n.language) })}
+        </p>
+      )}
       {score && scorable && <p className={styles.bigText}>{t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}</p>}
       {s.settings.leaderboard && board && <Leaderboard entries={board} podium highlight={score?.rank} />}
       <p>

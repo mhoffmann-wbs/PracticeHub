@@ -57,3 +57,8 @@
   name: { en: 1000 XP, de: 1000 XP }
   description: { en: Collect 1000 XP., de: Sammle 1000 XP. }
   rule: { type: xp, xp: 1000 }
+- id: team-player
+  icon: award
+  name: { en: Team player, de: Teamplayer }
+  description: { en: Play a live game in a team to the end., de: Spiele ein Live-Spiel im Team bis zum Ende. }
+  rule: { type: game, result: played, count: 1 }

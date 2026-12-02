@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
 import { formatCountdown } from '../../catalog/assignmentText';
 import { leaderboard } from '../../content/quiz/live';
+import { usesTeams } from '../../content/quiz/games';
 import { isAnswerable } from '../../content/quiz/model';
 import { closesAt } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
@@ -16,6 +17,7 @@ import { EXTEND_SEC, HostFrame, type HostActions, type HostContext } from './Hos
 import { questionOf } from './hostScoring';
 import { phaseKey, useActionLabel } from './labels';
 import { Leaderboard, QnaPanel } from './parts';
+import { TeamScores, TeamSetup } from './teams';
 import { LiveAv } from './av/LiveAv';
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
@@ -134,6 +136,19 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {usesTeams(s.settings.game?.mode) && s.phase !== 'ended' && (
+        <Card className={styles.hostCard}>
+          <TeamSetup session={s} participants={ctx.participants} secrets={ctx.teamSecrets} />
+        </Card>
+      )}
+
+      {usesTeams(s.settings.game?.mode) && s.teams.length > 0 && s.questionIndex >= 0 && (
+        <Card as="section" aria-labelledby="host-team-standings" className={styles.hostCard}>
+          <h2 id="host-team-standings">{t('live.teamStandings')}</h2>
+          <TeamScores session={s} />
         </Card>
       )}
 

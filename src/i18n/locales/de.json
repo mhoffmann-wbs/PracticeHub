@@ -869,7 +869,13 @@
     "screenErrors": {
       "unsupported": "Dieser Browser kann den Bildschirm nicht teilen.",
       "failed": "Das Teilen hat nicht begonnen. Prüfe die Berechtigung des Browsers für Bildschirmaufnahmen."
-    }
+    },
+    "teamChat": "Team {{team}} ({{count}})",
+    "joinTeam": "Einem Teamraum beitreten",
+    "noTeam": "Kein Team",
+    "talkTo": "Sprechen mit:",
+    "talkClass": "Klasse",
+    "talkTeam": "Team {{team}}"
   },
   "live": {
     "title": "Live-Quizze",
@@ -986,7 +992,45 @@
     "attemptLabel": "Live",
     "quizMissing": "Dieses Quiz ist hier noch nicht verfügbar",
     "quizMissingHint": "Vielleicht wurde es gerade erst veröffentlicht und die Seite wird noch aktualisiert. Versuch es in einer Minute noch einmal.",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "mode": "Spielart",
+    "modes": {
+      "classic": "Klassisch",
+      "teams": "Teams"
+    },
+    "modeHints": {
+      "classic": "alle für sich, wie gewohnt",
+      "teams": "in Teams; jedes Team antwortet mit seiner Mehrheit"
+    },
+    "teamScores": "Teampunkte",
+    "teams": "Teams",
+    "teamsHint": "Bilde Teams aus allen, die beigetreten sind; Nachzügler kommen ins kleinste Team. Du kannst Leute bis zum Ende verschieben.",
+    "makeTeams_one": "{{count}} Team",
+    "makeTeams_other": "{{count}} Teams",
+    "shuffleTeams": "Neu mischen",
+    "teamCount": "Teams",
+    "teamName": "Teamname",
+    "membersOf": "Mitglieder von {{team}}",
+    "moveTo": "Team von {{name}}",
+    "teamStandings": "Teams",
+    "sounds": "Töne",
+    "teamAnswers": "Antworten der Teams",
+    "teamRight": "richtig",
+    "teamWrong": "falsch",
+    "teamTie": "Gleichstand: keine Mehrheit",
+    "teamAnswered": "{{answered}} von {{members}} haben geantwortet",
+    "teamWins": "{{team}} gewinnt!",
+    "yourTeam": "Dein Team:",
+    "waitForTeams": "Die Teams werden gleich gebildet.",
+    "aRanking": "eine Reihenfolge",
+    "teamMajority": "die meisten: {{answer}}",
+    "teamGotIt": "Dein Team lag richtig: +{{points}}",
+    "teamTieWrong": "Dein Team hatte Gleichstand, diesmal keine Punkte.",
+    "teamMissed": "Dein Team lag diesmal daneben.",
+    "yourTeamWon": "{{team}} hat gewonnen!",
+    "yourTeamRank": "{{team}} ist {{rank}}. geworden, mit {{points}} Punkten.",
+    "teamColumn": "Team",
+    "teamsTie": "Unentschieden: {{teams}}!"
   },
   "cards": {
     "tab": {

@@ -28,6 +28,12 @@
   --course-cloud-computing: #0b8a6a;
   --course-cloud-engineering: #c25e00;
 
+  /* Team colours in live games (step 27), the course colours under another name, so they follow dark mode. */
+  --team-blue: var(--course-data-analytics);
+  --team-orange: var(--course-cloud-engineering);
+  --team-green: var(--course-cloud-computing);
+  --team-purple: var(--course-data-science);
+
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --text-xs: 0.75rem;

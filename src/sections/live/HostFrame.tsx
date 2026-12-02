@@ -1,12 +1,14 @@
 import { ShieldAlert } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
+import { usesTeams } from '../../content/quiz/games';
 import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
+import { defaultTeams, placeLatecomers, shuffleTeams } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { closesAt, nextAction, type HostAction, type LiveSession } from '../../data/liveModel';
 import {
@@ -17,11 +19,14 @@ import {
   openQuestion,
   publishLive,
   saveLiveAttempts,
+  setTeams,
   useLiveResults,
   useLiveSession,
   useParticipants,
   useResponses,
   useScores,
+  useTeamSecrets,
+  writeTeamVotes,
 } from '../../data/liveSessions';
 import type { LiveResponseDoc, LiveResult, LiveScore, Participant } from '../../data/schemas';
 import { useSession } from '../../data/session';
@@ -29,7 +34,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { catalogKeyLoader } from '../quizzes/sources';
-import { liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
+import { currentTeamVotes, gameAfterQuestion, liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
 import { QuizMissing } from './parts';
 
 export interface HostContext {
@@ -41,6 +46,8 @@ export interface HostContext {
   responses: LiveResponseDoc[];
   scores: Record<string, LiveScore>;
   results: Record<string, LiveResult>;
+  /** Team id → room secret (team games). */
+  teamSecrets: Record<string, string>;
 }
 
 export interface HostActions {
@@ -101,9 +108,12 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
   const responses = useResponses(session.id, session.questionId);
   const scores = useScores(session.id);
   const results = useLiveResults(session.id);
+  const teams = usesTeams(session.settings.game?.mode);
+  const secrets = useTeamSecrets(session.id, teams);
 
-  if ([item.status, participants.status, scores.status, results.status].includes('error') || key === 'error') return <p role="alert">{t('live.loadError')}</p>;
-  if (item.status !== 'ready' || !key || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready') return <Skeleton lines={8} height={24} />;
+  if ([item.status, participants.status, scores.status, results.status, secrets.status].includes('error') || key === 'error') return <p role="alert">{t('live.loadError')}</p>;
+  if (item.status !== 'ready' || !key || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready' || (teams && secrets.status !== 'ready'))
+    return <Skeleton lines={8} height={24} />;
   const ctx: HostContext = {
     session,
     item: item.item,
@@ -113,6 +123,7 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
     responses: responses.status === 'ready' ? responses.data.filter((r) => r.questionId === session.questionId) : [],
     scores: scores.data,
     results: results.data,
+    teamSecrets: secrets.status === 'ready' ? secrets.data : {},
   };
   return <WithActions ctx={ctx} render={render} />;
 }
@@ -123,20 +134,27 @@ function WithActions({ ctx, render }: { ctx: HostContext; render: Render }) {
 }
 
 function useHostActions(ctx: HostContext): HostActions {
-  const { session: s, item, key, participants, responses, scores } = ctx;
+  const { session: s, item, key, participants, responses, scores, teamSecrets } = ctx;
+  const teamGame = usesTeams(s.settings.game?.mode);
   const { pending, error, run } = useAction();
   const next = nextAction(s, (id) => questionOf(item, id)?.type === 'info');
 
   // Answers to a question are scored when the host leaves it (not at the close), so answers the
   // server accepted just before the close have reached this browser by then.
   const scoreLeaving = () => (s.phase === 'closed' ? scoreCurrentQuestion(item, key, s, participants, responses, scores) : { results: {}, scores: {} });
+  const gameLeaving = () => (s.phase === 'closed' ? gameAfterQuestion(item, key, s, responses) : undefined);
 
   const perform = (action: HostAction) =>
     void run(async () => {
       switch (action.kind) {
         case 'open': {
+          // A team game started without teams: everyone who joined is shuffled into two.
+          if (teamGame && !s.teams.length) {
+            const teams = defaultTeams(2);
+            await setTeams(s, teams, shuffleTeams(participants.map((p) => p.uid), teams), teamSecrets);
+          }
           const writes = scoreLeaving();
-          await publishLive(s, writes.results, writes.scores);
+          await publishLive(s, writes.results, writes.scores, undefined, gameLeaving());
           await openQuestion(s, action.index, timeFor(questionOf(item, s.questionIds[action.index] ?? null), s));
           break;
         }
@@ -145,23 +163,44 @@ function useHostActions(ctx: HostContext): HostActions {
           break;
         case 'reveal': {
           const writes = scoreLeaving();
-          await publishLive(s, writes.results, writes.scores, 'revealed');
+          await publishLive(s, writes.results, writes.scores, 'revealed', gameLeaving());
           break;
         }
         case 'final': {
           const writes = scoreLeaving();
-          await publishLive(s, writes.results, writes.scores, 'final');
+          const game = gameLeaving();
+          await publishLive(s, writes.results, writes.scores, 'final', game);
           const all = await fetchAllResponses(s.id);
-          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }));
+          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }, game ?? s.game));
           break;
         }
         case 'end':
           // Again, in case the host reloaded at the final results; existing entries are refused.
-          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, await fetchAllResponses(s.id), scores));
+          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, await fetchAllResponses(s.id), scores, s.game));
           await endLiveSession(s);
           break;
       }
     });
+
+  // Team games: latecomers join the smallest team (once teams exist), and while a question is
+  // open each team sees how its members vote.
+  const unplaced = teamGame && s.teams.length && s.phase !== 'ended' ? placeLatecomers(participants.map((p) => p.uid), s.teams, s.teamOf) : {};
+  const unplacedKey = Object.keys(unplaced).sort().join(',');
+  useEffect(() => {
+    if (!unplacedKey) return;
+    void setTeams(s, s.teams, { ...s.teamOf, ...unplaced }, teamSecrets).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unplacedKey]);
+
+  const votes = s.phase === 'open' && teamGame ? currentTeamVotes(item, s, responses) : {};
+  const votesKey = teamGame && s.phase === 'open' && s.questionId ? `${s.questionId}|${JSON.stringify(votes)}` : '';
+  const lastVotes = useRef('');
+  useEffect(() => {
+    if (!votesKey || votesKey === lastVotes.current || !s.questionId) return;
+    lastVotes.current = votesKey;
+    void writeTeamVotes(s, s.questionId, votes).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [votesKey]);
 
   // Time's up: close the question (every host window does it; the second write changes nothing).
   const deadline = closesAt(s);

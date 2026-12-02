@@ -32,6 +32,11 @@ async function myLiveData(db: Firestore, uid: string) {
         responses: (await getDocs(query(inSession('responses'), where('uid', '==', uid)))).docs,
         questions: (await getDocs(query(inSession('qna'), where('authorUid', '==', uid)))).docs,
         score: await getDoc(doc(inSession('scores'), uid)),
+        // Team games: the student's team (the session document is the host's, so only exported).
+        team: await getDoc(doc(db, 'liveSessions', sessionId)).then(
+          (s) => (s.data()?.teamOf as Record<string, string> | undefined)?.[uid] ?? null,
+          () => null,
+        ),
         reaction: await getDoc(doc(inSession('reactions'), uid)),
       }))();
     }),
@@ -61,6 +66,7 @@ export const exportMyData = () =>
       questionsAsked: l.questions.map((d) => ({ text: d.data().text, createdAt: d.data().createdAt })),
       score: l.score.data(),
       lastReaction: l.reaction.data(),
+      team: l.team,
     }));
     const data = {
       exportedAt: new Date().toISOString(),

@@ -198,6 +198,7 @@ async function gameFields(uid: string, key: string, change: ProgressChange, comp
     cap: { ...Object.fromEntries(dropped.map((k) => [k, deleteField()])), ...(gained ? { [key]: after.cap[key] } : {}) },
     ...(change.game?.topics ? { topics: Object.fromEntries(Object.keys(change.game.topics).map((t) => [t, after.topics[t]])) } : {}),
     ...(change.game?.live ? { live: Object.fromEntries(change.game.live.map((id) => [id, after.live[id]])) } : {}),
+    ...(change.game?.games ? { games: Object.fromEntries(Object.keys(change.game.games).map((id) => [id, after.games[id]])) } : {}),
   };
 }
 

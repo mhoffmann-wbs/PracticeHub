@@ -19,7 +19,9 @@ import {
   writeBatch,
   type DocumentSnapshot,
 } from 'firebase/firestore';
+import type { GameState } from '../content/quiz/games';
 import type { Answer, KeyEntry } from '../content/quiz/model';
+import type { Team, TeamVotes } from '../content/quiz/teams';
 import type { LeaderboardEntry } from '../content/quiz/live';
 import type { QuestionStats } from '../content/quiz/results';
 import type { NewAttempt } from './attempts';
@@ -35,6 +37,8 @@ import {
   participantSchema,
   qnaSchema,
   reactionSchema,
+  teamDocSchema,
+  teamVotesSchema,
   type LiveResponseDoc,
   type LiveResult,
   type LiveScore,
@@ -91,6 +95,9 @@ export const startLiveSession = (input: StartInput) =>
       endedAt: null,
       avSecret: roomSecret(),
       avHosts: [],
+      teams: [],
+      teamOf: {},
+      game: { scores: {}, rounds: {} },
     });
     for (const batchId of input.batchIds) batch.set(pointerRef(batchId), { sessionId: ref.id, contentKey: input.contentKey, title: input.title, createdAt: serverTimestamp() });
     await batch.commit();
@@ -112,6 +119,29 @@ export const closeQuestion = (s: LiveSession) =>
     }),
   );
 
+/**
+ * Sets the teams and who is in which, and each team's room secret and members (the secret of a
+ * team that already has one stays, so its room doesn't change).
+ */
+export const setTeams = (s: LiveSession, teams: readonly Team[], teamOf: Readonly<Record<string, string>>, secrets: Readonly<Record<string, string>>) =>
+  guarded(async () => {
+    const batch = writeBatch(firebase().db);
+    batch.update(sessionRef(s.id), { teams, teamOf });
+    for (const team of teams) {
+      const members = Object.keys(teamOf).filter((uid) => teamOf[uid] === team.id);
+      batch.set(doc(sub(s.id, 'teams'), team.id), { secret: secrets[team.id] ?? roomSecret(), members });
+    }
+    await batch.commit();
+  });
+
+/** The host: how each team votes on the open question (counts only), for the team's members. */
+export const writeTeamVotes = (s: LiveSession, questionId: string, votes: Readonly<Record<string, TeamVotes>>) =>
+  guarded(async () => {
+    const batch = writeBatch(firebase().db);
+    for (const [teamId, v] of Object.entries(votes)) batch.set(doc(sub(s.id, 'teamVotes'), teamId), { questionId, ...v, updatedAt: serverTimestamp() });
+    await batch.commit();
+  });
+
 /** Registers a host browser's Trystero user id, so students trust its controls (mute all). */
 export const registerAvHost = (s: LiveSession, userId: string) => guarded(() => updateDoc(sessionRef(s.id), { avHosts: arrayUnion(userId) }));
 
@@ -131,8 +161,8 @@ export interface ScoreWrite {
   rank: number;
 }
 
-/** Writes results and scores, then moves the session to `phase` if given (in the same batch where it fits). */
-export const publishLive = (s: LiveSession, results: Record<string, ResultWrite>, scores: Record<string, ScoreWrite>, phase?: 'revealed' | 'final') =>
+/** Writes results and scores, then moves the session to `phase` and the game state if given (in the same batch where it fits). */
+export const publishLive = (s: LiveSession, results: Record<string, ResultWrite>, scores: Record<string, ScoreWrite>, phase?: 'revealed' | 'final', game?: GameState) =>
   guarded(async () => {
     const { db } = firebase();
     const writes: [ReturnType<typeof doc>, object][] = [
@@ -140,10 +170,12 @@ export const publishLive = (s: LiveSession, results: Record<string, ResultWrite>
       ...Object.entries(scores).map(([uid, sc]): [ReturnType<typeof doc>, object] => [doc(sub(s.id, 'scores'), uid), { ...sc, updatedAt: serverTimestamp() }]),
     ];
     // A batch write holds at most 500 operations; the phase change goes with the last one.
-    for (let i = 0; i < writes.length || (i === 0 && phase); i += 450) {
+    const session = { ...(phase ? { phase } : {}), ...(game ? { game } : {}) };
+    const changes = Object.keys(session).length > 0;
+    for (let i = 0; i < writes.length || (i === 0 && changes); i += 450) {
       const batch = writeBatch(db);
       writes.slice(i, i + 450).forEach(([ref, value]) => batch.set(ref, value));
-      if (phase && i + 450 >= writes.length) batch.update(sessionRef(s.id), { phase });
+      if (changes && i + 450 >= writes.length) batch.update(sessionRef(s.id), session);
       await batch.commit();
     }
   });
@@ -152,6 +184,8 @@ export interface LiveAttempt extends Omit<NewAttempt, 'startedAt'> {
   uid: string;
   livePoints: number;
   rank: number;
+  /** In games: the player's team and how it did. */
+  game?: { mode: string; team: string; teamName: string; teamRank: number; teamPoints: number; won: boolean };
 }
 
 /**
@@ -343,6 +377,42 @@ export function useQna(sessionId: string, enabled: boolean, includeHidden: boole
           )
       : undefined,
     [sessionId, enabled, includeHidden],
+  );
+}
+
+/** A team's room secret and members: for its members (and instructors). */
+export function useTeamDoc(sessionId: string, teamId: string | undefined): Live<{ secret: string; members: string[] } | null> {
+  return useLive<{ secret: string; members: string[] } | null>(
+    teamId
+      ? (next, fail) =>
+          onSnapshot(doc(sub(sessionId, 'teams'), teamId), (snap) => {
+            const parsed = teamDocSchema.safeParse(snap.data());
+            next(parsed.success ? parsed.data : null);
+          }, fail)
+      : undefined,
+    [sessionId, teamId],
+  );
+}
+
+/** Every team's room secret (the host), by team id. */
+export function useTeamSecrets(sessionId: string, enabled: boolean): Live<Record<string, string>> {
+  return useLive<Record<string, string>>(
+    enabled ? (next, fail) => onSnapshot(sub(sessionId, 'teams'), (snap) => next(Object.fromEntries(listOf(teamDocSchema, snap).map((t) => [t.id, t.secret]))), fail) : undefined,
+    [sessionId, enabled],
+  );
+}
+
+/** How the student's team votes on the open question. */
+export function useTeamVotes(sessionId: string, teamId: string | undefined): Live<{ questionId: string; counts: Record<string, number>; answered: number; members: number } | null> {
+  return useLive(
+    teamId
+      ? (next, fail) =>
+          onSnapshot(doc(sub(sessionId, 'teamVotes'), teamId), (snap) => {
+            const parsed = teamVotesSchema.safeParse(snap.data());
+            next(parsed.success ? parsed.data : null);
+          }, fail)
+      : undefined,
+    [sessionId, teamId],
   );
 }
 

@@ -99,6 +99,13 @@ function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: Qui
             <ProgressBar value={attempt.percent} label={t('quiz.scoreLabel')} />
           </>
         )}
+        {attempt.game && (
+          <p>
+            {attempt.game.won
+              ? t('live.yourTeamWon', { team: attempt.game.teamName })
+              : t('live.yourTeamRank', { team: attempt.game.teamName, rank: attempt.game.teamRank, points: attempt.game.teamPoints.toLocaleString(i18n.language) })}
+          </p>
+        )}
         {attempt.mode === 'live' && attempt.livePoints !== undefined && attempt.rank !== undefined && (
           <p>{t('live.totalRank', { total: attempt.livePoints.toLocaleString(i18n.language), rank: attempt.rank })}</p>
         )}

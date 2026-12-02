@@ -216,6 +216,47 @@ describe('live results and scores', () => {
     await assertFails(setDoc(doc(host(), 'attempts/live_s1_ada'), attempt('ada')));
     await assertSucceeds(getDoc(doc(as('ada'), 'attempts/live_s1_ada')));
     await assertSucceeds(deleteDoc(doc(as('ada'), 'attempts/live_s1_ada')));
+    // Games add the player's team result.
+    const game = { mode: 'teams', team: 't1', teamName: 'Pandas', teamRank: 1, teamPoints: 2000, won: true };
+    await assertSucceeds(setDoc(doc(host(), 'attempts/live_s1_ada'), { ...attempt('ada'), game }));
+    await admin((db) => deleteDoc(doc(db, 'attempts/live_s1_ada')));
+    await assertFails(setDoc(doc(host(), 'attempts/live_s1_ada'), { ...attempt('ada'), game: { ...game, bonus: 1 } }));
+  });
+});
+
+describe('game modes and teams', () => {
+  const teams = [
+    { id: 't1', name: 'Pandas', color: 'blue' },
+    { id: 't2', name: 'Lambdas', color: 'orange' },
+  ];
+
+  it('the mode is fixed at the start; only the host sets teams and the game', async () => {
+    await assertSucceeds(setDoc(doc(host(), S), newSession({ settings: { ...settings, game: { mode: 'teams' } }, teams: [], teamOf: {}, game: { scores: {}, rounds: {} } })));
+    await assertFails(setDoc(doc(host(), 'liveSessions/s2'), newSession({ settings: { ...settings, game: { mode: 'chess' } } })));
+    await assertFails(updateDoc(doc(host(), S), { 'settings.game.mode': 'classic' }));
+    await assertSucceeds(updateDoc(doc(host(), S), { teams, teamOf: { ada: 't1', bob: 't2' }, game: { scores: { t1: 1000 }, rounds: {} } }));
+    await assertFails(updateDoc(doc(host(), S), { game: { scores: {}, rounds: {}, cheat: 1 } }));
+    await assertFails(updateDoc(doc(host(), S), { teams: [...teams, ...teams, teams[0]] }));
+    await admin((db) => setDoc(doc(db, `${S}/participants/ada`), { uid: 'ada', displayName: 'Ada', anonymous: false, batchId: 'b1', joinedAt: Timestamp.now() }));
+    await assertFails(updateDoc(doc(as('ada'), S), { teamOf: { ada: 't2' } }));
+  });
+
+  it("a team's room secret is read only by its members; votes only by the team", async () => {
+    await seed({ teams, teamOf: { ada: 't1', cleo: 't2' } });
+    await admin((db) => setDoc(doc(db, `${S}/participants/cleo`), { uid: 'cleo', displayName: 'Cleo', anonymous: false, batchId: 'b1', joinedAt: Timestamp.now() }));
+    const secret = 'fedcba9876543210fedcba9876543210';
+    await assertSucceeds(setDoc(doc(host(), `${S}/teams/t1`), { secret, members: ['ada'] }));
+    await assertFails(setDoc(doc(as('ada'), `${S}/teams/t2`), { secret, members: ['ada'] }));
+    await assertSucceeds(getDoc(doc(as('ada'), `${S}/teams/t1`)));
+    await assertFails(getDoc(doc(as('cleo'), `${S}/teams/t1`)));
+    await assertSucceeds(getDoc(doc(host(), `${S}/teams/t1`)));
+
+    const votes = { questionId: 'q-1', counts: { 'o:a': 1 }, answered: 1, members: 1, updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(host(), `${S}/teamVotes/t1`), votes));
+    await assertFails(setDoc(doc(host(), `${S}/teamVotes/t1`), { ...votes, questionId: 'q-9' }));
+    await assertFails(setDoc(doc(as('ada'), `${S}/teamVotes/t1`), votes));
+    await assertSucceeds(getDoc(doc(as('ada'), `${S}/teamVotes/t1`)));
+    await assertFails(getDoc(doc(as('cleo'), `${S}/teamVotes/t1`)));
   });
 });
 

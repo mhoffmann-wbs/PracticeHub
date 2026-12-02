@@ -2,6 +2,7 @@ import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { GAME_MODES, type GameMode } from '../../content/quiz/games';
 import type { QuizItem } from '../../content/quiz/model';
 import { useAllBatches } from '../../data/batches';
 import type { LiveSettings } from '../../data/liveModel';
@@ -35,7 +36,8 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const [problem, setProblem] = useState<string>();
   const [batchIds, setBatchIds] = useState(new Set<string>());
   const [time, setTime] = useState(String(item.timePerQuestion));
-  const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
+  const [mode, setMode] = useState<GameMode>('classic');
+  const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion' | 'game'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
   const set = (patch: Partial<typeof settings>) => setSettings((s) => ({ ...s, ...patch }));
   const active = batches.status === 'ready' ? batches.data.filter((b) => !b.archived) : [];
 
@@ -50,7 +52,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
         title: item.title,
         batchIds: [...batchIds],
         questionIds: item.questions.map((q) => q.id),
-        settings: { ...settings, timePerQuestion },
+        settings: { ...settings, timePerQuestion, ...(mode === 'classic' ? {} : { game: { mode } }) },
       }),
     ).then((r) => r.ok && navigate(`/live/${r.value}/present`));
   };
@@ -95,6 +97,17 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
                   setBatchIds(next);
                 }}
               />
+            ))}
+          </fieldset>
+          <fieldset className={styles.fieldset}>
+            <legend>{t('live.mode')}</legend>
+            {GAME_MODES.map((m) => (
+              <label key={m} className={styles.radio}>
+                <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => setMode(m)} />
+                <span>
+                  {t(`live.modes.${m}`)} <span className={styles.muted}>{t(`live.modeHints.${m}`)}</span>
+                </span>
+              </label>
             ))}
           </fieldset>
           <fieldset className={styles.fieldset}>

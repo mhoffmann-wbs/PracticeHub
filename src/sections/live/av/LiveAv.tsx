@@ -1,7 +1,9 @@
 import { Hand, Maximize, Mic, MicOff, MonitorUp, MonitorX, PanelRightClose, MessagesSquare, PhoneOff, Send, Settings, Video, VideoOff, Volume2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usesTeams } from '../../../content/quiz/games';
 import type { LiveSession } from '../../../data/liveModel';
+import { useSession } from '../../../data/session';
 import { listDevices, LocalMedia } from '../../../live/av/localMedia';
 import { captureScreen, stopCapture } from '../../../live/av/screenCapture';
 import { SpeakingDetector } from '../../../live/av/speaking';
@@ -14,7 +16,7 @@ import { CsvExport } from '../../../ui/CsvExport';
 import { Input, Select } from '../../../ui/Field';
 import { Tabs } from '../../../ui/Tabs';
 import { useToast } from '../../../ui/Toast';
-import { useEmitterValue, useLiveRoom } from './useLiveRoom';
+import { useEmitterValue, useLiveRoom, useTeamRoom } from './useLiveRoom';
 import styles from './LiveAv.module.css';
 
 /** Narrower than this, the panel starts collapsed and sits above the page instead of beside it (same as in LiveAv.module.css). */
@@ -45,6 +47,14 @@ export function LiveAv({ session, name, host, children }: Props) {
 function WithRoom({ session: s, name, host, children }: Props) {
   const { t } = useTranslation();
   const room = useLiveRoom(s, { name, host });
+  // Team games: students are in their team's room too; the host can join one team's room.
+  const session = useSession();
+  const uid = session.status === 'signedIn' ? session.user.uid : undefined;
+  const teamGame = usesTeams(s.settings.game?.mode);
+  const [hostTeam, setHostTeam] = useState<string>();
+  const teamId = teamGame ? (host ? hostTeam : uid && s.teamOf[uid]) : undefined;
+  const team = s.teams.find((x) => x.id === teamId);
+  const teamRoom = useTeamRoom(s, team?.id, { name, host });
   const [open, setOpen] = useState(() => window.matchMedia?.(WIDE_QUERY).matches ?? true);
   const [local, setLocal] = useState<LocalMedia | null>(null);
   const ended = s.phase === 'ended';
@@ -68,7 +78,17 @@ function WithRoom({ session: s, name, host, children }: Props) {
         {children}
       </div>
       {room.status === 'ready' && local ? (
-        <Panel room={room.room} local={local} session={s} host={host} ended={ended} open={open} setOpen={setOpen} />
+        <Panel
+          room={room.room}
+          team={team && teamRoom ? { room: teamRoom, name: team.name } : undefined}
+          hostTeam={host && teamGame ? { value: hostTeam, set: setHostTeam } : undefined}
+          local={local}
+          session={s}
+          host={host}
+          ended={ended}
+          open={open}
+          setOpen={setOpen}
+        />
       ) : (
         <>
           <Button className={styles.toggle} size="s" icon={<MessagesSquare size={16} />} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -87,6 +107,10 @@ function WithRoom({ session: s, name, host, children }: Props) {
 
 interface PanelProps {
   room: LiveRoom;
+  /** The team's own room in a team game. */
+  team?: { room: LiveRoom; name: string };
+  /** The host: which team's room to join (none by default). */
+  hostTeam?: { value: string | undefined; set: (teamId: string | undefined) => void };
   local: LocalMedia;
   session: LiveSession;
   host: boolean;
@@ -95,11 +119,16 @@ interface PanelProps {
   setOpen: (open: boolean) => void;
 }
 
-function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelProps) {
+function Panel({ room, team, hostTeam, local, session: s, host, ended, open, setOpen }: PanelProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const state = useEmitterValue(local.events, 'state', () => local.get());
-  const remotes = useEmitterValue(room.media.events, 'remotes', () => room.media.list());
+  // Voice is in one room at a time: the class, or the team's room.
+  const [target, setTarget] = useState<'class' | 'team'>('class');
+  const voice = target === 'team' && team && !team.room.isLeft ? team.room : room;
+  const remotes = useEmitterValue(voice.media.events, 'remotes', () => voice.media.list());
+  const teamEntries = useEmitterValue((team?.room ?? room).chat.events, 'entries', () => (team ? team.room.chat.list() : NO_ENTRIES));
+  const teamPeers = useEmitterValue((team?.room ?? room).presence.events, 'roster', () => (team ? team.room.presence.list() : NO_PEERS));
   const peers = useEmitterValue(room.presence.events, 'roster', () => room.presence.list());
   const entries = useEmitterValue(room.chat.events, 'entries', () => room.chat.list());
   const problems = useEmitterValue(room.events, 'problems', () => room.problems());
@@ -117,17 +146,32 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
   const speaking = useSpeaking(voices);
   const raised = [...hands.keys()].filter((id) => peers.some((p) => p.id === id));
 
-  // While the panel is open, everything in the chat counts as read.
-  const unread = open ? 0 : entries.filter((e) => e.id > seen && !e.self).length;
+  // While the panel is open, everything in the chats counts as read.
+  const [seenTeam, setSeenTeam] = useState(0);
+  const unread = open ? 0 : entries.filter((e) => e.id > seen && !e.self).length + teamEntries.filter((e) => e.id > seenTeam && !e.self).length;
   const toggle = (next: boolean) => {
-    if (!next) setSeen(entries.at(-1)?.id ?? 0);
+    if (!next) {
+      setSeen(entries.at(-1)?.id ?? 0);
+      setSeenTeam(teamEntries.at(-1)?.id ?? 0);
+    }
     setOpen(next);
   };
 
   useEffect(() => {
     if (room.isLeft) return;
-    room.media.setLocal(state.status === 'on' ? { stream: state.stream, mic: state.mic, cam: state.cam } : null);
-  }, [room, state]);
+    voice.media.setLocal(state.status === 'on' ? { stream: state.stream, mic: state.mic, cam: state.cam } : null);
+    const other = voice === room ? team?.room : room;
+    if (other && !other.isLeft) other.media.setLocal(null);
+  }, [room, team, voice, state]);
+
+  // Students talk in their team while a question is open, and with the class otherwise.
+  const phase = s.phase;
+  const hasTeam = !!team;
+  useEffect(() => {
+    if (host || !hasTeam) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTarget(phase === 'open' || phase === 'closed' ? 'team' : 'class');
+  }, [phase, host, hasTeam]);
 
   useEffect(() => {
     return room.events.on('mutedByHost', () => {
@@ -172,6 +216,9 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
           </p>
         ) : (
           <>
+            {(team || hostTeam) && (
+              <TalkTo session={s} team={team?.name} target={voice === room ? 'class' : 'team'} setTarget={setTarget} hostTeam={hostTeam} />
+            )}
             <Controls local={local} room={room} host={host} camFull={camFull} alone={state.status === 'on' && remotes.length === 0} />
             <ClassControls room={room} host={host} raised={raised.length} />
           </>
@@ -209,6 +256,7 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
           label={t('liveAv.title')}
           tabs={[
             { id: 'chat', label: t('liveAv.chat'), content: <ChatView room={room} session={s} host={host} readOnly={!live} /> },
+            ...(team ? [{ id: 'team', label: t('liveAv.teamChat', { team: team.name, count: teamPeers.length + 1 }), content: <ChatView room={team.room} session={s} host={false} readOnly={!live} /> }] : []),
             {
               id: 'people',
               label: t('liveAv.people', { count: peers.length + 1 }),
@@ -220,6 +268,51 @@ function Panel({ room, local, session: s, host, ended, open, setOpen }: PanelPro
       {/* Sound plays through hidden audio elements, also while the panel is collapsed; video tiles are muted. */}
       {live && state.status === 'on' && remotes.map((r) => r.stream && <AudioOut key={r.peerId} stream={r.stream} />)}
     </>
+  );
+}
+
+/** Where our voice goes in a team game: the class or the team; the host picks a team's room to join. */
+function TalkTo({
+  session: s,
+  team,
+  target,
+  setTarget,
+  hostTeam,
+}: {
+  session: LiveSession;
+  team?: string;
+  target: 'class' | 'team';
+  setTarget: (target: 'class' | 'team') => void;
+  hostTeam?: PanelProps['hostTeam'];
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.talkTo}>
+      {hostTeam && (
+        <label className={styles.device}>
+          <span>{t('liveAv.joinTeam')}</span>
+          <Select value={hostTeam.value ?? ''} onChange={(e) => hostTeam.set(e.target.value || undefined)}>
+            <option value="">{t('liveAv.noTeam')}</option>
+            {s.teams.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
+      {team && (
+        <div role="radiogroup" aria-label={t('liveAv.talkTo')} className={styles.buttons}>
+          <span className={styles.hint}>{t('liveAv.talkTo')}</span>
+          <Button size="s" variant={target === 'class' ? 'primary' : 'secondary'} role="radio" aria-checked={target === 'class'} onClick={() => setTarget('class')}>
+            {t('liveAv.talkClass')}
+          </Button>
+          <Button size="s" variant={target === 'team' ? 'primary' : 'secondary'} role="radio" aria-checked={target === 'team'} onClick={() => setTarget('team')}>
+            {t('liveAv.talkTeam', { team })}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -480,6 +573,8 @@ function ScreenVideo({ stream }: { stream: MediaStream }) {
 }
 
 const SELF = 'self';
+const NO_ENTRIES: ReturnType<LiveRoom['chat']['list']> = [];
+const NO_PEERS: ReturnType<LiveRoom['presence']['list']> = [];
 const NOBODY: ReadonlySet<string> = new Set();
 
 /** Who is speaking among these audio streams (by id), measured with Web Audio in this browser. */

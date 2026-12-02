@@ -1,4 +1,6 @@
+import { applyQuestion, usesTeams, type GameState } from '../../content/quiz/games';
 import { leaderboard, rankings, scoreLiveQuestion, totalOf } from '../../content/quiz/live';
+import { teamRanks, teamVotes, type TeamVotes } from '../../content/quiz/teams';
 import { isScorable, type Answer, type ItemQuestion, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { scoreQuiz } from '../../content/quiz/scoring';
 import type { LiveSession } from '../../data/liveModel';
@@ -60,6 +62,22 @@ export function scoreCurrentQuestion(
   };
 }
 
+/** The game after the current question (team modes), or undefined when it doesn't change. */
+export function gameAfterQuestion(item: QuizItem, key: QuizKey, s: LiveSession, responses: readonly LiveResponseDoc[]): GameState | undefined {
+  const mode = s.settings.game?.mode;
+  const q = questionOf(item, s.questionId);
+  if (!usesTeams(mode) || !q || !s.teams.length) return undefined;
+  return applyQuestion(mode!, s.game, q, key.questions[q.id], responses.filter((r) => r.questionId === q.id), s.teams, s.teamOf);
+}
+
+/** How each team votes on the open question (for its members' screens). */
+export function currentTeamVotes(item: QuizItem, s: LiveSession, responses: readonly LiveResponseDoc[]): Record<string, TeamVotes> {
+  const q = questionOf(item, s.questionId);
+  if (!usesTeams(s.settings.game?.mode) || !q || q.type === 'info') return {};
+  const own = responses.filter((r) => r.questionId === q.id);
+  return Object.fromEntries(s.teams.map((t) => [t.id, teamVotes(q, own, Object.keys(s.teamOf).filter((uid) => s.teamOf[uid] === t.id))]));
+}
+
 /** Every participant's attempt (mode live): their answers scored like a quiz, plus live points and rank. */
 export function liveAttempts(
   item: QuizItem,
@@ -68,10 +86,18 @@ export function liveAttempts(
   participants: readonly Participant[],
   responses: readonly LiveResponseDoc[],
   scores: Readonly<Record<string, Pick<LiveScore, 'total'>>>,
+  game: GameState = s.game,
 ): LiveAttempt[] {
   const played: QuizItem = { ...item, questions: s.questionIds.flatMap((id) => questionOf(item, id) ?? []) };
   const totals = Object.fromEntries(participants.map((p) => [p.uid, scores[p.uid]?.total ?? 0]));
   const ranks = rankings(totals);
+  const mode = s.settings.game?.mode;
+  const teamRank = usesTeams(mode) ? teamRanks(game.scores, s.teams) : {};
+  const teamGame = (uid: string) => {
+    const team = s.teams.find((t) => t.id === s.teamOf[uid]);
+    if (!mode || !team) return {};
+    return { game: { mode, team: team.id, teamName: team.name, teamRank: teamRank[team.id]!, teamPoints: game.scores[team.id] ?? 0, won: teamRank[team.id] === 1 } };
+  };
   return participants.map((p) => {
     const answers: Record<string, Answer> = Object.fromEntries(responses.filter((r) => r.uid === p.uid).map((r) => [r.questionId, r.answer]));
     const result = scoreQuiz(played, key, answers);
@@ -88,6 +114,7 @@ export function liveAttempts(
       answerable: result.answerable,
       livePoints: totals[p.uid]!,
       rank: ranks[p.uid]!,
+      ...teamGame(p.uid),
     };
   });
 }

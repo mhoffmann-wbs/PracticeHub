@@ -24,6 +24,8 @@ import { phaseKey } from './labels';
 import { downloadCsv, preferredSeparator } from '../../lib/csv';
 import { LiveChart } from './LiveChart';
 import { QuizMissing } from './parts';
+import { usesTeams } from '../../content/quiz/games';
+import { TeamScores } from './teams';
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
 
@@ -110,10 +112,11 @@ function ResultsView({
   const questions = s.questionIds.flatMap((id) => questionOf(item, id) ?? []).filter(isAnswerable);
 
   const download = () => {
-    const header = [t('account.displayName'), t('guest.column'), t('live.batch'), t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
+    const teamName = (uid: string) => s.teams.find((x) => x.id === s.teamOf[uid])?.name ?? '';
+    const header = [t('account.displayName'), t('guest.column'), t('live.batch'), ...(s.teams.length ? [t('live.teamColumn')] : []), t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
     const lines = rows.map((r) => {
       const p = byUid.get(r.uid);
-      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p ? batchName(p.batchId) : '', r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
+      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p ? batchName(p.batchId) : '', ...(s.teams.length ? [teamName(r.uid)] : []), r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
     });
     downloadCsv(`live-${s.contentKey.replace(/^quiz:/, '')}-${new Date(s.createdAt ?? Date.now()).toISOString().slice(0, 10)}.csv`, [header, ...lines], preferredSeparator(i18n.language));
   };
@@ -123,6 +126,12 @@ function ResultsView({
       <p className={styles.muted}>
         {s.createdAt !== null && formatDateTime(s.createdAt, i18n.language)} · {t(phaseKey(s.phase))} · {s.batchIds.map(batchName).join(', ')}
       </p>
+      {usesTeams(s.settings.game?.mode) && s.teams.length > 0 && (
+        <Card as="section" aria-labelledby="live-teams" className={styles.hostCard}>
+          <h2 id="live-teams">{t('live.teamStandings')}</h2>
+          <TeamScores session={s} large />
+        </Card>
+      )}
       <Card as="section" aria-labelledby="live-students" className={styles.hostCard}>
         <div className={styles.cardHeader}>
           <h2 id="live-students">{t('live.participants', { count: participants.length })}</h2>
@@ -136,6 +145,7 @@ function ResultsView({
               <tr>
                 <th scope="col">{t('live.rank')}</th>
                 <th scope="col">{t('account.displayName')}</th>
+                {s.teams.length > 0 && <th scope="col">{t('live.teamColumn')}</th>}
                 <th scope="col">{t('live.pointsColumn')}</th>
                 <th scope="col">{t('results.score')}</th>
                 <th scope="col">{t('live.answeredColumn')}</th>
@@ -149,6 +159,7 @@ function ResultsView({
                     <PersonName name={byUid.get(r.uid)?.displayName ?? ''} guest={byUid.get(r.uid)?.guest} />
                     {byUid.get(r.uid)?.anonymous && <span className={styles.muted}> · {t('live.hiddenFromBoard')}</span>}
                   </th>
+                  {s.teams.length > 0 && <td>{s.teams.find((x) => x.id === s.teamOf[r.uid])?.name ?? '–'}</td>}
                   <td>{r.livePoints.toLocaleString(i18n.language)}</td>
                   <td>{r.percent === null ? '–' : `${r.points} / ${r.maxPoints} (${r.percent} %)`}</td>
                   <td>

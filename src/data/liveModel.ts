@@ -1,3 +1,6 @@
+import type { GameMode, GameState } from '../content/quiz/games';
+import type { Team } from '../content/quiz/teams';
+
 // Live sessions (liveSessions/{id}) as the app uses them: plain values with times in
 // milliseconds, and how the host moves a session on. No Firebase here, so the session and the
 // shell can use it.
@@ -13,6 +16,8 @@ export interface LiveSettings {
   timePerQuestion: number;
   qna: boolean;
   reactions: boolean;
+  /** Played as a game (step 27); classic when missing. */
+  game?: { mode: GameMode };
 }
 
 export interface LiveSession {
@@ -38,6 +43,10 @@ export interface LiveSession {
   avSecret: string | null;
   /** Trystero user ids of the host's browsers, written by the host: peers trust the host's controls only from these. */
   avHosts: string[];
+  /** Teams in team games, who is in which (uid → team id), and the game's state; the host writes them. */
+  teams: Team[];
+  teamOf: Record<string, string>;
+  game: GameState;
 }
 
 /** "Live now": a session a student's batch is invited to (batches/{b}/live/current). */
