@@ -22,6 +22,7 @@ import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import { useSoundOn, useSoundSetting } from './sounds';
 import { PresenterBoard, showsBoard, TileResult } from './board';
+import { BingoWinners } from './bingo';
 import { BossView } from './boss';
 import { RaceView } from './race';
 import { CalibrationLine } from '../quizzes/Calibration';
@@ -180,7 +181,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
         <InlineMarkdown text={question.title} />
       </h2>
       {question.body && !revealed && <Markdown source={question.body} />}
-      {!revealed && (question.type === 'single' || question.type === 'multi' || question.type === 'rank') && (
+      {!revealed && s.settings.game?.mode !== 'bingo' && (question.type === 'single' || question.type === 'multi' || question.type === 'rank') && (
         <ol className={styles.stageOptions}>
           {(question.type === 'rank' ? question.items : question.options).map((o) => (
             <li key={o.id}>
@@ -201,6 +202,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
         </p>
       )}
       <TileResult session={s} />
+      {revealed && <BingoWinners session={s} participants={ctx.participants} questionId={question.id} />}
       {revealed && <RaceView session={s} large />}
       {s.game.boss && <BossView session={s} large={!!revealed} />}
       {revealed && s.game.rounds[question.id] && (
@@ -273,6 +275,7 @@ function Final({ ctx }: { ctx: HostContext }) {
         </>
       )}
       {s.game.boss && <BossView session={s} large />}
+      {s.game.bingo && <BingoWinners session={s} participants={ctx.participants} />}
       {s.settings.leaderboard ? (
         <Leaderboard entries={leaderboard(totals, players)} podium />
       ) : (

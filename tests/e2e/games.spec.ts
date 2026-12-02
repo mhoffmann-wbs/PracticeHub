@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { SEED } from '../../scripts/emulatorSeed';
+import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import { asAdmin, SEED } from '../../scripts/emulatorSeed';
 import { newBatch, signIn, signUp, uniqueEmail } from './helpers';
 
 // Live games (docs/plan/27-game-foundation.md): teams, team answers by majority, team chat.
@@ -336,6 +337,76 @@ test('a boss fight: right answers hit the monster, and the class wins before the
   await expect(bob.getByText('The Null Gremlin is defeated!')).toBeVisible();
   await next('Final results');
   await expect(ada.getByText('Your hits: 200 damage')).toBeVisible();
+
+  await ada.close();
+  await bob.close();
+});
+
+test('bingo: students tap answers on their own cards, "not on my card" counts, and a full row wins', async ({ page: host, browser }) => {
+  const batch = await newBatch('bingo');
+  const stamp = Date.now() % 1e6;
+  const [adaName, bobName] = [`Ada ${stamp}`, `Bob ${stamp}`];
+  const ada = await browser.newPage();
+  const bob = await browser.newPage();
+  await signUp(ada, uniqueEmail('bingo-ada'), adaName, batch.code);
+  await signUp(bob, uniqueEmail('bingo-bob'), bobName, batch.code);
+
+  await signIn(host, SEED.instructor.email, './#/quizzes/board-practice');
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('radio', { name: /^Bingo/ }).check();
+  await dialog.getByRole('radio', { name: '4 × 4' }).check();
+  await dialog.getByLabel('Seconds per question').fill('120');
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+  const sessionId = host.url().match(/live\/([^/]+)\/present/)![1]!;
+  for (const student of [ada, bob]) {
+    await student.goto('./#/');
+    await student.getByRole('status').filter({ hasText: 'Live now:' }).getByRole('link', { name: 'Join' }).click();
+    await expect(student.getByText("You're in!")).toBeVisible();
+  }
+  const uids = await asAdmin(async (db) => {
+    const joined = (await getDocs(collection(db, 'liveSessions', sessionId, 'participants'))).docs.map((d) => d.data() as { uid: string; displayName: string });
+    return { ada: joined.find((p) => p.displayName === adaName)!.uid, bob: joined.find((p) => p.displayName === bobName)!.uid };
+  });
+
+  // The host deals the cards; here they are replaced by known ones. Ada's first row holds the
+  // answers to the first four questions; Bob's card doesn't have ORDER BY.
+  await expect.poll(() => asAdmin(async (db) => (await getDocs(collection(db, 'liveSessions', sessionId, 'cards'))).size), { timeout: 15_000 }).toBe(2);
+  const filler = Array.from({ length: 12 }, (_, i) => `x${i}`);
+  await asAdmin(async (db) => {
+    await setDoc(doc(db, 'liveSessions', sessionId, 'cards', uids.ada), { cells: ['ORDER BY', 'LIMIT', 'len()', 'def', ...filler], marked: [] });
+    await setDoc(doc(db, 'liveSessions', sessionId, 'cards', uids.bob), { cells: ['GROUP BY', 'DISTINCT', 'size()', 'func', ...filler], marked: [] });
+  });
+
+  const next = (label: string) => host.getByRole('button', { name: label }).click();
+  const tap = async (student: Page, text: string) => {
+    await student.getByRole('group', { name: 'Your bingo card' }).getByRole('button', { name: text, exact: true }).click();
+    await expect(student.getByText('Answer locked in')).toBeVisible();
+  };
+  await next('Start the quiz');
+  // No options on the projector: the answers are on the cards.
+  await expect(host.getByText('ORDER BY')).toHaveCount(0);
+  await tap(ada, 'ORDER BY');
+  await bob.getByRole('button', { name: 'Not on my card' }).click();
+  await expect(bob.getByText('Answer locked in')).toBeVisible();
+  await next('Close answers');
+  await next('Show results');
+  await expect(ada.getByText('You got it.')).toBeVisible();
+  await expect(bob.getByText('You got it.')).toBeVisible();
+
+  for (const [adaTap, bobTap] of [['LIMIT', 'DISTINCT'], ['len()', 'size()'], ['def', 'func']] as const) {
+    await next('Next question');
+    await tap(ada, adaTap);
+    await tap(bob, bobTap);
+    await next('Close answers');
+    await next('Show results');
+  }
+  // Ada's first row is complete.
+  await expect(host.getByText(`Bingo! ${adaName}`)).toBeVisible();
+  await expect(ada.getByText('Bingo!', { exact: true })).toBeVisible();
+  await expect(bob.getByText('Not this time.')).toBeVisible();
 
   await ada.close();
   await bob.close();

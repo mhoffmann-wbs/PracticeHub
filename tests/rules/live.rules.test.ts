@@ -295,6 +295,19 @@ describe('game modes and teams', () => {
     await assertFails(getDoc(doc(as('ada'), `${S}/moves/cleo`)));
   });
 
+  it('bingo cards: the host makes and marks them; each student reads and deletes only their own', async () => {
+    await seed({ settings: { ...settings, game: { mode: 'bingo', size: 4 } } });
+    const card = { cells: ['ORDER BY', 'LIMIT', ...Array(14).fill('')], marked: [] };
+    await assertSucceeds(setDoc(doc(host(), `${S}/cards/ada`), card));
+    await assertSucceeds(setDoc(doc(host(), `${S}/cards/bob`), card));
+    await assertFails(setDoc(doc(host(), `${S}/cards/cleo`), { ...card, cells: Array(26).fill('x') }));
+    await assertFails(setDoc(doc(as('ada'), `${S}/cards/ada`), { ...card, marked: [0, 1] }));
+    await assertSucceeds(getDoc(doc(as('ada'), `${S}/cards/ada`)));
+    await assertFails(getDoc(doc(as('ada'), `${S}/cards/bob`)));
+    await assertSucceeds(deleteDoc(doc(as('ada'), `${S}/cards/ada`)));
+    await assertFails(setDoc(doc(host(), 'liveSessions/s9'), newSession({ settings: { ...settings, game: { mode: 'bingo', size: 6 } } })));
+  });
+
   it("a team's room secret is read only by its members; votes only by the team", async () => {
     await seed({ teams, teamOf: { ada: 't1', cleo: 't2' } });
     await admin((db) => setDoc(doc(db, `${S}/participants/cleo`), { uid: 'cleo', displayName: 'Cleo', anonymous: false, batchId: 'b1', joinedAt: Timestamp.now() }));

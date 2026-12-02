@@ -37,6 +37,8 @@ import { LiveAv } from './av/LiveAv';
 import { showsBoard, StudentBoard, TileResult } from './board';
 import { BossView } from './boss';
 import { RaceView } from './race';
+import { StudentBingo } from './bingo';
+import { rightText } from '../../content/quiz/bingo';
 import { TeamTag } from './teams';
 import styles from './Live.module.css';
 
@@ -202,6 +204,30 @@ function StudentQuestion({
   const myBet = bet ?? (betting && third !== null && now >= third ? 1 : null);
 
   if (!isAnswerable(question)) return <QuestionView question={question} answer={undefined} label={counter} />;
+
+  // Bingo: the question without options, and the student's card to tap.
+  if (s.settings.game?.mode === 'bingo') {
+    const myBingo = !!s.game.bingo?.winners.some((w) => w.uid === uid && w.questionId === question.id);
+    const right = s.phase === 'revealed' && result?.key ? rightText(question, result.key) : undefined;
+    const wasRight = score?.correct[question.id];
+    return (
+      <>
+        <p className={styles.counter}>{counter}</p>
+        <h2 className={styles.betQuestion}>
+          <InlineMarkdown text={question.title} />
+        </h2>
+        {question.body && <Markdown source={question.body} />}
+        {right !== undefined && (
+          <p role="status" className={styles.myPoints}>
+            {t('bingo.rightAnswer', { answer: right })} {wasRight !== undefined && <strong>{wasRight ? t('bingo.youGotIt') : t('bingo.youMissed')}</strong>}
+          </p>
+        )}
+        {response && s.phase !== 'revealed' && <p className={styles.muted}>{t('live.lockedIn')}</p>}
+        {timeUp && !response && s.phase !== 'revealed' && <p className={styles.muted}>{t('live.timeUp')}</p>}
+        <StudentBingo session={s} uid={uid} canTap={!response && !timeUp} myBingo={myBingo} />
+      </>
+    );
+  }
 
   if (s.phase === 'revealed' && result) {
     const key = result.key ?? undefined;

@@ -1004,14 +1004,16 @@
       "teams": "Teams",
       "board": "Quiz board",
       "race": "Team race",
-      "boss": "Boss fight"
+      "boss": "Boss fight",
+      "bingo": "Bingo"
     },
     "modeHints": {
       "classic": "everyone for themselves, as usual",
       "teams": "students play in teams; each team answers with its majority",
       "board": "teams take turns picking tiles worth more the harder they are; with steals and wagers",
       "race": "teams move forward by how many of their members answer right",
-      "boss": "the whole class together against a monster; no ranking"
+      "boss": "the whole class together against a monster; no ranking",
+      "bingo": "everyone taps the answer on their own card; rows, columns and diagonals win"
     },
     "teamScores": "Team scores",
     "teams": "Teams",
@@ -1730,5 +1732,27 @@
     "won": "{{name}} is defeated!",
     "lost": "{{name}} survived this time.",
     "yourHits": "Your hits: {{damage}} damage"
+  },
+  "bingo": {
+    "size": "Card",
+    "sizes": {
+      "4": "4 × 4",
+      "5": "5 × 5 (free centre)"
+    },
+    "questionsNote_one": "{{count}} question can be played ({{left}} others, which aren't single choice or numbers, are left out).",
+    "questionsNote_other": "{{count}} questions can be played ({{left}} others, which aren't single choice or numbers, are left out).",
+    "noQuestions": "This quiz has no single-choice or number questions for bingo.",
+    "card": "Your bingo card",
+    "free": "free",
+    "marked": "marked:",
+    "cardComing": "Your card is on its way…",
+    "notOnCard": "Not on my card",
+    "yourBingo": "Bingo!",
+    "rightAnswer": "Right answer: {{answer}}.",
+    "youGotIt": "You got it.",
+    "youMissed": "Not this time.",
+    "winners": "Bingo! {{names}}",
+    "withLines_one": "{{name}} ({{count}} line)",
+    "withLines_other": "{{name}} ({{count}} lines)"
   }
 }

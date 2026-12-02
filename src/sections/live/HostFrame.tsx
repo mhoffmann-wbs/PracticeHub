@@ -8,7 +8,7 @@ import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { afterResult, boardQuestion, endBoard, openTile, pick, resolveFinal, resolveSteal, resolveTile, skipTurn, startBoard, STEAL_SECONDS, undo as undoBoard } from '../../content/quiz/board';
 import { finishBoss } from '../../content/quiz/boss';
-import { usesTeams, type GameState } from '../../content/quiz/games';
+import { usesTeams, type CardSize, type GameState } from '../../content/quiz/games';
 import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { defaultTeams, placeLatecomers, shuffleTeams } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
@@ -29,7 +29,9 @@ import {
   useParticipants,
   useResponses,
   useScores,
+  useCards,
   useTeamSecrets,
+  writeCards,
   writeTeamVotes,
 } from '../../data/liveSessions';
 import type { LiveResponseDoc, LiveResult, LiveScore, Participant } from '../../data/schemas';
@@ -39,6 +41,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { catalogKeyLoader } from '../quizzes/sources';
 import { applyMoves, boardNextAction, withBoard } from './boardHost';
+import { bingoPool, markQuestion, newCards, tapsAsAnswers, type Card } from './bingoHost';
 import { currentTeamVotes, gameAfterQuestion, liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
 import { QuizMissing } from './parts';
 
@@ -53,6 +56,8 @@ export interface HostContext {
   results: Record<string, LiveResult>;
   /** Team id → room secret (team games). */
   teamSecrets: Record<string, string>;
+  /** Bingo cards by uid. */
+  cards: Record<string, Card>;
 }
 
 /** The host's commands on a quiz board (step 28). */
@@ -127,9 +132,11 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
   const results = useLiveResults(session.id);
   const teams = usesTeams(session.settings.game?.mode);
   const secrets = useTeamSecrets(session.id, teams);
+  const bingo = session.settings.game?.mode === 'bingo';
+  const cards = useCards(session.id, bingo);
 
-  if ([item.status, participants.status, scores.status, results.status, secrets.status].includes('error') || key === 'error') return <p role="alert">{t('live.loadError')}</p>;
-  if (item.status !== 'ready' || !key || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready' || (teams && secrets.status !== 'ready'))
+  if ([item.status, participants.status, scores.status, results.status, secrets.status, cards.status].includes('error') || key === 'error') return <p role="alert">{t('live.loadError')}</p>;
+  if (item.status !== 'ready' || !key || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready' || (teams && secrets.status !== 'ready') || (bingo && cards.status !== 'ready'))
     return <Skeleton lines={8} height={24} />;
   const ctx: HostContext = {
     session,
@@ -141,6 +148,7 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
     scores: scores.data,
     results: results.data,
     teamSecrets: secrets.status === 'ready' ? secrets.data : {},
+    cards: cards.status === 'ready' ? cards.data : {},
   };
   return <WithActions ctx={ctx} render={render} />;
 }
@@ -151,7 +159,14 @@ function WithActions({ ctx, render }: { ctx: HostContext; render: Render }) {
 }
 
 function useHostActions(ctx: HostContext): HostActions {
-  const { session: s, item, key, participants, responses, scores, teamSecrets } = ctx;
+  const { session: s, item, key, participants, responses: taps, scores, teamSecrets, cards } = ctx;
+  const bingoGame = s.settings.game?.mode === 'bingo';
+  // Bingo: taps are cell texts; scored as the answers they stand for on each student's card.
+  const responses = bingoGame ? tapsAsAnswers(item, key, cards, taps) : taps;
+  const allAnswers = async () => {
+    const all = await fetchAllResponses(s.id);
+    return bingoGame ? tapsAsAnswers(item, key, cards, all) : all;
+  };
   const teamGame = usesTeams(s.settings.game?.mode);
   const { pending, error, run } = useAction();
   const boardGame = s.settings.game?.mode === 'board';
@@ -170,7 +185,16 @@ function useHostActions(ctx: HostContext): HostActions {
   // Answers to a question are scored when the host leaves it (not at the close), so answers the
   // server accepted just before the close have reached this browser by then.
   const scoreLeaving = () => (s.phase === 'closed' ? scoreCurrentQuestion(item, key, s, participants, responses, scores) : { results: {}, scores: {} });
-  const gameLeaving = () => (s.phase === 'closed' ? gameAfterQuestion(item, key, s, responses, participants.length) : undefined);
+  // Bingo: the cells right taps mark, and new bingos; the changed cards are written with the results.
+  const bingoLeaving = () => (bingoGame && s.phase === 'closed' ? markQuestion(item, key, s, cards, taps) : undefined);
+  const gameLeaving = () => {
+    const marked = bingoLeaving();
+    if (marked) {
+      void writeCards(s, marked.cards).catch(() => undefined);
+      return { ...s.game, bingo: marked.bingo };
+    }
+    return s.phase === 'closed' ? gameAfterQuestion(item, key, s, responses, participants.length) : undefined;
+  };
 
   const perform = (action: HostAction) =>
     void run(async () => {
@@ -232,13 +256,13 @@ function useHostActions(ctx: HostContext): HostActions {
           // A boss still standing at the end has won.
           const game = left.boss ? { ...left, boss: finishBoss(left.boss) } : left;
           await publishLive(s, writes.results, writes.scores, 'final', game);
-          const all = await fetchAllResponses(s.id);
+          const all = await allAnswers();
           await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }, game));
           break;
         }
         case 'end':
           // Again, in case the host reloaded at the final results; existing entries are refused.
-          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, await fetchAllResponses(s.id), scores, s.game));
+          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, await allAnswers(), scores, s.game));
           await endLiveSession(s);
           break;
       }
@@ -263,6 +287,16 @@ function useHostActions(ctx: HostContext): HostActions {
     void writeTeamVotes(s, s.questionId, votes).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [votesKey]);
+
+  // Bingo: every player gets a card (latecomers too).
+  const missing = bingoGame && s.phase !== 'ended' ? participants.map((p) => p.uid).filter((uid) => !cards[uid]) : [];
+  const missingKey = missing.join(',');
+  useEffect(() => {
+    if (!missingKey) return;
+    const size = (s.settings.game?.size ?? 5) as CardSize;
+    void writeCards(s, newCards(missing, cards, bingoPool(item, key, s), size)).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey]);
 
   // Board: students' moves (picks, bets, steal claims) move it on; a pick opens the tile's
   // question unless it's a wager tile. A claimed steal is settled at once, an unclaimed one after

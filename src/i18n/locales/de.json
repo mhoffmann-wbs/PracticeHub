@@ -1004,14 +1004,16 @@
       "teams": "Teams",
       "board": "Quizboard",
       "race": "Teamrennen",
-      "boss": "Bosskampf"
+      "boss": "Bosskampf",
+      "bingo": "Bingo"
     },
     "modeHints": {
       "classic": "alle für sich, wie gewohnt",
       "teams": "in Teams; jedes Team antwortet mit seiner Mehrheit",
       "board": "Teams wählen abwechselnd Felder, die mehr wert sind, je schwerer sie sind; mit Klauen und Einsätzen",
       "race": "Teams kommen voran, je mehr ihrer Mitglieder richtig antworten",
-      "boss": "die ganze Klasse gemeinsam gegen ein Monster; ohne Rangliste"
+      "boss": "die ganze Klasse gemeinsam gegen ein Monster; ohne Rangliste",
+      "bingo": "alle tippen die Antwort auf ihrer eigenen Karte an; Reihen, Spalten und Diagonalen gewinnen"
     },
     "teamScores": "Teampunkte",
     "teams": "Teams",
@@ -1730,5 +1732,27 @@
     "won": "{{name}} ist besiegt!",
     "lost": "{{name}} hat diesmal überlebt.",
     "yourHits": "Deine Treffer: {{damage}} Schaden"
+  },
+  "bingo": {
+    "size": "Karte",
+    "sizes": {
+      "4": "4 × 4",
+      "5": "5 × 5 (freie Mitte)"
+    },
+    "questionsNote_one": "{{count}} Frage kann gespielt werden ({{left}} andere, die keine Einfachauswahl oder Zahl sind, fallen weg).",
+    "questionsNote_other": "{{count}} Fragen können gespielt werden ({{left}} andere, die keine Einfachauswahl oder Zahl sind, fallen weg).",
+    "noQuestions": "Dieses Quiz hat keine Einfachauswahl- oder Zahlenfragen für Bingo.",
+    "card": "Deine Bingokarte",
+    "free": "frei",
+    "marked": "markiert:",
+    "cardComing": "Deine Karte kommt gleich …",
+    "notOnCard": "Nicht auf meiner Karte",
+    "yourBingo": "Bingo!",
+    "rightAnswer": "Richtige Antwort: {{answer}}.",
+    "youGotIt": "Richtig getippt.",
+    "youMissed": "Diesmal nicht.",
+    "winners": "Bingo! {{names}}",
+    "withLines_one": "{{name}} ({{count}} Reihe)",
+    "withLines_other": "{{name}} ({{count}} Reihen)"
   }
 }

@@ -1321,3 +1321,62 @@ button.tile:hover {
   margin: var(--space-2) 0 0;
   font-weight: 600;
 }
+
+/* ---- Bingo (step 32) ---- */
+
+.bingoStudent {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.bingoCard {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  max-width: 520px;
+}
+
+.bingoCell {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+button.bingoCell {
+  cursor: pointer;
+}
+
+button.bingoCell:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.bingoCell[data-marked] {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 22%, var(--surface));
+}
+
+.bingoCell[data-free] {
+  border-style: dashed;
+  color: var(--warn);
+}
+
+.bingoWinners {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  color: var(--good);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}

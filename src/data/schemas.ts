@@ -119,7 +119,9 @@ const liveSettingsSchema = z.object({
   qna: z.boolean(),
   reactions: z.boolean(),
   /** Game mode (step 27); missing in sessions started before. */
-  game: z.object({ mode: z.enum(GAME_MODES), look: z.enum(RACE_LOOKS).optional(), monster: z.enum(MONSTERS).optional() }).optional(),
+  game: z
+    .object({ mode: z.enum(GAME_MODES), look: z.enum(RACE_LOOKS).optional(), monster: z.enum(MONSTERS).optional(), size: z.union([z.literal(4), z.literal(5)]).optional() })
+    .optional(),
   bets: z.boolean().optional(),
 });
 
@@ -171,7 +173,16 @@ const gameStateSchema = z.object({
       result: z.enum(['won', 'lost']).nullable(),
     })
     .optional(),
+  bingo: z
+    .object({
+      size: z.union([z.literal(4), z.literal(5)]),
+      winners: z.array(z.object({ uid: z.string(), questionId: z.string(), lines: z.number() })),
+    })
+    .optional(),
 });
+
+/** A student's bingo card (liveSessions/{id}/cards/{uid}): only they and instructors read it. */
+export const cardSchema = z.object({ cells: z.array(z.string()), marked: z.array(z.number()) });
 
 /** Server timestamps are read with their local estimate while pending (host's own writes). */
 const pendingMillis = timestamp.transform((t) => t.toMillis()).nullable();

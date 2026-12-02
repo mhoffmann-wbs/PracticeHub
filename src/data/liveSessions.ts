@@ -33,6 +33,7 @@ import type { LiveSession, LiveSettings } from './liveModel';
 import {
   liveResponseSchema,
   liveResultSchema,
+  cardSchema,
   liveScoreSchema,
   moveSchema,
   parseLiveSession,
@@ -184,6 +185,39 @@ export async function loadQuestionRates(contentKey: string): Promise<Record<stri
     }
   }
   return Object.fromEntries(Object.entries(tally).map(([q, t]) => [q, t.right / t.all]));
+}
+
+/** Bingo cards (made or marked by the host), by uid. */
+export const writeCards = (s: LiveSession, cards: Readonly<Record<string, { cells: string[]; marked: number[] }>>) =>
+  guarded(async () => {
+    const entries = Object.entries(cards);
+    for (let i = 0; i < entries.length; i += 450) {
+      const batch = writeBatch(firebase().db);
+      entries.slice(i, i + 450).forEach(([uid, card]) => batch.set(doc(sub(s.id, 'cards'), uid), card));
+      await batch.commit();
+    }
+  });
+
+/** Every bingo card (the host), by uid. */
+export function useCards(sessionId: string, enabled: boolean): Live<Record<string, { cells: string[]; marked: number[] }>> {
+  return useLive(
+    enabled ? (next, fail) => onSnapshot(sub(sessionId, 'cards'), (snap) => next(Object.fromEntries(listOf(cardSchema, snap).map(({ id, ...card }) => [id, card]))), fail) : undefined,
+    [sessionId, enabled],
+  );
+}
+
+/** The student's own bingo card (null until the host has made it). */
+export function useMyCard(sessionId: string, uid: string | undefined, enabled: boolean): Live<{ cells: string[]; marked: number[] } | null> {
+  return useLive(
+    enabled && uid
+      ? (next, fail) =>
+          onSnapshot(doc(sub(sessionId, 'cards'), uid), (snap) => {
+            const parsed = cardSchema.safeParse(snap.data());
+            next(parsed.success ? parsed.data : null);
+          }, fail)
+      : undefined,
+    [sessionId, uid, enabled],
+  );
 }
 
 /** A student's move in a board game: pick a tile, bet, or claim a steal for their team. */

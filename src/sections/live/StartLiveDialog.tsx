@@ -2,6 +2,7 @@ import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { CARD_SIZES, maybeBingo, type CardSize } from '../../content/quiz/bingo';
 import { monsterFor, MONSTERS, type Monster } from '../../content/quiz/boss';
 import { GAME_MODES, type GameMode } from '../../content/quiz/games';
 import type { QuizItem } from '../../content/quiz/model';
@@ -41,6 +42,9 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const [mode, setMode] = useState<GameMode>('classic');
   const [look, setLook] = useState<RaceLook>('track');
   const [monster, setMonster] = useState<Monster>(() => monsterFor(item.topics));
+  const [size, setSize] = useState<CardSize>(5);
+  // Bingo plays single-choice and number questions only.
+  const bingoQuestions = item.questions.filter(maybeBingo);
   const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion' | 'game'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
   // Bets don't fit the board (its own bets are on tiles and the final).
   const withBets = mode !== 'board' && settings.bets ? { bets: true } : {};
@@ -53,12 +57,13 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
     if (!batchIds.size) return setProblem(t('assign.pickBatch'));
     if (batchIds.size > 10) return setProblem(t('live.tooManyBatches'));
     if (!Number.isInteger(timePerQuestion) || timePerQuestion < 5 || timePerQuestion > 600) return setProblem(t('live.badTime'));
+    if (mode === 'bingo' && !bingoQuestions.length) return setProblem(t('bingo.noQuestions'));
     void run(() =>
       startLiveSession({
         contentKey: item.key,
         title: item.title,
         batchIds: [...batchIds],
-        questionIds: item.questions.map((q) => q.id),
+        questionIds: (mode === 'bingo' ? bingoQuestions : item.questions).map((q) => q.id),
         // The board shows each tile's result before the next pick.
         // The board and the race show each question's result before going on.
         settings: {
@@ -68,7 +73,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
           timePerQuestion,
           // The boss fight ranks nobody against classmates.
           ...(mode === 'boss' ? { leaderboard: false } : {}),
-          ...(mode === 'classic' ? {} : { game: mode === 'race' ? { mode, look } : mode === 'boss' ? { mode, monster } : { mode } }),
+          ...(mode === 'classic' ? {} : { game: mode === 'race' ? { mode, look } : mode === 'boss' ? { mode, monster } : mode === 'bingo' ? { mode, size } : { mode } }),
         },
       }),
     ).then((r) => r.ok && navigate(`/live/${r.value}/present`));
@@ -136,6 +141,18 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
                   <span>{t(`race.looks.${l}`)}</span>
                 </label>
               ))}
+            </fieldset>
+          )}
+          {mode === 'bingo' && (
+            <fieldset className={styles.fieldset}>
+              <legend>{t('bingo.size')}</legend>
+              {CARD_SIZES.map((n) => (
+                <label key={n} className={styles.radio}>
+                  <input type="radio" name="size" value={n} checked={size === n} onChange={() => setSize(n)} />
+                  <span>{t(`bingo.sizes.${n}`)}</span>
+                </label>
+              ))}
+              <p className={styles.muted}>{t('bingo.questionsNote', { count: bingoQuestions.length, left: item.questions.length - bingoQuestions.length })}</p>
             </fieldset>
           )}
           {mode === 'boss' && (

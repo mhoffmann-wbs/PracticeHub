@@ -72,7 +72,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 29 | [Confidence bets in live quizzes](plan/29-confidence-bets.md) | done ✅ |
 | 30 | [Team race and tug of war](plan/30-team-race.md) | done ✅ |
 | 31 | [Boss fight](plan/31-boss-fight.md) | done ✅ |
-| 32 | [Bingo](plan/32-bingo.md) | planned |
+| 32 | [Bingo](plan/32-bingo.md) | done ✅ |
 
 Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it.
 

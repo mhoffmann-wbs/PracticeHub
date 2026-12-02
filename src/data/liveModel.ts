@@ -1,4 +1,5 @@
 import type { GameMode, GameState } from '../content/quiz/games';
+import type { CardSize } from '../content/quiz/bingo';
 import type { Monster } from '../content/quiz/boss';
 import type { RaceLook } from '../content/quiz/race';
 import type { Team } from '../content/quiz/teams';
@@ -19,7 +20,7 @@ export interface LiveSettings {
   qna: boolean;
   reactions: boolean;
   /** Played as a game (step 27); classic when missing. */
-  game?: { mode: GameMode; look?: RaceLook; monster?: Monster };
+  game?: { mode: GameMode; look?: RaceLook; monster?: Monster; size?: CardSize };
   /** Students bet 1–3 on how sure they are before seeing the options (step 29). */
   bets?: boolean;
 }

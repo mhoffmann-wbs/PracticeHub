@@ -312,7 +312,8 @@ service cloud.firestore {
           && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game', 'bets'])
           && (!('bets' in st) || st.bets is bool)
           // Game modes (step 27 on); fixed at the start like all settings.
-          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode', 'look', 'monster']) && st.game.mode in ['classic', 'teams', 'board', 'race', 'boss']
+          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode', 'look', 'monster', 'size']) && st.game.mode in ['classic', 'teams', 'board', 'race', 'boss', 'bingo']
+            && (!('size' in st.game) || st.game.size in [4, 5])
             && (!('look' in st.game) || st.game.look in ['track', 'tug'])
             && (!('monster' in st.game) || st.game.monster in ['hydra', 'gremlin', 'kraken', 'golem'])))
           && st.keys().hasAll(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
@@ -331,7 +332,7 @@ service cloud.firestore {
           // Teams, who is in which and the game's state (step 27); the host's browser is trusted with their meaning.
           && (!('teams' in d) || (d.teams is list && d.teams.size() <= 4))
           && (!('teamOf' in d) || (d.teamOf is map && d.teamOf.size() <= 300))
-          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds', 'board', 'race', 'boss'])));
+          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds', 'board', 'race', 'boss', 'bingo'])));
       }
 
       allow get: if isInstructor() || isParticipant();
@@ -474,6 +475,22 @@ service cloud.firestore {
         allow get: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members);
         allow list: if isInstructor();
         allow create, update: if isHost() && validTeam();
+      }
+
+      // A student's bingo card (step 32): made and marked by the host; the student reads their own.
+      match /cards/{uid} {
+        function validCard() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['cells', 'marked'])
+            && d.keys().hasAll(['cells', 'marked'])
+            && d.cells is list && d.cells.size() <= 25
+            && d.marked is list && d.marked.size() <= 25;
+        }
+
+        allow get: if isSelf(uid) || isInstructor();
+        allow list: if isInstructor();
+        allow create, update: if isHost() && validCard();
+        allow delete: if isSelf(uid);
       }
 
       // A student's move in a board game (step 28): picking a tile when it's their team's turn,
