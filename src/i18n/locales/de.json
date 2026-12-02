@@ -877,7 +877,7 @@
     "importTitle": "Karteikarten importieren",
     "importIntro": "Wähle Dateien oder füge einen Link ein. Die Karten werden zu einem Stapel, den du in diesem Browser lernen kannst; Dozierende können ihn auch in der Bibliothek veröffentlichen.",
     "formats": {
-      "json": "Prep-App-JSON (eine oder mehrere Dateien, ein Unterthema je Lernziel)",
+      "json": "Prep-App-JSON (eine oder mehrere Dateien, oder der GitHub-Ordner, in dem sie liegen)",
       "html": "Eine Karteikarten-Web-App auf einer Seite (.html mit den Listen GROUPS, DECKS und CARDS)",
       "csv": "CSV oder TSV aus Anki oder Quizlet: Vorderseite, Rückseite und optional ein Unterthema",
       "zip": "Eine Stapeldatei (.zip), aus PracticeHub heruntergeladen"
@@ -886,13 +886,24 @@
     "packTitleHint": "Für JSON- und CSV-Dateien; Webseiten und Stapeldateien bringen ihren eigenen mit.",
     "chooseFiles": "Dateien wählen …",
     "fromUrl": "Oder über einen Link laden",
-    "fromUrlHint": "GitHub-Dateilinks funktionieren; andere Seiten müssen es erlauben.",
+    "fromUrlHint": "Links zu GitHub-Dateien oder -Ordnern funktionieren; andere Seiten müssen es erlauben.",
     "load": "Laden",
     "urlFailed": "Der Link konnte nicht geladen werden. Vielleicht erlaubt die Seite das nicht: Lade die Datei herunter und wähle sie oben aus.",
     "importFailed": "Nichts konnte importiert werden",
     "imported": "{{cards}} Karten in {{subtopics}} Unterthemen.",
     "saveToMine": "In meinen Stapeln speichern",
-    "toLibraryEditor": "Bearbeiten und in der Bibliothek veröffentlichen"
+    "toLibraryEditor": "Bearbeiten und in der Bibliothek veröffentlichen",
+    "grouping": "Unterthemen bei Prep-App-JSON",
+    "groupBy": {
+      "objective": "Eines pro Lernziel (1.1.1, 1.1.2, …), gruppiert nach Aufgabe",
+      "task": "Eines pro Aufgabe (1.1, 1.2, …), gruppiert nach Bereich"
+    },
+    "folder": {
+      "notFound": "Dieser GitHub-Ordner wurde nicht gefunden. Prüfe den Link (nur öffentliche Repositorys).",
+      "rateLimited": "GitHub erlaubt ohne Anmeldung nur 60 Ordnerabfragen pro Stunde aus einem Netzwerk. Versuch es später noch einmal oder wähle die Dateien oben aus.",
+      "empty": "Dieser Ordner enthält keine Karteikarten-Dateien: Prep-App-.json-Dateien oder einen Stapelordner mit pack.md.",
+      "failed": "Die Dateien in diesem Ordner konnten nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
+    }
   },
   "cardEditor": {
     "newTitle": "Neuer Bibliotheksstapel",

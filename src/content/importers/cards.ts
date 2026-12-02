@@ -60,8 +60,13 @@ function subtopicId(name: string, taken: Set<string>): string {
 
 const prepCardSchema = z.object({ id: z.string(), objectiveId: z.string(), front: z.string(), back: z.string() });
 
-/** One or more prep-app files (e.g. 1.1.json, 1.2.json) into one pack, a subtopic per objective. */
-export function importPrepJson(files: readonly { name: string; text: string }[], title: string): ImportResult {
+/** How prep-app cards become subtopics: per objective ("1.1.2", grouped by task "1.1") or per task ("1.1", grouped by domain "1"). */
+export type PrepGrouping = 'objective' | 'task';
+
+const parentOf = (id: string) => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : undefined);
+
+/** One or more prep-app files (e.g. 1.1.json, 1.2.json) into one pack. */
+export function importPrepJson(files: readonly { name: string; text: string }[], title: string, grouping: PrepGrouping = 'objective'): ImportResult {
   const issues: Issue[] = [];
   const byObjective = new Map<string, Card[]>();
   const cardIds = new Set<string>();
@@ -83,9 +88,11 @@ export function importPrepJson(files: readonly { name: string; text: string }[],
       let id = sanitizeCardId(card.data.id);
       for (let n = 2; cardIds.has(id); n++) id = `${sanitizeCardId(card.data.id)}-${n}`;
       cardIds.add(id);
-      const list = byObjective.get(card.data.objectiveId) ?? [];
+      // Per task: "1.1.2" goes into "1.1" (ids without a dot stay as they are).
+      const key = grouping === 'task' ? (parentOf(card.data.objectiveId) ?? card.data.objectiveId) : card.data.objectiveId;
+      const list = byObjective.get(key) ?? [];
       list.push({ id, front: card.data.front.trim(), back: card.data.back.trim() });
-      byObjective.set(card.data.objectiveId, list);
+      byObjective.set(key, list);
     });
   }
   if (!byObjective.size) return { issues: issues.length ? issues : [{ severity: 'error', file: files[0]?.name ?? 'import', message: 'no cards found' }] };
@@ -94,7 +101,7 @@ export function importPrepJson(files: readonly { name: string; text: string }[],
     .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
     .map(([objective, cards]): Subtopic => {
       // "1.1.2" belongs to "1.1": the group, as in the exam guide's domains and tasks.
-      const parent = objective.includes('.') ? objective.slice(0, objective.lastIndexOf('.')) : undefined;
+      const parent = parentOf(objective);
       return { id: subtopicId(objective, taken), title: objective, ...(parent ? { group: parent } : {}), cards };
     });
   return { pack: draftPack(title, subtopics), issues };

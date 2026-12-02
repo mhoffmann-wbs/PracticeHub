@@ -125,4 +125,4 @@ The rows where `email` is not `NULL`.
 
 Both sides are Markdown; use `###` or smaller for headings inside a card. A subtopic file may start with front matter `topics: [...]` to tag its cards differently from the pack. Card ids are unique within the pack.
 
-Packs can also be imported in the app (Flashcards → Import): prep-app JSON (`[{ id, objectiveId, front, back }]`, a subtopic per objective), single-page flashcard apps (`.html` with `GROUPS`, `DECKS` and `CARDS` lists), CSV/TSV (`front, back[, subtopic]`, as exported by Anki or Quizlet) and pack files (`.zip` of a pack folder, from "Download pack"). Imported packs start hidden.
+Packs can also be imported in the app (Flashcards → Import), from files or links (a GitHub file, or a GitHub folder: all its prep-app JSON files, or a pack folder with its `pack.md`): prep-app JSON (`[{ id, objectiveId, front, back }]`, a subtopic per objective or per task), single-page flashcard apps (`.html` with `GROUPS`, `DECKS` and `CARDS` lists), CSV/TSV (`front, back[, subtopic]`, as exported by Anki or Quizlet) and pack files (`.zip` of a pack folder, from "Download pack"). Imported packs start hidden.

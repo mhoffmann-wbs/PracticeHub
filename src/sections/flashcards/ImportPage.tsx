@@ -6,14 +6,14 @@ import { InstructorOnly } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { cardCount } from '../../content/cards/model';
 import { serializePack } from '../../content/cards/serialize';
-import type { ImportResult } from '../../content/importers/cards';
+import type { ImportResult, PrepGrouping } from '../../content/importers/cards';
 import { formatIssue } from '../../content/issues';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Field, FormError, Input } from '../../ui/Field';
 import { QuizHeader } from '../quizzes/QuizHeader';
 import { handOverImport } from './EditorPages';
-import { importFiles, rawUrl, titleFromName, type InputFile } from './importFiles';
+import { FolderError, githubFolder, importFiles, rawUrl, readGitHubFolder, titleFromName, type InputFile } from './importFiles';
 import { saveMyPack } from './local';
 import styles from './Flashcards.module.css';
 
@@ -27,10 +27,14 @@ export function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [result, setResult] = useState<ImportResult>();
+  const [grouping, setGrouping] = useState<PrepGrouping>('objective');
+  // Kept, so changing the grouping imports the same files again.
+  const [input, setInput] = useState<{ files: InputFile[]; name: string }>();
 
-  const run = (files: InputFile[]) => {
-    const name = title.trim() || titleFromName(files[0]?.name ?? '') || t('nav.flashcards');
-    setResult(importFiles(files, name));
+  const run = (files: InputFile[], fallbackName = files[0]?.name ?? '', by = grouping) => {
+    const name = title.trim() || titleFromName(fallbackName) || t('nav.flashcards');
+    setInput({ files, name: fallbackName });
+    setResult(importFiles(files, name, by));
   };
 
   const fromFiles = async (list: FileList) => {
@@ -49,13 +53,18 @@ export function ImportPage() {
     setError(undefined);
     setBusy(true);
     try {
+      const folder = githubFolder(url);
+      if (folder) {
+        run(await readGitHubFolder(folder), folder.path.split('/').filter((p) => !['src', 'content', 'flashcards'].includes(p)).pop() ?? folder.repo);
+        return;
+      }
       const target = rawUrl(url);
       const response = await fetch(target);
       if (!response.ok) throw new Error(String(response.status));
       run([{ name: target, bytes: new Uint8Array(await response.arrayBuffer()) }]);
-    } catch {
+    } catch (err) {
       // Most often the server doesn't allow reading from other sites (CORS).
-      setError(t('cards.urlFailed'));
+      setError(err instanceof FolderError ? t(`cards.folder.${err.reason}`) : t('cards.urlFailed'));
     } finally {
       setBusy(false);
     }
@@ -76,6 +85,23 @@ export function ImportPage() {
         <Field label={t('cards.packTitle')} hint={t('cards.packTitleHint')}>
           {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}
         </Field>
+        <fieldset className={styles.fieldset}>
+          <legend>{t('cards.grouping')}</legend>
+          {(['objective', 'task'] as const).map((g) => (
+            <label key={g} className={styles.radio}>
+              <input
+                type="radio"
+                name="grouping"
+                checked={grouping === g}
+                onChange={() => {
+                  setGrouping(g);
+                  if (input) run(input.files, input.name, g);
+                }}
+              />
+              {t(`cards.groupBy.${g}`)}
+            </label>
+          ))}
+        </fieldset>
         <label className={styles.fileButton}>
           <FileUp size={18} aria-hidden="true" />
           {busy ? t('quiz.importing') : t('cards.chooseFiles')}

@@ -103,3 +103,24 @@ test('editing a library pack publishes only the changed file', async ({ page }) 
   expect(github.recorded.trees[0]!.map((f) => f.path).sort()).toEqual(['content/flashcards/sql-basics/filtering.md', 'content/flashcards/sql-basics/pack.md']);
   expect(github.recorded.blobs.join('\n')).toContain('`LIKE`: `%` stands for any characters');
 });
+
+test('importing a GitHub folder of prep-app JSON, one subtopic per task', async ({ page }) => {
+  // GitHub's API lists the folder; the files come from raw.githubusercontent.com.
+  const json = readFileSync('tests/fixtures/flashcards/clf-c02-1.1.json', 'utf8');
+  await page.route('https://api.github.com/repos/someone/exam_prep/contents/src/content/flashcards?ref=main', (route) =>
+    route.fulfill({
+      json: ['1.1.json', '1.2.json', 'index.ts'].map((name) => ({ name, type: 'file', download_url: `https://raw.githubusercontent.com/someone/exam_prep/main/src/content/flashcards/${name}` })),
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    }),
+  );
+  await page.route('https://raw.githubusercontent.com/someone/exam_prep/main/src/content/flashcards/*.json', (route) =>
+    route.fulfill({ body: route.request().url().endsWith('1.1.json') ? json : json.replaceAll('"1.1', '"1.2'), headers: { 'Access-Control-Allow-Origin': '*' } }),
+  );
+  await signIn(page, SEED.student.email, './#/flashcards/import');
+  await page.getByLabel('Or load from a link').fill('https://github.com/someone/exam_prep/tree/main/src/content/flashcards');
+  await page.getByRole('button', { name: 'Load' }).click();
+  await expect(page.getByText('24 cards in 6 subtopics.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'exam prep', level: 2 })).toBeVisible();
+  await page.getByRole('radio', { name: /One per task/ }).check();
+  await expect(page.getByText('24 cards in 2 subtopics.')).toBeVisible();
+});

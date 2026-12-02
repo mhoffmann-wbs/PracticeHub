@@ -877,7 +877,7 @@
     "importTitle": "Import flashcards",
     "importIntro": "Choose files or paste a link. The cards become a pack you can study in this browser; instructors can also publish it to the library.",
     "formats": {
-      "json": "Prep-app JSON (one or more files, a subtopic per objective)",
+      "json": "Prep-app JSON (one or more files, or the GitHub folder they're in)",
       "html": "A single-page flashcard app (.html with GROUPS, DECKS and CARDS lists)",
       "csv": "CSV or TSV from Anki or Quizlet: front, back and optionally a subtopic",
       "zip": "A pack file (.zip) downloaded from PracticeHub"
@@ -886,13 +886,24 @@
     "packTitleHint": "For JSON and CSV files; web pages and pack files bring their own.",
     "chooseFiles": "Choose files…",
     "fromUrl": "Or load from a link",
-    "fromUrlHint": "GitHub file links work; other sites must allow it.",
+    "fromUrlHint": "Links to GitHub files or folders work; other sites must allow it.",
     "load": "Load",
     "urlFailed": "That link couldn't be loaded. The site may not allow it: download the file and choose it above instead.",
     "importFailed": "Nothing could be imported",
     "imported": "{{cards}} cards in {{subtopics}} subtopics.",
     "saveToMine": "Save to my packs",
-    "toLibraryEditor": "Edit and publish to the library"
+    "toLibraryEditor": "Edit and publish to the library",
+    "grouping": "Subtopics for prep-app JSON",
+    "groupBy": {
+      "objective": "One per objective (1.1.1, 1.1.2, …), grouped by task",
+      "task": "One per task (1.1, 1.2, …), grouped by domain"
+    },
+    "folder": {
+      "notFound": "That GitHub folder wasn't found. Check the link (public repositories only).",
+      "rateLimited": "GitHub allows only 60 folder lookups an hour from one network without signing in. Try again later, or choose the files above.",
+      "empty": "That folder has no flashcard files: prep-app .json files, or a pack folder with pack.md.",
+      "failed": "The files in that folder couldn't be loaded. Check your connection and try again."
+    }
   },
   "cardEditor": {
     "newTitle": "New library pack",
