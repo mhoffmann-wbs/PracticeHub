@@ -50,7 +50,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 7 | [Hidden content, sharing with batches, timed quizzes](plan/07-visibility-timed.md) | done ✅ |
 | 8 | [Live quizzes](plan/08-live-quizzes.md) | done ✅ |
 | 9 | [Flashcards](plan/09-flashcards.md) | done ✅ |
-| 10 | [Warmups: SQL](plan/10-warmups-sql.md) | open |
+| 10 | [Warmups: SQL](plan/10-warmups-sql.md) | done ✅ |
 | 11 | [Warmups: Python](plan/11-warmups-python.md) | open |
 | 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | open |
 | 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | open |
@@ -63,7 +63,6 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 - **Firebase project** (step 3): create it in the console with Firestore in an EU location, then set the repository variables and secret listed in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you). Until then the deployed site runs without accounts.
 - **GitHub OAuth app** for the instructor sign-in (step 6), registered under the repository owner.
-- **Museum database dump** for the SQL warmups; decided at the start of step 10. Until then the SQL runner and tests use a small made-up dataset with the same table names (`works`, `product_prices`, `museums`, `artists`).
 - **Access to the KMeans Google Sheet** (step 11): it is downloaded once, student names are replaced by `student_01`, `student_02`, ..., other identifying columns are dropped, and the snapshot is committed as a dataset. The warmup then no longer reads the sheet.
 
 ## Known limits
@@ -73,12 +72,13 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 - A timed quiz's window is enforced with server time, but its time limit counts from the start time the student's browser reports, so a student who fakes that time gets longer (never past the close). The timer and the automatic submission also follow the device clock; the rules allow 2 minutes' grace.
 - Live quiz countdowns and the host's automatic close follow the device clocks; the rules close answers at server time, so a device whose clock is off may show a few seconds too many or too few.
 - Firebase Spark limits: 50,000 document reads and 20,000 writes per day, 1 GiB stored. The data model keeps per-student summaries and batches writes so a class of 30 stays far below them; see [architecture.md](architecture.md#quotas).
-- MySQL-only features (stored procedures, `DELIMITER`, some date functions) don't run on SQLite. Exercises that need them are flagged at import and can't be auto-checked.
+- MySQL-only features (stored procedures and functions such as the museum dump's `dayname_to_integer`, `DELIMITER`, user variables, `INTERVAL` arithmetic, a few date functions) don't run on SQLite; the editor warns before running them. Dividing two integers gives an integer in SQLite (`5/2` is 2), unlike MySQL; multiply by `1.0` first.
 - Fetching data from URLs in Python works only where the server allows cross-origin requests.
 - GitHub Pages serves no Git LFS files and the repo should stay well under 1 GB, so individual datasets should stay below ~50 MB.
 
 ## Ideas not yet scheduled
 
+- A dataset editor (upload a dump or CSVs in the app, converted in the browser, published as a pull request).
 - Images in flashcard pack folders (`images/`), emitted as assets by the content build.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Installable app (PWA) with offline flashcards.

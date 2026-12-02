@@ -3,6 +3,7 @@ import { LANGUAGES, type CommonFrontMatter } from './frontMatter.ts';
 import type { Issue } from './issues.ts';
 import { splitFrontMatter } from './markdown.ts';
 import type { CatalogEntry } from './schema.ts';
+import type { DatasetRef } from './warmups/model.ts';
 import type { Vocabulary } from './vocab.ts';
 import { parseYaml, type YamlPath } from './yaml.ts';
 
@@ -14,6 +15,8 @@ export interface SourceFile {
 
 export interface BuildContext {
   vocab: Vocabulary;
+  /** Datasets in content/datasets/ that warmups may use, by id. */
+  datasets: ReadonlyMap<string, DatasetRef>;
 }
 
 export interface BuiltItem {

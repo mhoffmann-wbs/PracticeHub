@@ -1,6 +1,8 @@
 import { doc, getDoc, increment, onSnapshot, serverTimestamp, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { z } from 'zod';
 import { createActiveTimer } from './activeTime';
+import { mergeNewest, parseEntries, readCache, writeCache, type Stamped } from './detailsCache';
 import { firebase } from './firebase';
 import { parseSummary, type Summary, type SummaryEntry } from './progressSchemas';
 import { createProgressQueue, type ProgressChange, type ProgressQueue } from './progressQueue';
@@ -200,6 +202,30 @@ export function useItemDetails(key: string): { loaded: boolean; details: Record<
   }, [uid, key, id]);
   if (!uid) return { loaded: session.status !== 'loading', details: {} };
   return state?.id === id ? { loaded: true, details: state.details } : { loaded: false, details: {} };
+}
+
+/**
+ * An item's details entry by entry (cards, tasks), from the account and this browser's copy,
+ * newest first (detailsCache.ts). `save` stamps and caches an entry at once and returns it; report
+ * it with `useItemProgress().report` (the whole entry: pending changes merge per entry).
+ */
+export function useCachedDetails<T extends Stamped>(key: string, schema: z.ZodType<T>): { loaded: boolean; values: Record<string, T>; save: (id: string, value: T) => T } {
+  const session = useSession();
+  const uid = session.status === 'signedIn' ? session.user.uid : 'local';
+  const stored = useItemDetails(key);
+  const [cached] = useState(() => readCache(uid, key, schema));
+  const [changes, setChanges] = useState<Record<string, T>>({});
+  const values = useMemo(() => ({ ...mergeNewest(parseEntries(stored.details, schema), cached), ...changes }), [stored.details, schema, cached, changes]);
+  const save = useCallback(
+    (id: string, value: T) => {
+      const stamped = { ...value, u: Date.now() };
+      setChanges((c) => ({ ...c, [id]: stamped }));
+      writeCache(uid, key, schema, id, stamped);
+      return stamped;
+    },
+    [uid, key, schema],
+  );
+  return { loaded: stored.loaded, values, save };
 }
 
 const INTERACTIONS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isLearned, learnedPercent, mergeStates, newToday, packStats, parseStates, preview, rate, studyQueue, type CardStates } from './srs';
+import { isLearned, learnedPercent, newToday, packStats, preview, rate, studyQueue, type CardStates } from './srs';
 
 const DAY = 86_400_000;
 const now = new Date(2026, 11, 2, 10, 0).getTime();
@@ -44,16 +44,5 @@ describe('spaced repetition', () => {
     expect(studyQueue(ids, states, now, 1)).toEqual(['overdue', 'due', 'soon']);
     expect(packStats(ids, states, now)).toEqual({ total: 8, learned: 0, due: 2, unseen: 4, nextDue: now + 5 * 60_000 });
     expect(learnedPercent({ total: 8, learned: 2, due: 0, unseen: 0, nextDue: null })).toBe(25);
-  });
-
-  it('merges two copies card by card, keeping the newer one', () => {
-    const older = rate(undefined, 1, now);
-    const newer = rate(undefined, 4, now + 1000);
-    expect(mergeStates({ a: newer, b: older, c: { k: true } }, { a: older, b: newer })).toEqual({ a: newer, b: newer, c: { k: true } });
-  });
-
-  it('reads stored states, skipping malformed ones', () => {
-    const good = rate(undefined, 3, now);
-    expect(parseStates({ a: good, b: { v: { due: 'soon' } }, c: { k: true } })).toEqual({ a: good, c: { k: true } });
   });
 });

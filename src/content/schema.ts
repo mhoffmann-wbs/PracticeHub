@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LANGUAGES } from './frontMatter.ts';
 import { courseSchema, topicSchema } from './vocabSchema.ts';
+import { datasetRefSchema } from './warmups/model.ts';
 
 // The build output the app reads: content/catalog.json and content/<type>/<id>.json.
 // Parsed with z.object (not strict) so an older app keeps working when fields are added.
@@ -26,6 +27,8 @@ export const catalogEntrySchema = z.object({
   minutes: z.number().optional(),
   /** The source file, relative to content/ (for editing and links to GitHub). */
   source: z.string().optional(),
+  /** Warmups: the series they belong to (ordered by `order`). */
+  series: z.string().optional(),
 });
 
 export const catalogSchema = z.object({
@@ -34,6 +37,8 @@ export const catalogSchema = z.object({
   defaultLanguage: z.enum(LANGUAGES),
   courses: z.array(courseSchema),
   topics: z.array(topicSchema),
+  /** Datasets warmups can use. */
+  datasets: z.array(datasetRefSchema).default([]),
   entries: z.array(catalogEntrySchema),
 });
 

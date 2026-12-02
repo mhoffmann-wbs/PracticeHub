@@ -1,4 +1,6 @@
 import type { BuiltItem, SourceFile } from './contentType.ts';
+import { datasetRef, DATASETS_DIR, parseDatasets } from './datasets.ts';
+import { hash } from './hash.ts';
 import type { Issue } from './issues.ts';
 import { catalogSchema, itemPath, type Catalog } from './schema.ts';
 import { contentTypes } from './types/index.ts';
@@ -27,12 +29,14 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   });
 
   const known = new Set<string>([...Object.values(VOCAB_FILES), ...IGNORED]);
+  files.filter((f) => f.path.startsWith(`${DATASETS_DIR}/`)).forEach((f) => known.add(f.path));
+  const datasets = new Map([...parseDatasets(files, issues)].map(([id, d]) => [id, datasetRef(d)]));
   const built: BuiltItem[] = [];
   for (const def of contentTypes) {
     const own = files.filter((f) => f.path.startsWith(`${def.dir}/`));
     own.forEach((f) => known.add(f.path));
     if (!vocab) continue;
-    const result = def.build(own, { vocab });
+    const result = def.build(own, { vocab, datasets });
     issues.push(...result.issues);
     built.push(...result.items);
   }
@@ -60,22 +64,13 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   }
   const entries = unique.map((b) => b.entry).sort((a, b) => a.key.localeCompare(b.key));
   const catalog: Catalog = catalogSchema.parse({
-    version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab)].join('\n')),
+    version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab), JSON.stringify([...datasets.values()])].join('\n')),
     defaultLanguage: vocab.site.defaultLanguage,
     courses: vocab.courses,
     topics: vocab.topics,
+    datasets: [...datasets.values()],
     entries,
   });
   outputs.set('catalog.json', JSON.stringify(catalog));
   return { outputs, issues, catalog };
-}
-
-/** FNV-1a, enough to tell builds apart (works in Node and the browser). */
-function hash(text: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return (h >>> 0).toString(36);
 }

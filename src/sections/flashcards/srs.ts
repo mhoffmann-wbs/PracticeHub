@@ -36,16 +36,6 @@ export const cardStateSchema = z.object({
 export type CardState = z.infer<typeof cardStateSchema>;
 export type CardStates = Record<string, CardState>;
 
-/** Reads stored states; anything malformed counts as never reviewed. */
-export function parseStates(details: Record<string, unknown> | undefined): CardStates {
-  const states: CardStates = {};
-  for (const [id, value] of Object.entries(details ?? {})) {
-    const parsed = cardStateSchema.safeParse(value);
-    if (parsed.success) states[id] = parsed.data;
-  }
-  return states;
-}
-
 export type Rating = 1 | 2 | 3 | 4;
 export const RATINGS: readonly Rating[] = [1, 2, 3, 4];
 
@@ -70,13 +60,6 @@ function toFsrs(review: z.infer<typeof reviewSchema> | undefined, now: number): 
     state: review.st,
     last_review: review.lr === null ? undefined : new Date(review.lr),
   } as FsrsCard;
-}
-
-/** For each card, the copy changed last. */
-export function mergeStates(a: CardStates, b: CardStates): CardStates {
-  const merged = { ...a };
-  for (const [id, state] of Object.entries(b)) if ((state.u ?? 0) >= (merged[id]?.u ?? 0)) merged[id] = state;
-  return merged;
 }
 
 /** The state after rating the card now. */

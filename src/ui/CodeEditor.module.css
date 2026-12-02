@@ -1,0 +1,28 @@
+.editor {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  font-size: var(--text-s);
+}
+
+.editor:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.editor :global(.cm-editor) {
+  min-height: 120px;
+  max-height: 420px;
+}
+
+.editor :global(.cm-scroller) {
+  overflow: auto;
+}
+
+.editor :global(.cm-editor.cm-focused) {
+  outline: none;
+}
+
+.editor[data-readonly] :global(.cm-editor) {
+  min-height: 0;
+}

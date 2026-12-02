@@ -82,6 +82,16 @@ SELECT AVG(sale_price) FROM product_prices;
 
 - The four "SQL-n Warmup" days from the fixtures as a series once the museum dataset is available (SQL-1 has no tasks: it becomes an info-only warmup or is skipped).
 
+## As built
+
+- **The dump is the source of truth.** `content/datasets/museum/atlas.sql` (the course's `atlas` database, all 8 tables and the `pivoted_data` view; 8.4 MB to download once, gzipped) is converted when the site is built. Nothing binary is committed; the conversion takes about 2.5 s. The stored function `dayname_to_integer` is left out (SQLite has no stored routines), with a build warning.
+- **No `expected.json`.** "Check" runs the reference solution in the browser next to the student's query, and `scripts/warmups.test.ts` checks every solution and alternative on the real data. Expected results for tasks like SQL-3 (~4,500 rows) would have been large committed files.
+- **Warmups are single files** (`content/warmups/<id>.md`), not folders; nothing else lives next to them yet.
+- **Seed series** (`sql-warmups`): SQL-2 to SQL-4 from the course scripts, imported and then reviewed: each prompt says which columns to return (so results can be compared), SQL-3 has `tolerance=0.5` (rounding is up to the student), and SQL-4's temporary table is part of the solution rather than a setup students would get for free. The original approaches stay as alternative solutions. SQL-1 has no tasks and is skipped.
+- **Importer**: blocks per `-- <SERIES>-<N> Warmup:`; numbered comments are tasks (a block without numbers is one task); `-- Tip:` becomes the hint; in the solutions file, code after `-- n.` belongs to task n (first statement = solution, later ones = alternatives with their comments); code before the first marker becomes the warmup's setup. Imports go through the editor or are published together with chosen courses, topics and dataset.
+- **Editor**: details as a form, tasks as Markdown with live validation, "Check solutions" runs everything on the dataset; ids are added on publishing. No dataset editor yet: datasets are added in the repository (see "Ideas not yet scheduled").
+- The comparison pairs numbers across rounding boundaries (241 vs 240.56 within 0.5); MySQL's integer-vs-decimal division differs in SQLite (`5/2` is 2) and is listed as a known limit.
+
 ## Acceptance
 
 - The importer turns the fixture pair into a series of warmups with the right tasks and solutions.

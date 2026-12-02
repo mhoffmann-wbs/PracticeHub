@@ -1,6 +1,6 @@
 # Content
 
-Everything students practise lives here as files. Instructors can also create and edit quizzes, flashcard packs and material pages in the app (Publishing); that opens a pull request with the same files. The app builds them into its catalog; `npm run content:check` validates them (CI runs it on every pull request), and `npm run content:ids` fills in missing ids.
+Everything students practise lives here as files. Instructors can also create and edit quizzes, flashcard packs, warmups and material pages in the app (Publishing); that opens a pull request with the same files. The app builds them into its catalog; `npm run content:check` validates them (CI runs it on every pull request), and `npm run content:ids` fills in missing ids.
 
 - `site.yml`: site title and default content language.
 - `courses.yml`: course tags. A new course also needs a colour token `--course-<id>` in `src/ui/tokens.css`.
@@ -9,6 +9,8 @@ Everything students practise lives here as files. Instructors can also create an
 - `materials/<id>.md`: learning material pages.
 - `quizzes/<id>.md`: quizzes.
 - `flashcards/<id>/`: flashcard packs, one folder each.
+- `warmups/<id>.md`: SQL warmups.
+- `datasets/<id>/`: datasets for warmups (`dataset.yml` and a MySQL dump).
 
 Formats of the other content types are added here as they are built (see `docs/plan/`). Quickest way to start a quiz from a Mentimeter export: `npm run import:mentimeter -- export.xlsx content/quizzes/my-quiz.md --title "My quiz" --strip-hints`, then set courses and topics.
 
@@ -126,3 +128,62 @@ The rows where `email` is not `NULL`.
 Both sides are Markdown; use `###` or smaller for headings inside a card. A subtopic file may start with front matter `topics: [...]` to tag its cards differently from the pack. Card ids are unique within the pack.
 
 Packs can also be imported in the app (Flashcards → Import), from files or links (a GitHub file, or a GitHub folder: all its prep-app JSON files, or a pack folder with its `pack.md`): prep-app JSON (`[{ id, objectiveId, front, back }]`, a subtopic per objective or per task), single-page flashcard apps (`.html` with `GROUPS`, `DECKS` and `CARDS` lists), CSV/TSV (`front, back[, subtopic]`, as exported by Anki or Quizlet) and pack files (`.zip` of a pack folder, from "Download pack"). Imported packs start hidden.
+
+## Datasets
+
+A folder `datasets/<id>/` with a `dataset.yml` and a MySQL dump (as `mysqldump` writes it). The site converts the dump to SQLite when it's built; students download it once (it's cached in their browser).
+
+```yaml
+title: Museum paintings
+description: Optional, shown above the warmup's tables.
+source: Where the data comes from and its licence.
+dump: atlas.sql
+```
+
+Tables, keys (as indexes) and views carry over; stored functions and procedures don't (SQLite has none), and the build says so. Keep datasets small: students download all of it.
+
+## Warmups
+
+Extra front matter: `dataset` (a folder in `datasets/`), `series` (warmups with the same series are linked, e.g. one per course day) and `order` (the position in the series). `language` is `sql` (Python comes later).
+
+Text before the first task is the introduction; a `### Setup` there is code run before every task (for example a temporary table several tasks use). Each task is a `##` heading with an id (`npm run content:ids` adds missing ones; never change them):
+
+````markdown
+## Baroque paintings below average {#t-9uic}
+
+Which Baroque paintings were ever sold below the average price? Show each painting's name once.
+
+### Hint
+
+Join `works` and `product_prices` on `work_id`.
+
+### Starter
+
+```sql
+SELECT
+```
+
+### Solution
+
+```sql
+SELECT DISTINCT `name`
+FROM works
+JOIN product_prices USING(work_id)
+WHERE style = 'Baroque'
+	AND sale_price < (SELECT AVG(sale_price) FROM product_prices);
+```
+
+### Alternative solution
+
+```sql
+-- with the average from the first task
+SELECT DISTINCT `name` FROM works JOIN product_prices USING(work_id) WHERE style = 'Baroque' AND sale_price < 413.5962;
+```
+````
+
+- Text below the heading is the task; `### Hint`, `### Starter` (code in the editor at first), `### Setup` (run before this task), `### Solution` and any number of `### Alternative solution` sections follow.
+- "Check" compares the student's result with the solution's: rows in any order, column names ignored. Heading attributes change that: `check=result-ordered` (order matters), `check=none` (no check; students mark the task done), `tolerance=0.5` (numbers may differ this much, e.g. when rounding is up to the student), `columns=names` (match columns by name). Say in the task which columns the result should have, or correct answers won't match.
+- Alternative solutions must give the same result as the solution; `npm test` runs them all on the dataset.
+- Students' MySQL runs on SQLite in the browser: common date and string functions, `CREATE TEMPORARY TABLE … AS (…)`, `SHOW TABLES` and `DESCRIBE` work; stored procedures, user variables and `INTERVAL` arithmetic don't, and dividing two integers rounds down (`5/2` is 2).
+
+The course's SQL scripts (one `-- SQL-2 Warmup: …` block per day, numbered task comments, and optionally the same with solutions after `-- 1.` markers) can be imported in the app (Warmups → Import SQL script).

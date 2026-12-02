@@ -1,0 +1,357 @@
+import { GitPullRequest, ShieldCheck, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useParams } from 'react-router';
+import { z } from 'zod';
+import { NotFound } from '../../app/NotFound';
+import { RequireInstructor } from '../../app/RequireInstructor';
+import { usePageTitle } from '../../app/usePageTitle';
+import { useVocabulary } from '../../catalog/useCatalog';
+import { WithCatalog } from '../../catalog/WithCatalog';
+import { addMissingHeadingIds } from '../../content/ids';
+import { slugify, splitFrontMatter } from '../../content/markdown';
+import type { Catalog, CatalogEntry } from '../../content/schema';
+import type { Topic } from '../../content/vocabSchema';
+import { newTaskId, type WarmupMeta } from '../../content/warmups/model';
+import { parseWarmup } from '../../content/warmups/parse';
+import { serializeWarmupFrontMatter } from '../../content/warmups/serialize';
+import { readStored, writeStored } from '../../lib/storage';
+import { ConnectGitHub, NewTopicForm, useGitHubFile } from '../../publish/editorParts';
+import type { FileChange, GitHub } from '../../publish/github';
+import { PublishDialog } from '../../publish/PublishDialog';
+import { useDraft } from '../../publish/useDraft';
+import { topicsYamlAppend, validateContentFile } from '../../publish/validate';
+import { RunTimeout, sqlRunner } from '../../runners';
+import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { Checkbox, Field, FormError, Input, Select } from '../../ui/Field';
+import { Skeleton } from '../../ui/Skeleton';
+import styles from './Warmups.module.css';
+
+const IMPORT_KEY = 'warmupImport';
+
+/** Hands an imported warmup (its file) to the editor. */
+export const handOverWarmup = (text: string) => writeStored(IMPORT_KEY, text);
+
+const TEMPLATE_BODY = `Introduction for the students (optional).
+
+## First task {#t-1}
+
+What should the students find out? Say which columns the result should have.
+
+### Hint
+
+A nudge in the right direction.
+
+### Solution
+
+\`\`\`sql
+SELECT 1;
+\`\`\`
+`;
+
+/** Instructors: a new warmup (/warmups/repo/new), empty or from the importer. */
+export function RepoNewWarmupPage() {
+  const { t } = useTranslation();
+  usePageTitle(t('warmupEditor.newTitle'));
+  const [imported] = useState(() => {
+    const text = readStored(IMPORT_KEY, z.string());
+    writeStored(IMPORT_KEY, null);
+    return text;
+  });
+  return (
+    <RequireInstructor>
+      <WithCatalog>{(catalog) => <WarmupEditor catalog={catalog} source={imported} />}</WithCatalog>
+    </RequireInstructor>
+  );
+}
+
+/** Instructors: edit a warmup (/warmups/:id/edit), starting from the file on main. */
+export function RepoEditWarmupPage() {
+  const { t } = useTranslation();
+  usePageTitle(t('warmupEditor.editTitle'));
+  const { id } = useParams();
+  return (
+    <RequireInstructor>
+      <WithCatalog>
+        {(catalog) => {
+          const entry = catalog.entries.find((e) => e.type === 'warmup' && e.id === id);
+          return entry?.source ? <LoadWarmup catalog={catalog} entry={entry} /> : <NotFound />;
+        }}
+      </WithCatalog>
+    </RequireInstructor>
+  );
+}
+
+function LoadWarmup({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
+  const { t } = useTranslation();
+  const path = `content/${entry.source}`;
+  const file = useGitHubFile(path);
+  if (file.status === 'connect') return <ConnectGitHub title={t('warmupEditor.editTitle')} publisher={file.publisher} />;
+  if (file.status === 'loading') return <Skeleton lines={8} />;
+  if (file.status === 'error') return <FormError>{t('publish.loadFailed', { path })}</FormError>;
+  return <WarmupEditor catalog={catalog} path={path} sha={file.sha} source={file.text} />;
+}
+
+const emptyMeta = (catalog: Catalog): WarmupMeta => ({
+  id: '',
+  title: '',
+  courses: catalog.courses[0] ? [catalog.courses[0].id] : [],
+  topics: [],
+  visibility: 'public',
+  authors: [],
+  language: 'sql',
+  ...(catalog.datasets[0] ? { dataset: catalog.datasets[0].id } : {}),
+});
+
+type SolutionCheck = { task: string; status: 'ok' | 'error' | 'differs'; message?: string; rows?: number };
+
+/** Warmup editor: details as a form, the tasks as Markdown (format: content/README.md). */
+function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?: string; sha?: string; source?: string }) {
+  const { t } = useTranslation();
+  const vocab = useVocabulary(catalog);
+  const editing = path !== undefined;
+  const initial = useMemo(() => {
+    if (!source) return { meta: emptyMeta(catalog), body: TEMPLATE_BODY };
+    const parsed = parseWarmup(source, path ?? 'warmup.md', { draft: true });
+    const split = splitFrontMatter(source);
+    return { meta: parsed.warmup?.meta ?? emptyMeta(catalog), body: split.body.replace(/^\n+/, '') };
+  }, [source, path, catalog]);
+  const [meta, setMetaState] = useState(initial.meta);
+  const [body, setBody] = useState(initial.body);
+  const [customId, setCustomId] = useState<string | undefined>(editing || initial.meta.id ? initial.meta.id : undefined);
+  const [newTopics, setNewTopics] = useState<Topic[]>([]);
+  const [problems, setProblems] = useState<string[]>([]);
+  const [checks, setChecks] = useState<SolutionCheck[]>();
+  const [checking, setChecking] = useState(false);
+  const [publishing, setPublishing] = useState<string>();
+  const title = editing ? t('warmupEditor.editTitle') : t('warmupEditor.newTitle');
+
+  const id = customId ?? slugify(meta.title);
+  // Tasks without an id get one, as `npm run content:ids` would.
+  const withIds = (text: string) => addMissingHeadingIds(text, newTaskId) ?? text;
+  const text = `${serializeWarmupFrontMatter({ ...meta, id })}\n${body.replace(/\n*$/, '\n')}`;
+  const [pristine] = useState(text);
+  const draft = useDraft(`warmup:${path ?? 'new'}`, text, pristine);
+  const filePath = path ?? `content/warmups/${id}.md`;
+  const parsed = useMemo(() => parseWarmup(withIds(text), filePath.replace(/^content\//, ''), { draft: true }), [text, filePath]);
+
+  const setMeta = (patch: Partial<WarmupMeta>) => setMetaState((m) => ({ ...m, ...patch }));
+  const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((x) => x !== value));
+  const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
+  const dataset = catalog.datasets.find((d) => d.id === meta.dataset) ?? null;
+
+  const restore = (next: string) => {
+    const restored = parseWarmup(next, 'draft.md', { draft: true }).warmup;
+    if (restored) setMetaState(restored.meta);
+    setBody(splitFrontMatter(next).body.replace(/^\n+/, ''));
+  };
+
+  /** Runs every solution and alternative on the dataset, as the students' "Check" will. */
+  const checkSolutions = async () => {
+    const warmup = parsed.warmup;
+    if (!warmup) return;
+    setChecking(true);
+    const results: SolutionCheck[] = [];
+    try {
+      for (const task of warmup.tasks.filter((x) => x.solution !== undefined)) {
+        const setup = [warmup.setup, task.setup].filter(Boolean).join(';\n');
+        const run = await sqlRunner.run(dataset, setup, task.solution!);
+        if (!run.ok) {
+          results.push({ task: task.title, status: 'error', message: run.error });
+          continue;
+        }
+        let status: SolutionCheck['status'] = 'ok';
+        for (const alternative of task.alternatives) {
+          const c = await sqlRunner.check(dataset, setup, alternative, task.solution!, { tolerance: task.tolerance, columns: task.columns, ordered: task.check === 'result-ordered' });
+          if (!c.ok || !c.verdict.ok) status = 'differs';
+        }
+        results.push({ task: task.title, status, rows: run.rowCount });
+      }
+    } catch (err) {
+      results.push({ task: '', status: 'error', message: err instanceof RunTimeout ? t('warmup.timeout') : t('warmup.failed') });
+    } finally {
+      setChecks(results);
+      setChecking(false);
+    }
+  };
+
+  const publish = () => {
+    const found: string[] = [];
+    if (!meta.title.trim()) found.push(t('editor.needsTitle'));
+    if (!meta.courses.length) found.push(t('editor.needsCourse'));
+    if (!found.length) {
+      found.push(
+        ...validateContentFile(filePath, withIds(text), catalog, newTopics)
+          .filter((i) => i.severity === 'error')
+          .map((i) => (i.line ? t('editor.lineIssue', { line: i.line, message: i.message }) : i.message)),
+      );
+    }
+    setProblems(found);
+    if (!found.length) setPublishing(withIds(text));
+  };
+
+  const prepare = async (github: GitHub, login: string) => {
+    const authors = meta.authors.includes(login) ? meta.authors : [...meta.authors, login];
+    const final = withIds(`${serializeWarmupFrontMatter({ ...meta, id, authors })}\n${body.replace(/\n*$/, '\n')}`);
+    const files: FileChange[] = [{ path: filePath, content: final }];
+    const changes = [editing ? `Warmup "${meta.title}" updated.` : `New warmup "${meta.title}" (${parsed.warmup?.tasks.length ?? 0} tasks).`];
+    if (newTopics.length) {
+      const topics = await github.getFile('content/topics.yml');
+      files.push({ path: 'content/topics.yml', content: topicsYamlAppend(topics?.text ?? '', newTopics) });
+      changes.push(`New topic(s): ${newTopics.map((tp) => tp.id).join(', ')}.`);
+    }
+    return { files, changes };
+  };
+
+  const errors = parsed.issues.filter((i) => i.severity === 'error');
+  return (
+    <>
+      <Link to={editing ? `/warmups/${initial.meta.id}` : '/warmups'} className={styles.back}>
+        ← {t('warmup.back')}
+      </Link>
+      <div className={styles.editorHeader}>
+        <h1>{title}</h1>
+        <div className={styles.actions}>
+          <Button icon={<ShieldCheck size={18} />} onClick={() => void checkSolutions()} disabled={checking || !parsed.warmup}>
+            {checking ? t('warmup.checking') : t('warmupEditor.checkSolutions')}
+          </Button>
+          <Button variant="primary" icon={<GitPullRequest size={18} />} onClick={publish}>
+            {t('editor.publish')}
+          </Button>
+        </div>
+      </div>
+      <p className={styles.muted}>{t('editor.repoHint')}</p>
+      {draft.found && (
+        <div className={styles.notice} role="status">
+          {t('editor.draftFound', { date: new Date(draft.found.at).toLocaleString() })}{' '}
+          <Button size="s" onClick={() => restore(draft.found!.text)}>
+            {t('editor.restoreDraft')}
+          </Button>{' '}
+          <Button size="s" variant="ghost" onClick={draft.discard}>
+            {t('editor.discardDraft')}
+          </Button>
+        </div>
+      )}
+      <FormError>
+        {problems.length > 0 && (
+          <ul>
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        )}
+      </FormError>
+
+      <Card as="section" className={styles.details} aria-label={t('editor.details')}>
+        <Field label={t('editor.title')}>{(p) => <Input {...p} value={meta.title} onChange={(e) => setMeta({ title: e.target.value })} />}</Field>
+        <Field label={t('editor.id')} hint={editing ? t('editor.idFixed') : t('editor.idHint')}>
+          {(p) => <Input {...p} value={id} readOnly={editing} onChange={(e) => setCustomId(slugify(e.target.value) || undefined)} />}
+        </Field>
+        <Field label={t('editor.description')}>{(p) => <Input {...p} value={meta.description ?? ''} onChange={(e) => setMeta({ description: e.target.value || undefined })} />}</Field>
+        <fieldset className={styles.fieldset}>
+          <legend>{t('catalog.filter.course')}</legend>
+          <div className={styles.checks}>
+            {vocab.courses.map((c) => (
+              <Checkbox key={c.id} label={c.name} checked={meta.courses.includes(c.id)} onChange={(e) => setMeta({ courses: toggle(meta.courses, c.id, e.target.checked) })} />
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className={styles.fieldset}>
+          <legend>{t('catalog.filter.topic')}</legend>
+          <div className={styles.checks}>
+            {allTopics.map((tp) => (
+              <Checkbox key={tp.id} label={tp.name} checked={meta.topics.includes(tp.id)} onChange={(e) => setMeta({ topics: toggle(meta.topics, tp.id, e.target.checked) })} />
+            ))}
+          </div>
+          <NewTopicForm
+            courses={meta.courses}
+            taken={allTopics.map((tp) => tp.id)}
+            onAdd={(topic) => {
+              setNewTopics([...newTopics, topic]);
+              setMeta({ topics: [...meta.topics, topic.id] });
+            }}
+          />
+          {newTopics.map((tp) => (
+            <p key={tp.id} className={styles.muted}>
+              {t('editor.newTopicPending', { name: tp.name.en, id: tp.id })}{' '}
+              <Button size="s" variant="ghost" icon={<X size={14} />} onClick={() => {
+                setNewTopics(newTopics.filter((x) => x.id !== tp.id));
+                setMeta({ topics: meta.topics.filter((x) => x !== tp.id) });
+              }}>
+                {t('editor.removeTopic')}
+              </Button>
+            </p>
+          ))}
+        </fieldset>
+        <div className={styles.row}>
+          <Field label={t('warmupEditor.dataset')}>
+            {(p) => (
+              <Select {...p} value={meta.dataset ?? ''} onChange={(e) => setMeta({ dataset: e.target.value || undefined })}>
+                <option value="">{t('warmupEditor.noDataset')}</option>
+                {catalog.datasets.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.title}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={t('warmupEditor.series')} hint={t('warmupEditor.seriesHint')}>
+            {(p) => <Input {...p} value={meta.series ?? ''} onChange={(e) => setMeta({ series: slugify(e.target.value) || undefined })} />}
+          </Field>
+          <Field label={t('warmupEditor.order')}>
+            {(p) => <Input {...p} type="number" min={0} value={meta.order ?? ''} onChange={(e) => setMeta({ order: e.target.value === '' ? undefined : Math.max(0, Math.round(Number(e.target.value))) })} />}
+          </Field>
+          <Field label={t('editor.visibility')}>
+            {(p) => (
+              <Select {...p} value={meta.visibility} onChange={(e) => setMeta({ visibility: e.target.value as 'public' | 'hidden' })}>
+                <option value="public">{t('editor.public')}</option>
+                <option value="hidden">{t('editor.hidden')}</option>
+              </Select>
+            )}
+          </Field>
+        </div>
+      </Card>
+
+      <Field label={t('warmupEditor.tasks')} hint={t('warmupEditor.tasksHint')}>
+        {(p) => <textarea {...p} className={styles.source} spellCheck={false} value={body} onChange={(e) => setBody(e.target.value)} />}
+      </Field>
+      <div aria-live="polite">
+        {errors.length > 0 ? (
+          <ul className={styles.issues}>
+            {errors.map((i, n) => (
+              <li key={n}>{i.line ? t('editor.lineIssue', { line: i.line, message: i.message }) : i.message}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className={styles.muted}>
+            {t('warmupEditor.parsed', { count: parsed.warmup?.tasks.length ?? 0, solutions: parsed.warmup?.tasks.filter((x) => x.solution !== undefined).length ?? 0 })}
+          </p>
+        )}
+        {checks && (
+          <ul className={styles.checkList}>
+            {checks.map((c, n) => (
+              <li key={n} data-status={c.status}>
+                <strong>{c.task}</strong>: {c.status === 'ok' ? t('warmupEditor.solutionOk', { count: c.rows ?? 0 }) : c.status === 'differs' ? t('warmupEditor.alternativeDiffers') : c.message}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {publishing && (
+        <PublishDialog
+          title={editing ? t('warmupEditor.prUpdate', { title: meta.title }) : t('warmupEditor.prNew', { title: meta.title })}
+          branchHint={`warmup-${id}`}
+          prepare={prepare}
+          conflict={path && sha ? { path, sha, mine: publishing } : undefined}
+          link={`${location.origin}${location.pathname}#/warmups/${id}`}
+          onUseMain={(mainText) => restore(mainText)}
+          onPublished={() => draft.discard()}
+          onClose={() => setPublishing(undefined)}
+        />
+      )}
+    </>
+  );
+}

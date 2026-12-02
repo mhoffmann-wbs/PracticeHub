@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { CodeEditor } from '../../ui/CodeEditor';
 import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { Markdown } from '../../ui/Markdown';
@@ -40,6 +41,7 @@ export function DevUiPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [sqlSample, setSqlSample] = useState('SELECT name, style\nFROM works\nWHERE style = \'Baroque\';');
   usePageTitle(t('devUi.title'));
 
   return (
@@ -130,6 +132,11 @@ export function DevUiPage() {
             { id: 'source', label: t('devUi.source'), content: <pre>{SAMPLE_MARKDOWN}</pre> },
           ]}
         />
+      </section>
+
+      <section className={styles.section}>
+        <h2>{t('devUi.codeEditor')}</h2>
+        <CodeEditor value={sqlSample} onChange={setSqlSample} schema={{ works: ['work_id', 'name', 'style'], museums: ['museum_id', 'name', 'city'] }} label={t('devUi.codeEditor')} />
       </section>
     </>
   );

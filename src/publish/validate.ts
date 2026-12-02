@@ -18,7 +18,7 @@ export function validateContentFiles(files: readonly { path: string; text: strin
   const type = contentTypes.find((t) => first.startsWith(`${t.dir}/`));
   if (!type || relative.some((f) => !f.path.startsWith(`${type.dir}/`))) return [{ severity: 'error', file: first, message: 'not a content file' }];
   const vocab = { site: { title: '', defaultLanguage: catalog.defaultLanguage }, courses: catalog.courses, topics: [...catalog.topics, ...newTopics] };
-  const { issues, items } = type.build(relative, { vocab });
+  const { issues, items } = type.build(relative, { vocab, datasets: new Map(catalog.datasets.map((d) => [d.id, d])) });
   // Ids are unique per type: another item must not use this one's id.
   for (const item of items) {
     const clash = catalog.entries.find((e) => e.key === item.entry.key && e.source !== item.file);

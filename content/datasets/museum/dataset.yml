@@ -1,0 +1,4 @@
+title: Museum paintings
+description: Famous paintings with their artists, museums, opening hours, subjects, canvas sizes and print prices (the "atlas" database of the SQL course).
+source: MySQL dump of the course's "atlas" database (WBS Coding School).
+dump: atlas.sql

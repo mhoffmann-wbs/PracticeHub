@@ -1,0 +1,3 @@
+title: Museum paintings (test excerpt)
+description: A few rows in the shape of the course's museum database.
+dump: museum.sql

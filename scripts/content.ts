@@ -8,12 +8,15 @@ import { addMissingFrontMatterId } from '../src/content/ids.ts';
 import { formatIssue, hasErrors } from '../src/content/issues.ts';
 import { contentTypes } from '../src/content/types/index.ts';
 import { readContentFiles } from './contentFiles.ts';
+import { buildDatasetAssets } from './datasets.ts';
 
 const CONTENT_DIR = resolve('content');
 const command = process.argv[2];
 
 if (command === 'check') {
-  const { issues, catalog } = buildContent(readContentFiles(CONTENT_DIR));
+  const files = readContentFiles(CONTENT_DIR);
+  const { issues, catalog } = buildContent(files);
+  issues.push(...(await buildDatasetAssets(files)).issues);
   for (const issue of issues) console.log(formatIssue(issue));
   const errors = issues.filter((i) => i.severity === 'error').length;
   console.log(`${catalog?.entries.length ?? 0} items, ${errors} errors, ${issues.length - errors} warnings`);
