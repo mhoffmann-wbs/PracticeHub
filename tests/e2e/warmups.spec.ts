@@ -3,13 +3,18 @@ import { SEED } from '../../scripts/emulatorSeed';
 import { fakeGitHub } from './github';
 import { signIn, signUp, uniqueEmail } from './helpers';
 
-/** Replaces the code in a task's editor. */
+/**
+ * Replaces the code in a task's editor. The text goes in as one input: typed key by key, CodeMirror's
+ * Android input handling (phone project) sometimes drops keys. Escape closes the completions.
+ */
 async function write(page: Page, task: number, code: string) {
   const editor = page.getByRole('textbox', { name: `Your SQL for task ${task}` });
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Delete');
-  await editor.pressSequentially(code);
+  await page.keyboard.insertText(code);
+  await page.keyboard.press('Escape');
+  await expect(editor).toHaveText(code);
 }
 
 const task = (page: Page, title: string) => page.getByRole('region', { name: title });
