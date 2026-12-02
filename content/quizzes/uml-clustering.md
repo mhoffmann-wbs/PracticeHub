@@ -4,6 +4,7 @@ title: UML clustering
 description: What unsupervised learning can do, scaling, KMeans, PCA and t-SNE, DBSCAN and hierarchical clustering.
 courses: [data-science]
 topics: [machine-learning, unsupervised-learning, clustering, scaling, dimensionality-reduction]
+visibility: hidden
 authors: [mhoffmann-wbs]
 ---
 
