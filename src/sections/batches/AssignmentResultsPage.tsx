@@ -21,7 +21,9 @@ import { Card } from '../../ui/Card';
 import { FormError } from '../../ui/Field';
 import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
+import { CsvExport } from '../../ui/CsvExport';
 import { QuestionStats } from '../quizzes/QuestionStats';
+import { quizResultsCsv } from '../quizzes/resultsCsv';
 import { catalogKeyLoader } from '../quizzes/sources';
 import styles from './Batches.module.css';
 
@@ -127,7 +129,14 @@ function ResultsView({ item, keyData, assignment, members, attempts }: { item: Q
       </Card>
 
       <Card as="section" aria-labelledby="students-title" className={styles.progressCard}>
-        <h2 id="students-title">{t('results.students', { submitted: members.filter((m) => byUid.has(m.uid)).length, total: members.length })}</h2>
+        <div className={styles.cardHeader}>
+          <h2 id="students-title">{t('results.students', { submitted: members.filter((m) => byUid.has(m.uid)).length, total: members.length })}</h2>
+          <CsvExport
+            fileName={`${item.id}-${assignment.id}-results`}
+            rows={() => quizResultsCsv(item, results, (uid) => rows.find((r) => r.uid === uid)?.name ?? uid, t)}
+            disabled={!results.students.length}
+          />
+        </div>
         {average !== null && <p className={styles.muted}>{t('results.average', { percent: average })}</p>}
         <div className={styles.tableScroll}>
           <table className={styles.table}>

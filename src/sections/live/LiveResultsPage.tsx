@@ -21,6 +21,7 @@ import { InlineMarkdown } from '../quizzes/player/inputs';
 import { catalogKeyLoader } from '../quizzes/sources';
 import { liveAttempts, questionOf } from './hostScoring';
 import { phaseKey } from './labels';
+import { downloadCsv, preferredSeparator } from '../../lib/csv';
 import { LiveChart } from './LiveChart';
 import { QuizMissing } from './parts';
 import styles from './Live.module.css';
@@ -113,11 +114,7 @@ function ResultsView({
       const p = byUid.get(r.uid);
       return [p?.displayName ?? r.uid, p ? batchName(p.batchId) : '', r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
     });
-    const csv = [header, ...lines].map((cells) => cells.map(csvCell).join(',')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: `live-${s.contentKey.replace(/^quiz:/, '')}-${new Date(s.createdAt ?? Date.now()).toISOString().slice(0, 10)}.csv` });
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`live-${s.contentKey.replace(/^quiz:/, '')}-${new Date(s.createdAt ?? Date.now()).toISOString().slice(0, 10)}.csv`, [header, ...lines], preferredSeparator(i18n.language));
   };
 
   return (
@@ -177,11 +174,4 @@ function ResultsView({
       </Card>
     </>
   );
-}
-
-/** One CSV cell; quoted when needed, and guarded against spreadsheet formulas. */
-function csvCell(value: string | number): string {
-  let text = String(value);
-  if (/^[=+\-@]/.test(text) && typeof value === 'string') text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }

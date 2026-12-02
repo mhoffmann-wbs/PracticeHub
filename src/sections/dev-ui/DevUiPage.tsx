@@ -5,6 +5,7 @@ import { usePageTitle } from '../../app/usePageTitle';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { CodeEditor } from '../../ui/CodeEditor';
+import { CsvExport } from '../../ui/CsvExport';
 import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { Markdown } from '../../ui/Markdown';
@@ -130,6 +131,17 @@ export function DevUiPage() {
           tabs={[
             { id: 'rendered', label: t('devUi.rendered'), content: <Markdown source={SAMPLE_MARKDOWN} /> },
             { id: 'source', label: t('devUi.source'), content: <pre>{SAMPLE_MARKDOWN}</pre> },
+          ]}
+        />
+      </section>
+
+      <section className={styles.section}>
+        <h2>{t('devUi.csvExport')}</h2>
+        <CsvExport
+          fileName="sample"
+          rows={() => [
+            ['Name', 'Score'],
+            ['Ada', 87.5],
           ]}
         />
       </section>

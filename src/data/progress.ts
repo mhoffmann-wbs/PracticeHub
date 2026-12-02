@@ -23,7 +23,7 @@ const emit = () => listeners.forEach((l) => l());
 function watchSummary(uid: string) {
   if (state?.uid === uid) return;
   stopSummary?.();
-  state = { uid, summary: { items: {}, totalTimeSec: 0 }, loaded: false };
+  state = { uid, summary: { items: {}, totalTimeSec: 0, batches: [] }, loaded: false };
   stopSummary = onSnapshot(
     doc(firebase().db, 'summaries', uid),
     (snap) => {
@@ -50,7 +50,7 @@ export function useProgressSummary(): { loaded: boolean; summary: Summary } {
     () => state,
   );
   return useMemo(
-    () => (snapshot && snapshot.uid === uid ? { loaded: snapshot.loaded, summary: snapshot.summary } : { loaded: !uid, summary: { items: {}, totalTimeSec: 0 } }),
+    () => (snapshot && snapshot.uid === uid ? { loaded: snapshot.loaded, summary: snapshot.summary } : { loaded: !uid, summary: { items: {}, totalTimeSec: 0, batches: [] } }),
     [snapshot, uid],
   );
 }

@@ -52,7 +52,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 9 | [Flashcards](plan/09-flashcards.md) | done ✅ |
 | 10 | [Warmups: SQL](plan/10-warmups-sql.md) | done ✅ |
 | 11 | [Warmups: Python](plan/11-warmups-python.md) | done ✅ |
-| 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | open |
+| 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | done ✅ |
 | 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | open |
 | 14 | [Report a problem](plan/14-report-problem.md) | open |
 | 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | open |

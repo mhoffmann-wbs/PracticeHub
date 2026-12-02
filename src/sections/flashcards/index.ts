@@ -15,5 +15,5 @@ export const flashcardsSection: Section = {
     { path: ':id', lazy: async () => ({ Component: (await import('./PackPages')).CatalogPackPage }) },
   ],
   nav: { icon: Layers, labelKey: 'nav.flashcards', order: 20 },
-  contentTypes: [{ type: 'cards', icon: Layers, labelKey: 'types.cards', href: (id) => `/flashcards/${id}`, listHref: '/flashcards' }],
+  contentTypes: [{ type: 'cards', icon: Layers, labelKey: 'types.cards', href: (id) => `/flashcards/${id}`, listHref: '/flashcards', dashboard: async () => (await import('./Dashboard')).cardsDashboard }],
 };

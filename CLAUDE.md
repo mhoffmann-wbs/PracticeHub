@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Early build: steps 1–11 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material; accounts, batches, instructors, Firestore security rules; progress tracking; self-paced quizzes with player, history, editor, sharing and Mentimeter import; publishing from the app as GitHub pull requests; hidden content shared with batches, timed quizzes with re-scored results; live quizzes with presenter view, host controls, leaderboard, reactions and Q&A; flashcard packs with spaced repetition, browsing, importers and an editor; SQL warmups on a museum dataset that run in the browser (sql.js), with checking, importer and editor; Python warmups in Pyodide with a notebook namespace, plots, variable/output/assert checks, a notebook importer and CSV datasets). The instructor dashboard comes next (step 12). The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
+Early build: steps 1–12 are done (app shell, design system, i18n, section registry, CI/CD; content pipeline, catalog, search, read-only learning material; accounts, batches, instructors, Firestore security rules; progress tracking; self-paced quizzes with player, history, editor, sharing and Mentimeter import; publishing from the app as GitHub pull requests; hidden content shared with batches, timed quizzes with re-scored results; live quizzes with presenter view, host controls, leaderboard, reactions and Q&A; flashcard packs with spaced repetition, browsing, importers and an editor; SQL warmups on a museum dataset that run in the browser (sql.js), with checking, importer and editor; Python warmups in Pyodide with a notebook namespace, plots, variable/output/assert checks, a notebook importer and CSV datasets; the instructor dashboard with a students × items overview, student and item pages, weak topics, inactive students and CSV exports). The Today page with streaks, XP and badges comes next (step 13). The step-by-step plan is [docs/PLAN.md](docs/PLAN.md), with one file per step in [docs/plan/](docs/plan/) and the cross-cutting design in [docs/architecture.md](docs/architecture.md). Work through the steps in order, mark them done in PLAN.md as they land, add new ideas to its "Ideas not yet scheduled" section, and keep this file and the architecture doc in step with the code.
 
 ## Commands
 
@@ -26,7 +26,7 @@ npm run import:mentimeter -- export.xlsx content/quizzes/x.md --title "Title" --
 npm run rules:build                    # regenerate firestore.rules after editing scripts/rules/firestore.rules.tmpl or content/instructors.yml (commit it)
 npm run test:rules                     # security rules tests against the Firestore emulator
 npm run emulators                      # local Auth + Firestore emulators (keep running), then:
-npm run emulators:seed                 #   test accounts (password practice-hub-2026), batch DS-2026-09, batch password practice2026
+npm run emulators:seed                 #   test accounts (password practice-hub-2026), batch DS-2026-09 (batch password practice2026), a class of 30 in DS-2026-11
 VITE_USE_EMULATORS=1 npm run dev       #   the app against the emulators
 ```
 
@@ -61,7 +61,8 @@ Static site on GitHub Pages; content as Markdown with YAML front matter in the r
 - Flashcard review state goes through `useLibraryReview`/`useOwnReview` (`src/sections/flashcards/review.ts`): progress details plus a browser cache merged per card by change time. Pack format changes go through `src/content/cards/parse.ts` and `serialize.ts` together (they must round-trip, a test checks the fixture byte for byte).
 - Correct answers must never appear in the built item JSON; they go to the `.key.json` files (`splitQuiz`; a test checks it). Quiz logic lives in `src/content/quiz/` (Node-safe); every format change goes through `parse.ts` and `serialize.ts` together (they must round-trip) and `content/README.md`.
 - Effects use block bodies (`useEffect(() => { … })`) or `void`: an expression body returns its value to React as the cleanup (ESLint enforces this).
-- Keep Firestore reads and writes cheap (debounced progress, one summary document per student, see [docs/architecture.md](docs/architecture.md#quotas)).
+- Keep Firestore reads and writes cheap (debounced progress, one summary document per student, see [docs/architecture.md](docs/architecture.md#quotas)). Dashboard views find a batch's students through `summaries/{uid}.batches` (kept up to date by the student's session), not the members collection; drill-down reads happen only on the page that needs them.
+- Content types add dashboard parts through `SectionContentType.dashboard` (`src/app/dashboard.ts`: `StudentItem`, `ItemInsights`), not by special-casing types in `src/sections/batches/`. CSV exports go through `src/lib/csv.ts` / `CsvExport`.
 - Every UI string in `src/i18n/locales/{en,de}.json`; hash routing; assets via Vite imports or `import.meta.env.BASE_URL` (the base path comes from the deploy workflow, the repo owner isn't fixed).
 - Browser storage keys start with `ph.` and are zod-validated on load.
 

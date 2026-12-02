@@ -1,7 +1,7 @@
 import { Archive, ArchiveRestore, ArrowLeft, CalendarPlus, Copy, KeyRound, Pencil, Trash2, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, NavLink, useParams } from 'react-router';
 import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
 import { useVocabulary } from '../../catalog/useCatalog';
@@ -33,27 +33,38 @@ import { useBatchAssignments } from '../../data/assignments';
 import type { Assignment } from '../../data/assignmentModel';
 import { BatchAssignments } from './BatchAssignments';
 import { BatchForm } from './BatchForm';
-import { BatchProgress } from './BatchProgress';
 import styles from './Batches.module.css';
 import { RequireInstructor } from '../../app/RequireInstructor';
+import { useBatchStudents } from '../../data/dashboard';
+import { Overview } from './dashboard/Overview';
+import { Topics } from './dashboard/Topics';
+import { useColumns } from './dashboard/useDashboard';
+import dashboardStyles from './dashboard/Dashboard.module.css';
 
-export function BatchPage() {
+type View = 'overview' | 'topics' | 'manage';
+
+/** A batch: the dashboard (overview, weak topics) and managing members, passwords and assignments. */
+function BatchPage({ view }: { view: View }) {
   const { batchId = '' } = useParams();
   return (
     <RequireInstructor>
-      <WithCatalog>{(catalog) => <BatchLoader catalog={catalog} batchId={batchId} />}</WithCatalog>
+      <WithCatalog>{(catalog) => <BatchLoader catalog={catalog} batchId={batchId} view={view} />}</WithCatalog>
     </RequireInstructor>
   );
 }
 
-function BatchLoader({ catalog, batchId }: { catalog: Catalog; batchId: string }) {
+export const BatchOverviewPage = () => <BatchPage view="overview" />;
+export const BatchTopicsPage = () => <BatchPage view="topics" />;
+export const BatchManagePage = () => <BatchPage view="manage" />;
+
+function BatchLoader({ catalog, batchId, view }: { catalog: Catalog; batchId: string; view: View }) {
   const batch = useBatch(batchId);
   if (batch.status === 'loading') return <Skeleton lines={6} height={20} />;
   if (batch.status === 'error' || !batch.data) return <NotFound />;
-  return <BatchView catalog={catalog} batch={batch.data} />;
+  return <BatchView catalog={catalog} batch={batch.data} view={view} />;
 }
 
-function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
+function BatchView({ catalog, batch, view }: { catalog: Catalog; batch: Batch; view: View }) {
   const { t, i18n } = useTranslation();
   const vocab = useVocabulary(catalog);
   usePageTitle(batch.name);
@@ -95,13 +106,28 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
         </div>
       </div>
       {batch.archived && <p className={styles.notice}>{t('batch.archivedHint')}</p>}
-
-      <div className={styles.columns}>
-        <JoinCodes batch={batch} locale={i18n.language} />
-        <Members batch={batch} locale={i18n.language} />
-      </div>
-      <BatchAssignments catalog={catalog} batch={batch} assignments={assignments} />
-      <MembersProgress catalog={catalog} batchId={batch.id} assignments={assignments.status === 'ready' ? assignments.data : []} />
+      <nav className={dashboardStyles.tabs} aria-label={t('dashboard.views')}>
+        <NavLink to={`/batches/${batch.id}`} end>
+          {t('dashboard.tabOverview')}
+        </NavLink>
+        <NavLink to={`/batches/${batch.id}/topics`}>{t('dashboard.tabTopics')}</NavLink>
+        <NavLink to={`/batches/${batch.id}/manage`}>{t('dashboard.tabManage')}</NavLink>
+      </nav>
+      {view === 'manage' ? (
+        <>
+          <div className={styles.columns}>
+            <JoinCodes batch={batch} locale={i18n.language} />
+            <Members batch={batch} locale={i18n.language} />
+          </div>
+          <BatchAssignments catalog={catalog} batch={batch} assignments={assignments} />
+        </>
+      ) : assignments.status === 'ready' ? (
+        <Dashboard catalog={catalog} batchId={batch.id} assignments={assignments.data} view={view} />
+      ) : assignments.status === 'error' ? (
+        <p role="alert">{t('dashboard.loadError')}</p>
+      ) : (
+        <Skeleton lines={8} />
+      )}
 
       {editing && (
         <BatchForm
@@ -117,9 +143,24 @@ function BatchView({ catalog, batch }: { catalog: Catalog; batch: Batch }) {
   );
 }
 
-function MembersProgress({ catalog, batchId, assignments }: { catalog: Catalog; batchId: string; assignments: Assignment[] }) {
-  const members = useMembers(batchId);
-  return members.status === 'ready' ? <BatchProgress catalog={catalog} members={members.data} assignments={assignments} /> : null;
+/** The dashboard reads the students' summaries (one document each) and nothing else. */
+function Dashboard({ catalog, batchId, assignments, view }: { catalog: Catalog; batchId: string; assignments: Assignment[]; view: 'overview' | 'topics' }) {
+  const { t } = useTranslation();
+  const [students, reload] = useBatchStudents(batchId);
+  const columns = useColumns(catalog, assignments);
+  if (students.status === 'error') {
+    return (
+      <p role="alert">
+        {t('dashboard.loadError')} <Button size="s" onClick={reload}>{t('catalog.retry')}</Button>
+      </p>
+    );
+  }
+  if (students.status === 'loading') return <Skeleton lines={8} />;
+  return view === 'topics' ? (
+    <Topics catalog={catalog} batchId={batchId} columns={columns} data={students.data} />
+  ) : (
+    <Overview catalog={catalog} batchId={batchId} columns={columns} data={students.data} reload={reload} />
+  );
 }
 
 function JoinCodes({ batch, locale }: { batch: Batch; locale: string }) {

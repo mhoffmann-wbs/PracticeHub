@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectionGroup, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, collectionGroup, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { asAdmin, SEED } from '../../scripts/emulatorSeed';
 import { signIn, signUp, uniqueEmail } from './helpers';
 
@@ -91,10 +91,17 @@ test('an instructor creates a batch and sees a new student join', async ({ page,
   const student = await browser.newPage();
   await signUp(student, uniqueEmail('joiner'), 'Linus', code);
   await expect(student.getByText(`You joined ${name}.`)).toBeVisible();
+  // The student's session lists the batch in their summary, which the overview queries.
+  const batchId = page.url().match(/batches\/([^/]+)\/manage/)![1]!;
+  await expect
+    .poll(async () => asAdmin(async (db) => (await getDocs(query(collection(db, 'summaries'), where('batches', 'array-contains', batchId)))).docs.map((d) => d.data().name)), { timeout: 20_000 })
+    .toEqual(['Linus']);
   await student.close();
 
   await expect(page.getByRole('heading', { name: '1 member' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Linus', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Overview' }).click();
+  await expect(page.getByRole('region', { name: 'Progress per student and item' }).getByRole('link', { name: 'Linus' })).toBeVisible();
 });
 
 test('students cannot open instructor pages', async ({ page }) => {

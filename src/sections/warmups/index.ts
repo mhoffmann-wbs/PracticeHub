@@ -12,5 +12,5 @@ export const warmupsSection: Section = {
     { path: ':id', lazy: async () => ({ Component: (await import('./WarmupPage')).WarmupPage }) },
   ],
   nav: { icon: SquareTerminal, labelKey: 'nav.warmups', order: 30 },
-  contentTypes: [{ type: 'warmup', icon: SquareTerminal, labelKey: 'types.warmup', href: (id) => `/warmups/${id}`, listHref: '/warmups' }],
+  contentTypes: [{ type: 'warmup', icon: SquareTerminal, labelKey: 'types.warmup', href: (id) => `/warmups/${id}`, listHref: '/warmups', dashboard: async () => (await import('./Dashboard')).warmupDashboard }],
 };

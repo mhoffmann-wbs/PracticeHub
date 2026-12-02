@@ -65,7 +65,7 @@ function BatchList({ catalog }: { catalog: Catalog }) {
           title={t('batch.new')}
           submitLabel={t('batch.create')}
           onClose={() => setCreating(false)}
-          onSubmit={async (input) => navigate(`/batches/${await createBatch(input)}`)}
+          onSubmit={async (input) => navigate(`/batches/${await createBatch(input)}/manage`)}
         />
       )}
     </>

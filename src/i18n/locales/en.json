@@ -101,7 +101,8 @@
     "tabsAndMarkdown": "Tabs and Markdown",
     "rendered": "Rendered",
     "source": "Source",
-    "codeEditor": "Code editor"
+    "codeEditor": "Code editor",
+    "csvExport": "CSV export"
   },
   "types": {
     "material": "Material",
@@ -287,10 +288,7 @@
     }
   },
   "batchProgress": {
-    "title": "Progress",
-    "never": "not yet",
-    "cellHint": "{{done}} done, {{started}} started, {{total}} available",
-    "legend": "Done out of available per content type; (+n) = started but not done yet. Practice time counts only while the page is open and in use."
+    "never": "not yet"
   },
   "time": {
     "underMinute": "< 1 min",
@@ -1118,5 +1116,140 @@
     "pythonOk": "the solution runs and passes its check.",
     "pythonFails": "the solution doesn't pass its own check:",
     "pythonError": "the solution fails:"
+  },
+  "dashboard": {
+    "views": "Batch views",
+    "tabOverview": "Overview",
+    "tabTopics": "Weak topics",
+    "tabManage": "Members & passwords",
+    "overview_one": "{{count}} student",
+    "overview_other": "{{count}} students",
+    "loadError": "This couldn't be loaded. Check your connection and try again.",
+    "loading": "Loading…",
+    "noStudents": "No students yet. Share a batch password (Members & passwords); students show up here once they have joined.",
+    "matrixLabel": "Progress per student and item",
+    "completion": "Completion",
+    "score": "Score",
+    "done": "Done",
+    "doneOf": "Done",
+    "minutes": "Minutes",
+    "item": "Item",
+    "details": "Details",
+    "assigned": "assigned",
+    "notStarted": "not started",
+    "scoreOf": "{{score}} / {{max}}",
+    "batchTotals": "Batch",
+    "cellHint": "{{name}} · {{title}}: {{percent}} %, {{time}}",
+    "cellNotStarted": "{{name}} · {{title}}: not started",
+    "itemTotals": "{{opened}} opened · {{completed}} done",
+    "itemTotalsHint": "{{opened}} of {{total}} opened, {{completed}} done",
+    "legend": "Completion:",
+    "legendScore": "Small number: score (quizzes); ✓ done.",
+    "reads_one": "Loaded from {{count}} document.",
+    "reads_other": "Loaded from {{count}} documents.",
+    "refresh": "Refresh",
+    "filter": {
+      "type": "Type",
+      "all": "All",
+      "from": "Active from",
+      "to": "Active until",
+      "assignedOnly": "Assigned only"
+    },
+    "sort": {
+      "label": "Sort by",
+      "name": "Name",
+      "activity": "Last activity",
+      "completion": "Completion",
+      "score": "Score"
+    },
+    "inactive": {
+      "title": "Inactive students",
+      "days": "No practice for",
+      "option_one": "{{count}} day",
+      "option_other": "{{count}} days",
+      "none_one": "Everyone practised in the last day.",
+      "none_other": "Everyone practised in the last {{count}} days.",
+      "since": "last active {{when}}",
+      "never": "never practised"
+    },
+    "topics": {
+      "title": "Weak topics",
+      "intro": "Per topic tag of the batch's items: correctness (scores, or each question's result with question-level results) and completion (not started counts as 0). Weakest first.",
+      "loadQuestions": "Use question-level results",
+      "byQuestion_one": "Question-level results from {{count}} quiz attempt.",
+      "byQuestion_other": "Question-level results from {{count}} quiz attempts.",
+      "topic": "Topic",
+      "correctness": "Correctness",
+      "samples": "Results",
+      "items": "Items",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
+      "sampleCount_one": "{{count}} result",
+      "sampleCount_other": "{{count}} results",
+      "none": "No topics to show yet.",
+      "followUp": "A topic's page lists everything tagged with it; share an item with the batch from its page as a follow-up.",
+      "heatmap": "Topics × students",
+      "heatmapIntro": "Correctness per student and topic; – where there is no scored result yet.",
+      "legend": "Correctness:"
+    },
+    "student": {
+      "timePerSection": "Time per section",
+      "openedDone": "Items",
+      "nothingYet": "Nothing practised yet.",
+      "inProgress_one": "In progress ({{count}})",
+      "inProgress_other": "In progress ({{count}})",
+      "completed_one": "Completed ({{count}})",
+      "completed_other": "Completed ({{count}})",
+      "none": "None.",
+      "attempts_one": "Quiz attempts ({{count}})",
+      "attempts_other": "Quiz attempts ({{count}})",
+      "mode": "Mode",
+      "modes": {
+        "self": "self-paced",
+        "timed": "timed",
+        "live": "live"
+      },
+      "timeline": "Recent activity",
+      "event": {
+        "opened": "Opened {{title}}",
+        "completed": "Completed {{title}}",
+        "attempt": "Submitted {{title}}"
+      }
+    },
+    "itemPage": {
+      "open": "Open",
+      "insights": "Results across the batch",
+      "students": "{{opened}} of {{total}} students opened it"
+    },
+    "quiz": {
+      "noAttempts": "no attempts",
+      "attempts_one": "{{count}} attempt",
+      "attempts_other": "{{count}} attempts",
+      "latest": "latest {{points}} / {{max}} ({{percent}} %)",
+      "best": "best {{percent}} %",
+      "summary": "{{attempted}} of {{total}} students attempted it (latest attempt each, scored again with the answer key)"
+    },
+    "cards": {
+      "student": "{{learned}} of {{total}} cards learned · {{reviewed}} reviewed · {{due}} due",
+      "summary": "{{opened}} of {{total}} students opened the pack ({{cards}} cards).",
+      "hardest": "Hardest cards",
+      "noLapses": "No card has been forgotten yet (\"Again\" on a card already learned).",
+      "cardStats": "forgotten {{lapses}}× · reviewed by {{reviewed}} · learned by {{learned}}"
+    },
+    "warmup": {
+      "student": "{{solved}} of {{total}} tasks solved · {{checks}} checks · {{viewed}} solutions viewed",
+      "summary": "{{opened}} of {{total}} students opened the warmup.",
+      "tasks": "Tasks, those with the most failed checks and viewed solutions first",
+      "task": "Task",
+      "solved": "Solved by",
+      "failed": "Failed checks",
+      "viewed": "Solution viewed by"
+    }
+  },
+  "csv": {
+    "download": "Download CSV",
+    "format": "CSV format",
+    "comma": "Comma (Google Sheets, Excel)",
+    "semicolon": "Semicolon (German Excel)"
   }
 }

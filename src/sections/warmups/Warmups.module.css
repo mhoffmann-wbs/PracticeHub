@@ -453,3 +453,8 @@
   overflow-wrap: anywhere;
   font-size: var(--text-s);
 }
+.caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}

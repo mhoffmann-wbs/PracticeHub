@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, increment, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -79,6 +79,17 @@ describe('summaries', () => {
     await assertFails(updateDoc(ref, { totalTimeSec: 0, lastActiveAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { badge: 'gold', lastActiveAt: serverTimestamp() }));
     await assertFails(setDoc(doc(as(OTHER), 'summaries/ada'), summary()));
+  });
+
+  it('carries the student’s batches and name, which instructors query by batch', async () => {
+    const ref = doc(as(STUDENT), 'summaries/ada');
+    await assertSucceeds(setDoc(ref, summary({ batches: ['ds'], name: 'Ada' })));
+    await assertSucceeds(setDoc(ref, { batches: ['ds', 'da'], name: 'Ada L.', lastActiveAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(ref, { batches: 'ds', lastActiveAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(ref, { name: '', lastActiveAt: serverTimestamp() }, { merge: true }));
+    await assertFails(setDoc(ref, { batches: Array.from({ length: 21 }, (_, i) => `b${i}`), lastActiveAt: serverTimestamp() }, { merge: true }));
+    await assertSucceeds(getDocs(query(collection(instructor(), 'summaries'), where('batches', 'array-contains', 'ds'))));
+    await assertFails(getDocs(query(collection(as(OTHER), 'summaries'), where('batches', 'array-contains', 'ds'))));
   });
 
   it('instructors read every summary; students only their own', async () => {

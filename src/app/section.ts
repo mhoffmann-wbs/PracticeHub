@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
+import type { ContentDashboard } from './dashboard';
 
 /** Who is using the app; 'guest' is signed out (only when accounts are enabled). */
 export type Role = 'guest' | 'student' | 'instructor';
@@ -18,7 +19,7 @@ export interface SectionNav {
 /**
  * A top-level area of the app. Sections register themselves in sections.ts; the shell builds
  * navigation and routes from that list, so adding a section never changes the layout.
- * Later steps extend this interface (progress, dashboard columns, Today contributions).
+ * Later steps extend this interface (dashboard parts per content type, Today contributions).
  */
 export interface Section {
   id: string;
@@ -46,6 +47,8 @@ export interface SectionContentType {
   href: (id: string) => string;
   /** Route of the list of all items of this type. */
   listHref: string;
+  /** Its parts of the instructor dashboard, loaded when a dashboard page needs them. */
+  dashboard?: () => Promise<ContentDashboard>;
 }
 
 export interface NavEntry extends SectionNav {

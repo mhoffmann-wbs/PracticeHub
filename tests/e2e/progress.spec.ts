@@ -33,12 +33,13 @@ test('opening and finishing material shows up in Progress and on the cards', asy
   await expect(page.getByRole('button', { name: 'Mark as done' })).toBeVisible();
 });
 
-test('instructors see each member’s progress on the batch page', async ({ page }) => {
+test('instructors see each member’s progress on the batch overview', async ({ page }) => {
   await signIn(page, SEED.instructor.email, `./#/batches/${SEED.batch.id}`);
-  const progress = page.getByRole('region', { name: 'Progress' });
-  const row = progress.getByRole('row', { name: new RegExp(`^${SEED.student.name}`) });
-  // One column per content type (quizzes first); Ada's progress is on material.
-  await expect(row.getByRole('cell', { name: '1 / 2 (+1)' })).toBeVisible();
+  const matrix = page.getByRole('region', { name: 'Progress per student and item' });
+  const row = matrix.getByRole('row', { name: new RegExp(`^${SEED.student.name}`) });
+  // Ada finished one material page (✓) and is half-way through the other; 14 minutes in all.
+  await expect(row.getByRole('cell', { name: '✓' })).toBeVisible();
+  await expect(row.getByRole('cell', { name: '50 %' })).toBeVisible();
   await expect(row.getByRole('cell', { name: '14 min' })).toBeVisible();
 });
 

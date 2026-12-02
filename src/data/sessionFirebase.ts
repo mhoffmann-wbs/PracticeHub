@@ -5,6 +5,7 @@ import { readStored, writeStored } from '../lib/storage';
 import { firebase } from './firebase';
 import type { Assignment } from './assignmentModel';
 import type { LiveNotice } from './liveModel';
+import { parseSummary } from './progressSchemas';
 import { batchSchema, liveNoticeSchema, parseAssignment, profileSchema, type Batch } from './schemas';
 import { patchSession, setSession, type Role, type SessionUser } from './session';
 
@@ -57,15 +58,70 @@ export async function duringSignUp<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Keeps summaries/{uid}.batches and .name in step with the confirmed memberships and the
+ * profile: instructors' overviews find a batch's students by querying summaries. Reads the
+ * summary once per sign-in and writes only when something differs (joining, leaving, being
+ * removed, renaming).
+ */
+function rosterSync(uid: string) {
+  const ref = doc(firebase().db, 'summaries', uid);
+  let ids: string[] | undefined;
+  let name: string | undefined;
+  let stored: { batches: string[]; name?: string } | null | undefined;
+  let running = false;
+  let again = false;
+  const sync = async () => {
+    if (ids === undefined || name === undefined) return;
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    try {
+      stored ??= await getDoc(ref).then((snap) => (snap.exists() ? parseSummary(snap.data()) : null));
+      const batches = [...ids].sort();
+      const same = stored && [...stored.batches].sort().join() === batches.join() && stored.name === name;
+      // Nothing to say about students in no batch who never practised.
+      if (!same && (stored || batches.length)) {
+        await setDoc(ref, { batches, name, lastActiveAt: serverTimestamp(), ...(stored ? {} : { items: {}, totalTimeSec: 0 }) }, { merge: true });
+        stored = { batches, name };
+      }
+    } catch {
+      // Offline or signed out meanwhile: the next session tries again.
+    } finally {
+      running = false;
+      if (again) {
+        again = false;
+        void sync();
+      }
+    }
+  };
+  return {
+    batches(next: string[]) {
+      ids = next;
+      void sync();
+    },
+    name(next: string) {
+      name = next.slice(0, 60) || 'Student';
+      void sync();
+    },
+  };
+}
+
 function watchUser(user: User) {
   const { db } = firebase();
+  const roster = rosterSync(user.uid);
   setSession({ status: 'signedIn', user: toSessionUser(user), role: readStored(roleKey(user.uid), roleSchema) ?? 'student', batches: [] });
   void fetchRole(user.uid).then((role) => patchSession({ role }));
 
   stopUserListeners.push(
     onSnapshot(doc(db, 'users', user.uid), (snap) => {
       const parsed = profileSchema.safeParse(snap.data());
-      if (parsed.success) patchSession({ profile: parsed.data });
+      if (parsed.success) {
+        patchSession({ profile: parsed.data });
+        roster.name(parsed.data.displayName);
+      }
       else if (!snap.exists() && !snap.metadata.fromCache && !signUpInProgress) void createMissingProfile(user);
     }),
   );
@@ -81,6 +137,8 @@ function watchUser(user: User) {
   stopUserListeners.push(
     onSnapshot(collection(db, 'users', user.uid, 'batches'), { includeMetadataChanges: true }, (snap) => {
       const ids = snap.docs.filter((d) => !d.metadata.hasPendingWrites).map((d) => d.id);
+      // Only once the server has answered: a cached list may be out of date.
+      if (!snap.metadata.fromCache) roster.batches(ids);
       // Metadata-only changes (a write confirmed) keep the same batches: nothing to redo.
       if (ids.join() === listening) return;
       listening = ids.join();

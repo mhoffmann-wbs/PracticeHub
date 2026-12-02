@@ -101,7 +101,8 @@
     "tabsAndMarkdown": "Tabs und Markdown",
     "rendered": "Gerendert",
     "source": "Quelltext",
-    "codeEditor": "Code-Editor"
+    "codeEditor": "Code-Editor",
+    "csvExport": "CSV-Export"
   },
   "types": {
     "material": "Material",
@@ -287,10 +288,7 @@
     }
   },
   "batchProgress": {
-    "title": "Fortschritt",
-    "never": "noch nicht",
-    "cellHint": "{{done}} erledigt, {{started}} begonnen, {{total}} verfügbar",
-    "legend": "Erledigt von verfügbar pro Inhaltsart; (+n) = begonnen, aber noch nicht erledigt. Übungszeit zählt nur, solange die Seite offen ist und benutzt wird."
+    "never": "noch nicht"
   },
   "time": {
     "underMinute": "< 1 Min.",
@@ -1118,5 +1116,140 @@
     "pythonOk": "Die Lösung läuft und besteht ihre Prüfung.",
     "pythonFails": "Die Lösung besteht ihre eigene Prüfung nicht:",
     "pythonError": "Die Lösung schlägt fehl:"
+  },
+  "dashboard": {
+    "views": "Ansichten der Gruppe",
+    "tabOverview": "Überblick",
+    "tabTopics": "Schwache Themen",
+    "tabManage": "Mitglieder & Passwörter",
+    "overview_one": "{{count}} Person",
+    "overview_other": "{{count}} Personen",
+    "loadError": "Das konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal.",
+    "loading": "Wird geladen …",
+    "noStudents": "Noch keine Teilnehmenden. Teile ein Gruppenpasswort (Mitglieder & Passwörter); wer beigetreten ist, erscheint hier.",
+    "matrixLabel": "Fortschritt pro Person und Inhalt",
+    "completion": "Fortschritt",
+    "score": "Punkte",
+    "done": "Erledigt",
+    "doneOf": "Erledigt",
+    "minutes": "Minuten",
+    "item": "Inhalt",
+    "details": "Details",
+    "assigned": "zugewiesen",
+    "notStarted": "nicht begonnen",
+    "scoreOf": "{{score}} / {{max}}",
+    "batchTotals": "Gruppe",
+    "cellHint": "{{name}} · {{title}}: {{percent}} %, {{time}}",
+    "cellNotStarted": "{{name}} · {{title}}: nicht begonnen",
+    "itemTotals": "{{opened}} geöffnet · {{completed}} erledigt",
+    "itemTotalsHint": "{{opened}} von {{total}} geöffnet, {{completed}} erledigt",
+    "legend": "Fortschritt:",
+    "legendScore": "Kleine Zahl: Punkte (Quizze); ✓ erledigt.",
+    "reads_one": "Aus {{count}} Dokument geladen.",
+    "reads_other": "Aus {{count}} Dokumenten geladen.",
+    "refresh": "Aktualisieren",
+    "filter": {
+      "type": "Art",
+      "all": "Alle",
+      "from": "Aktiv ab",
+      "to": "Aktiv bis",
+      "assignedOnly": "Nur zugewiesene"
+    },
+    "sort": {
+      "label": "Sortieren nach",
+      "name": "Name",
+      "activity": "Letzte Aktivität",
+      "completion": "Fortschritt",
+      "score": "Punkte"
+    },
+    "inactive": {
+      "title": "Inaktive Teilnehmende",
+      "days": "Nicht geübt seit",
+      "option_one": "{{count}} Tag",
+      "option_other": "{{count}} Tagen",
+      "none_one": "Alle haben am letzten Tag geübt.",
+      "none_other": "Alle haben in den letzten {{count}} Tagen geübt.",
+      "since": "zuletzt aktiv {{when}}",
+      "never": "hat noch nie geübt"
+    },
+    "topics": {
+      "title": "Schwache Themen",
+      "intro": "Pro Themen-Tag der Inhalte der Gruppe: Richtigkeit (Punkte, oder mit Ergebnissen pro Frage das Ergebnis jeder Frage) und Fortschritt (nicht begonnen zählt als 0). Schwächste zuerst.",
+      "loadQuestions": "Ergebnisse pro Frage verwenden",
+      "byQuestion_one": "Ergebnisse pro Frage aus {{count}} Quiz-Versuch.",
+      "byQuestion_other": "Ergebnisse pro Frage aus {{count}} Quiz-Versuchen.",
+      "topic": "Thema",
+      "correctness": "Richtigkeit",
+      "samples": "Ergebnisse",
+      "items": "Inhalte",
+      "itemCount_one": "{{count}} Inhalt",
+      "itemCount_other": "{{count}} Inhalte",
+      "sampleCount_one": "{{count}} Ergebnis",
+      "sampleCount_other": "{{count}} Ergebnisse",
+      "none": "Noch keine Themen zu zeigen.",
+      "followUp": "Die Seite eines Themas listet alles, was damit getaggt ist; teile einen Inhalt von seiner Seite aus als Nachbereitung mit der Gruppe.",
+      "heatmap": "Themen × Teilnehmende",
+      "heatmapIntro": "Richtigkeit pro Person und Thema; – wo es noch kein bewertetes Ergebnis gibt.",
+      "legend": "Richtigkeit:"
+    },
+    "student": {
+      "timePerSection": "Zeit pro Bereich",
+      "openedDone": "Inhalte",
+      "nothingYet": "Noch nichts geübt.",
+      "inProgress_one": "Begonnen ({{count}})",
+      "inProgress_other": "Begonnen ({{count}})",
+      "completed_one": "Erledigt ({{count}})",
+      "completed_other": "Erledigt ({{count}})",
+      "none": "Keine.",
+      "attempts_one": "Quiz-Versuche ({{count}})",
+      "attempts_other": "Quiz-Versuche ({{count}})",
+      "mode": "Modus",
+      "modes": {
+        "self": "selbstständig",
+        "timed": "mit Zeitlimit",
+        "live": "live"
+      },
+      "timeline": "Letzte Aktivität",
+      "event": {
+        "opened": "{{title}} geöffnet",
+        "completed": "{{title}} erledigt",
+        "attempt": "{{title}} abgegeben"
+      }
+    },
+    "itemPage": {
+      "open": "Öffnen",
+      "insights": "Ergebnisse der Gruppe",
+      "students": "{{opened}} von {{total}} haben es geöffnet"
+    },
+    "quiz": {
+      "noAttempts": "keine Versuche",
+      "attempts_one": "{{count}} Versuch",
+      "attempts_other": "{{count}} Versuche",
+      "latest": "zuletzt {{points}} / {{max}} ({{percent}} %)",
+      "best": "bestes {{percent}} %",
+      "summary": "{{attempted}} von {{total}} haben es versucht (jeweils der letzte Versuch, neu bewertet mit dem Lösungsschlüssel)"
+    },
+    "cards": {
+      "student": "{{learned}} von {{total}} Karten gelernt · {{reviewed}} wiederholt · {{due}} fällig",
+      "summary": "{{opened}} von {{total}} haben das Paket geöffnet ({{cards}} Karten).",
+      "hardest": "Schwierigste Karten",
+      "noLapses": "Noch keine Karte wurde vergessen („Nochmal“ bei einer schon gelernten Karte).",
+      "cardStats": "{{lapses}}× vergessen · von {{reviewed}} wiederholt · von {{learned}} gelernt"
+    },
+    "warmup": {
+      "student": "{{solved}} von {{total}} Aufgaben gelöst · {{checks}} Prüfungen · {{viewed}} Lösungen angesehen",
+      "summary": "{{opened}} von {{total}} haben das Warm-up geöffnet.",
+      "tasks": "Aufgaben, die mit den meisten fehlgeschlagenen Prüfungen und angesehenen Lösungen zuerst",
+      "task": "Aufgabe",
+      "solved": "Gelöst von",
+      "failed": "Fehlgeschlagene Prüfungen",
+      "viewed": "Lösung angesehen von"
+    }
+  },
+  "csv": {
+    "download": "CSV herunterladen",
+    "format": "CSV-Format",
+    "comma": "Komma (Google Sheets, Excel)",
+    "semicolon": "Semikolon (deutsches Excel)"
   }
 }
