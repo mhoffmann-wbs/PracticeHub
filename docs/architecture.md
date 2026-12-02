@@ -23,7 +23,7 @@ GitHub repo ──(GitHub Actions: validate, build content, build app, deploy ru
 
 Vite, TypeScript (strict), React, React Router in hash mode (GitHub Pages has no server-side routing), zod for every external input, i18next (EN/DE), lucide-react icons, markdown-it with highlight.js (core build, a few languages) for Markdown, CodeMirror 6, MiniSearch for client-side search, `ts-fsrs` for spaced repetition, sql.js and Pyodide in Web Workers, Firebase JS SDK (modular), Vitest, Playwright, Firebase Emulator Suite for local and CI tests. Styling is plain CSS (CSS modules) on design tokens with light and dark mode.
 
-Reuse from `../DataScienceEscapeRooms` where it fits: the Pyodide and sql.js worker runners (`src/runners/`, `pythonCore.ts`, `sqlCore.ts`), the answer-hashing approach (`rooms/answers.ts`), the i18n key-parity test, the deploy workflow, and later the Trystero transport and A/V code (`src/net/`, `src/av/`). Copy and adapt rather than share a package; the projects evolve separately.
+Reuse from `../DataScienceEscapeRooms` where it fits: the Pyodide and sql.js worker runners (`src/runners/`, `pythonCore.ts`, `sqlCore.ts`), the answer-hashing approach (`rooms/answers.ts`), the i18n key-parity test, the deploy workflow, and the Trystero transport and A/V code (`src/net/`, `src/av/`, ported to `src/live/` in step 15). Copy and adapt rather than share a package; the projects evolve separately.
 
 ## Repository layout (target)
 
@@ -45,6 +45,7 @@ src/
   content/                 # Node-safe: content types, parsers, zod schemas, the content build
   catalog/                 # browser: catalog loading and cache, search, catalog lists and filters
   data/                    # the only place that imports Firebase: auth, batches, progress, live, reports
+  live/net/, live/av/      # peer-to-peer voice, video and chat (the only place that imports Trystero), microphone and camera
   publish/                 # GitHub API: branches, commits, pull requests
   runners/                 # Pyodide and sql.js workers
   ui/                      # shared components (buttons, dialogs, Markdown view, charts, code editor)
@@ -123,7 +124,7 @@ Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth
 | `batches/{batchId}/assignments/{assignmentId}` | contentKey, kind (`share` or `timed`), dueAt (share, optional), createdBy, createdAt; timed also opensAt, closesAt, durationMin (null = until the close), releaseResults (`immediately`, `afterClose`, `manual`), released, singleAttempt | batch members read; instructors write (content and kind fixed once created) and list all with a collection-group query |
 | `batches/{batchId}/assignments/{assignmentId}/results/summary` | students, questions (question id → answered, correct, option counts or the most frequent typed answers), updatedAt | instructors write ("Publish results"); batch members read |
 | `batches/{batchId}/live/current` | sessionId, contentKey, title, createdAt: the live session the batch is invited to ("Live now") | members and instructors read; instructors write and delete |
-| `liveSessions/{sessionId}` | contentKey, title, batchIds[] (≤ 10), hostUid, createdAt, settings (resultsMode `each`/`end`, leaderboard, speedPoints, timePerQuestion, qna, reactions), questionIds (fixed at the start), phase (`lobby`, `open`, `closed`, `revealed`, `final`, `ended`), questionIndex, questionId, questionOpenedAt (= server time when opened), questionTimeSec (null for info slides), endedAt | instructors create as host; participants and instructors read; only the host updates (fixed fields stay) |
+| `liveSessions/{sessionId}` | contentKey, title, batchIds[] (≤ 10), hostUid, createdAt, settings (resultsMode `each`/`end`, leaderboard, speedPoints, timePerQuestion, qna, reactions), questionIds (fixed at the start), phase (`lobby`, `open`, `closed`, `revealed`, `final`, `ended`), questionIndex, questionId, questionOpenedAt (= server time when opened), questionTimeSec (null for info slides), endedAt, avSecret (the peer-to-peer room's secret, fixed at the start; missing in old sessions), avHosts (≤ 10 Trystero user ids of the host's browsers, empty at the start) | instructors create as host; participants and instructors read; only the host updates (fixed fields and avSecret stay) |
 | `liveSessions/{sessionId}/participants/{uid}` | uid, displayName, anonymous (hidden from leaderboards), batchId, joinedAt | members of one of the session's batches create their own until it ends; owner and instructors read; owner deletes |
 | `liveSessions/{sessionId}/responses/{questionId}_{uid}` | uid, questionId, answer, answeredAt (= request.time) | participants create once, only for the open question and before `questionOpenedAt + questionTimeSec` (server time); owner and instructors read; owner deletes |
 | `liveSessions/{sessionId}/results/{questionId}` | stats (as for timed quizzes, plus average rank positions), key (the right answer), participants, leaderboard (top 10 or null) | host writes; participants and instructors read |
@@ -158,6 +159,15 @@ Key rules: batch membership is created only when `get(/joinCodes/$(code)).data.b
 - At the final results the host writes each participant's `attempts` entry (mode `live`, scored like a quiz from their responses, plus live points and rank); "End" writes them again (refused when they exist, in case the host reloaded) and removes the pointers. The attempt page shows the group's results from `results/`. The instructor's results page re-scores everyone from the stored responses and exports CSV.
 - Students find their own live data for export and deletion with a collection-group query on `participants` (`uid`, index in `firestore.indexes.json`), then the session's responses, questions, score and reaction.
 
+### Voice, video and chat
+
+Peer to peer over WebRTC with Trystero, ported from the escape rooms ([step 15](plan/15-live-av-chat.md#as-built) has the details and the reasons):
+
+- **Transport.** Everything goes through the `Transport`/`NetRoom`/`Channel` contract (`src/live/net/transport.ts`); only `trysteroTransport.ts` imports Trystero (ESLint), and `memoryTransport.ts` (`MemoryHub`) stands in for it in unit tests. Data from peers is `unknown` until parsed (`protocol.ts`); peers are untrusted. Channels are created synchronously right after joining (Trystero drops messages for channels that don't exist yet). Signalling uses Trystero's public Nostr relays, or self-hosted ones from `VITE_SIGNALING_URLS` (the e2e tests start one: `scripts/signalingRelay.ts`); `VITE_TURN_*` adds a TURN server. The strategy loads lazily, so Trystero is only downloaded on live pages.
+- **Room.** One room per session: id `<sessionId>-<avSecret>`, password `avSecret` (from the session document, which only participants and instructors read). `LiveRoom` bundles `Presence` (each peer says its name in a hello, answered once), `Chat`, `Media` and the host's control channel. Trust comes from Trystero's verified `userId` (one per browser, `ph.liveIdentity`): a peer is "Instructor" and may mute everyone only if its user id is in the session's `avHosts`, which the host's controls page registers (`registerAvHost`).
+- **Media.** Each browser sends its stream to every peer whose A/V state says it joined voice and plays what it receives; a peer that leaves voice keeps receiving what it had (re-adding the same stream isn't reliable), and a camera or device change sends a new stream without leaving. A stream that a linked peer claims to send but that doesn't arrive in 15 s is reported as blocked. Students join muted; video for the host plus 6 participants.
+- **UI.** `LiveAv` (`src/sections/live/av/`) wraps the host's controls page and the student page: a side panel (above the page on narrow screens) with voice controls, camera tiles, chat and people. It owns `LocalMedia` (`src/live/av/`, preferences in `ph.av`). When the session ends, everyone leaves the room and the devices are released; the chat stays readable and the host can download it as CSV. Nothing of it reaches Firestore except `avSecret` and `avHosts`.
+
 ### Quotas
 
 Spark plan: 50k reads, 20k writes, 20k deletes per day. Rules of thumb that keep a class of ~30 far below them:
@@ -167,7 +177,7 @@ Spark plan: 50k reads, 20k writes, 20k deletes per day. Rules of thumb that keep
 - Students listen to one assignments collection per batch they're in; the published results are read only on the attempt page.
 - Flashcard review state is one document per pack, not per card.
 - Reports: each signed-in user listens to their own 30 most recently changed reports (`uid` + `updatedAt`, index in `firestore.indexes.json`); instructors listen to the open ones (the navigation badge and the inbox). The answered tab reads the last 100.
-- Live sessions: students listen to the session document, their own responses and score, and `results/` once results are visible; the host listens to `responses/` of the current question, `participants/` and `scores/`. A class of 30 and 15 questions costs about 450 response writes and 500 host writes. Reactions are one document per student, rate-limited by the rules.
+- Live sessions: students listen to the session document, their own responses and score, and `results/` once results are visible; the host listens to `responses/` of the current question, `participants/` and `scores/`. A class of 30 and 15 questions costs about 450 response writes and 500 host writes. Reactions are one document per student, rate-limited by the rules. Voice, video and chat cost one write per host browser per session (`avHosts`).
 - The service shows a quiet banner when Firestore reports quota errors, and practice still works locally (writes retry later via Firestore's offline persistence).
 
 ## Authentication
@@ -226,11 +236,11 @@ Ported from the escape rooms: one Web Worker per engine, loaded lazily on first 
 
 ## Storage in the browser
 
-Every `localStorage`/IndexedDB key starts with `ph.`, and stored data is zod-validated on load (corrupt data counts as missing). Used for: student-made quizzes, editor drafts, UI preferences, cached catalog, when the user last looked at their reports. Progress itself goes to Firestore (with Firestore's own offline cache).
+Every `localStorage`/IndexedDB key starts with `ph.`, and stored data is zod-validated on load (corrupt data counts as missing). Used for: student-made quizzes, editor drafts, UI preferences, cached catalog, when the user last looked at their reports, microphone and camera choices (`ph.av`) and the browser's peer-to-peer identity key (`ph.liveIdentity`, given to Trystero instead of its own IndexedDB store). Progress itself goes to Firestore (with Firestore's own offline cache).
 
 ## Rules that apply everywhere
 
-- Only `src/data/` imports `firebase/*`; only `src/publish/` talks to the GitHub API; only `src/runners/` creates workers. Enforced with ESLint `no-restricted-imports`.
+- Only `src/data/` imports `firebase/*`; only `src/live/net/` imports Trystero; only `src/publish/` talks to the GitHub API; only `src/runners/` creates workers. Enforced with ESLint `no-restricted-imports`.
 - Everything from outside (content JSON, Firestore documents, imported files, URL-shared quizzes, worker messages) is `unknown` until parsed with zod.
 - Every user-facing string comes from `src/i18n/locales/{en,de}.json`; a test checks both have the same keys.
 - Assets load through Vite imports or `import.meta.env.BASE_URL`, never absolute `/` paths; hash routing only.

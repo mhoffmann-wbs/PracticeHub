@@ -9,12 +9,14 @@ import { closesAt } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { FormError } from '../../ui/Field';
+import { useSession } from '../../data/session';
 import { useNow } from '../../ui/useNow';
 import { InlineMarkdown } from '../quizzes/player/inputs';
 import { EXTEND_SEC, HostFrame, type HostActions, type HostContext } from './HostFrame';
 import { questionOf } from './hostScoring';
 import { phaseKey, useActionLabel } from './labels';
 import { Leaderboard, QnaPanel } from './parts';
+import { LiveAv } from './av/LiveAv';
 import styles from './Live.module.css';
 
 /** Controls for the host's own laptop or phone: the steps, time, who hasn't answered, Q&A. */
@@ -36,12 +38,15 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
   const totals = Object.fromEntries(ctx.participants.map((p) => [p.uid, ctx.scores[p.uid]?.total ?? 0]));
   const players = Object.fromEntries(ctx.participants.map((p) => [p.uid, { name: p.displayName, anonymous: false }]));
 
+  const session = useSession();
+  const myName = session.status === 'signedIn' ? session.profile?.displayName || session.user.displayName : '';
+
   const end = () => {
     if (window.confirm(t('live.confirmEnd'))) actions.end();
   };
 
   return (
-    <>
+    <LiveAv session={s} name={myName || t('liveAv.host')} host>
       <h1>{s.title}</h1>
       <p className={styles.muted}>
         {t(phaseKey(s.phase))} · {t('live.joined', { count: ctx.participants.length })} ·{' '}
@@ -139,6 +144,6 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
           <QnaPanel sessionId={s.id} mode="host" />
         </Card>
       )}
-    </>
+    </LiveAv>
   );
 }

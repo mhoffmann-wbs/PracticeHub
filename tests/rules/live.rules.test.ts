@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { arrayUnion, collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
+import { arrayUnion, collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -30,6 +30,8 @@ const newSession = (over: Record<string, unknown> = {}) => ({
   questionOpenedAt: null,
   questionTimeSec: null,
   endedAt: null,
+  avSecret: '0123456789abcdef0123456789abcdef',
+  avHosts: [],
   ...over,
 });
 
@@ -93,6 +95,20 @@ describe('live sessions', () => {
     await assertFails(updateDoc(doc(host(), S), { phase: 'ended' }));
     await assertSucceeds(updateDoc(doc(host(), S), { phase: 'ended', endedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(host(), S), { phase: 'final', endedAt: null }));
+  });
+
+  it('the room secret is fixed at the start; only the host registers its browsers for voice and video', async () => {
+    await assertFails(setDoc(doc(host(), 'liveSessions/s6'), newSession({ avSecret: 'short' })));
+    await assertFails(setDoc(doc(host(), 'liveSessions/s7'), newSession({ avHosts: ['someone'] })));
+    await seed();
+    await assertSucceeds(updateDoc(doc(host(), S), { avHosts: arrayUnion('user-1') }));
+    await assertSucceeds(updateDoc(doc(host(), S), { avHosts: arrayUnion('user-2') }));
+    await assertFails(updateDoc(doc(as('ada'), S), { avHosts: arrayUnion('user-ada') }));
+    await assertFails(updateDoc(doc(host(), S), { avSecret: 'fedcba9876543210fedcba9876543210' }));
+    await assertFails(updateDoc(doc(host(), S), { avHosts: Array.from({ length: 11 }, (_, i) => `u${i}`) }));
+    // Sessions from before voice and video (no secret) still run.
+    await admin((db) => updateDoc(doc(db, S), { avSecret: deleteField(), avHosts: deleteField() }));
+    await assertSucceeds(updateDoc(doc(host(), S), { phase: 'open', questionIndex: 0, questionId: 'q-1', questionOpenedAt: serverTimestamp(), questionTimeSec: 30 }));
   });
 
   it('members of an invited batch join; only participants read the session', async () => {

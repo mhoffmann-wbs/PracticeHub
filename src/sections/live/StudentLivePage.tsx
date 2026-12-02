@@ -28,6 +28,7 @@ import { ReportTarget } from '../reports/ReportButton';
 import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
 import { Leaderboard, QnaPanel, QuizMissing } from './parts';
+import { LiveAv } from './av/LiveAv';
 import styles from './Live.module.css';
 
 /** A listener refused while the join is still settling is tried again a few times. */
@@ -59,7 +60,7 @@ function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
   }, [mustJoin, signedIn, notice, sessionId, run]);
 
   if (session.status === 'disabled') return <EmptyState icon={<Radio size={28} />} title={t('live.title')} headingLevel={1}><p>{t('account.disabled')}</p></EmptyState>;
-  if (me.status === 'ready' && me.data && signedIn) return <Joined catalog={catalog} sessionId={sessionId} uid={signedIn.user.uid} />;
+  if (me.status === 'ready' && me.data && signedIn) return <Joined catalog={catalog} sessionId={sessionId} uid={signedIn.user.uid} name={me.data.displayName} />;
   if (me.status === 'loading' || (mustJoin && !error)) return <Skeleton lines={6} height={24} />;
   return (
     <EmptyState icon={<Radio size={28} />} title={t('live.notOpen')} headingLevel={1}>
@@ -73,7 +74,7 @@ function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
   );
 }
 
-function Joined({ catalog, sessionId, uid }: { catalog: Catalog; sessionId: string; uid: string }) {
+function Joined({ catalog, sessionId, uid, name }: { catalog: Catalog; sessionId: string; uid: string; name: string }) {
   const { t } = useTranslation();
   const live = useLiveSession(sessionId, true, LISTENER_RETRIES);
   const s = live.status === 'ready' ? live.data : null;
@@ -81,7 +82,11 @@ function Joined({ catalog, sessionId, uid }: { catalog: Catalog; sessionId: stri
   if (live.status === 'loading' || entry.status === 'checking') return <Skeleton lines={6} height={24} />;
   if (!s) return <p role="alert">{t('live.loadError')}</p>;
   if (entry.status === 'missing') return <QuizMissing />;
-  return <WithQuiz catalog={catalog} entry={entry.entry} session={s} uid={uid} />;
+  return (
+    <LiveAv session={s} name={name} host={false}>
+      <WithQuiz catalog={catalog} entry={entry.entry} session={s} uid={uid} />
+    </LiveAv>
+  );
 }
 
 function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession; uid: string }) {

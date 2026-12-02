@@ -122,6 +122,9 @@ export const liveSessionSchema = z.object({
   questionOpenedAt: pendingMillis,
   questionTimeSec: z.number().int().nullable(),
   endedAt: pendingMillis,
+  /** Voice, video and chat; missing in sessions started before step 15. */
+  avSecret: z.string().nullable().default(null),
+  avHosts: z.array(z.string()).default([]),
 });
 
 export function parseLiveSession(id: string, data: unknown): LiveSession | undefined {

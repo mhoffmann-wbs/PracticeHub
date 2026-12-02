@@ -68,6 +68,11 @@ export interface StartInput {
   settings: LiveSettings;
 }
 
+/** A random secret for the session's peer-to-peer room (128 bits, hex). */
+function roomSecret(): string {
+  return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Creates the session in the lobby and invites the batches; returns its id. */
 export const startLiveSession = (input: StartInput) =>
   guarded(async () => {
@@ -84,6 +89,8 @@ export const startLiveSession = (input: StartInput) =>
       questionOpenedAt: null,
       questionTimeSec: null,
       endedAt: null,
+      avSecret: roomSecret(),
+      avHosts: [],
     });
     for (const batchId of input.batchIds) batch.set(pointerRef(batchId), { sessionId: ref.id, contentKey: input.contentKey, title: input.title, createdAt: serverTimestamp() });
     await batch.commit();
@@ -104,6 +111,9 @@ export const closeQuestion = (s: LiveSession) =>
       if (current.data()?.phase === 'open' && current.data()?.questionId === s.questionId) tx.update(sessionRef(s.id), { phase: 'closed' });
     }),
   );
+
+/** Registers a host browser's Trystero user id, so students trust its controls (mute all). */
+export const registerAvHost = (s: LiveSession, userId: string) => guarded(() => updateDoc(sessionRef(s.id), { avHosts: arrayUnion(userId) }));
 
 export const extendQuestion = (s: LiveSession, seconds: number) => guarded(() => updateDoc(sessionRef(s.id), { questionTimeSec: increment(seconds) }));
 

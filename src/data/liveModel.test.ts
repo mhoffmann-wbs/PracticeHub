@@ -16,6 +16,8 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   questionOpenedAt: null,
   questionTimeSec: null,
   endedAt: null,
+  avSecret: null,
+  avHosts: [],
   ...over,
 });
 const isInfo = (id: string) => id === 'intro';

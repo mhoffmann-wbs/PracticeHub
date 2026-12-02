@@ -7,9 +7,11 @@ PracticeHub is a practice platform run by WBS Coding School for its students and
 - **Your practice progress** (which items you opened and completed, answers, scores and time spent) once those features are available, also in Cloud Firestore.
 - **Live quizzes you join**: your answers with their time, your points and place, reactions you send, and questions you ask (anonymous to other students; the author is kept so instructors can moderate).
 - **For instructors only:** the GitHub account they link (its user id and public name), which identifies them as instructors.
-- **Settings in your browser** (theme, language, a copy of the content catalog) stay on your device.
+- **Settings in your browser** (theme, language, a copy of the content catalog, microphone and camera choices, and a key that identifies your browser in live voice and chat) stay on your device.
 
 The learning content itself (quizzes, flashcards, warmups, material) is public on GitHub and contains no personal data.
+
+**Voice, video and chat in live quizzes** are not stored anywhere. They go directly between the browsers in the session (peer to peer, encrypted). To find each other, the browsers exchange connection details through public relay servers; that exchange is encrypted with a key only the session's participants have, but the relays and the other participants' browsers see your IP address. Your instructor can download the chat of a session as a file at its end.
 
 ## Why
 
@@ -19,7 +21,7 @@ To let you sign in, to show you your batch's content and your own progress, and 
 
 - **You** see your own data.
 - **Instructors** of WBS Coding School (a fixed list of staff, published as GitHub accounts in the app's repository) can see students' profiles, batch memberships and progress.
-- **Other students** never see your data, except your display name on a live quiz leaderboard, which you can switch off in your profile.
+- **Other students** never see your data, except your display name on a live quiz leaderboard, which you can switch off in your profile. In a live session's chat and voice, the others see your display name and what you write, hear you when your microphone is on and see you when your camera is on.
 
 ## Your choices
 

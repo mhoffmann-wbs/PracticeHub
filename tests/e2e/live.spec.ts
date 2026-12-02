@@ -1,18 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
-import { asAdmin, SEED } from '../../scripts/emulatorSeed';
-import { signIn, signUp, uniqueEmail } from './helpers';
-
-// Desktop and phone runs share the emulators, so the test makes its own batch and students.
-async function newBatch() {
-  const stamp = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
-  const batch = { id: `e2e-live-${stamp}`, name: `Live-${stamp}`, code: `live${stamp}` };
-  await asAdmin(async (db) => {
-    await setDoc(doc(db, 'batches', batch.id), { name: batch.name, course: 'data-analytics', instructorEmails: [], archived: false, createdAt: Timestamp.now(), createdBy: 'e2e' });
-    await setDoc(doc(db, 'joinCodes', batch.code), { batchId: batch.id, expiresAt: Timestamp.fromMillis(Date.now() + 86_400_000), createdBy: 'e2e', createdAt: Timestamp.now() });
-  });
-  return batch;
-}
+import { SEED } from '../../scripts/emulatorSeed';
+import { newBatch, signIn, signUp, uniqueEmail } from './helpers';
 
 const QUIZ = SEED.hiddenQuiz;
 
@@ -24,7 +12,7 @@ async function answer(student: Page, option: string) {
 }
 
 test('a live quiz with a host and two students: answers, results, leaderboard and history', async ({ page: host, browser }) => {
-  const batch = await newBatch();
+  const batch = await newBatch('live');
   const stamp = Date.now() % 1e6;
   const names = { ada: `Ada ${stamp}`, bob: `Bob ${stamp}` };
   const ada = await browser.newPage();
@@ -109,7 +97,7 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
 });
 
 test('a student whose page loaded before the quiz was published still joins', async ({ page: host, browser }) => {
-  const batch = await newBatch();
+  const batch = await newBatch('live');
   const student = await browser.newPage();
   // The first catalog this tab gets doesn't list the quiz yet, as if it was published later.
   let catalogFetches = 0;

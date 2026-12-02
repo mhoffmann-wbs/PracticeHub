@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 // emulators: run through `npm run test:e2e`, which starts them.
 const BASE = '/PracticeHub/';
 const PORT = 4173;
+// Live voice, video and chat signal through a local relay instead of the public ones.
+const SIGNALING_PORT = 8787;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -18,17 +20,28 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}${BASE}`,
     trace: 'on-first-retry',
+    // Fake microphone and camera, allowed without asking; local addresses instead of mDNS names,
+    // so browsers on this machine connect directly.
+    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns'] },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
-    // The tests rely on the frozen test content, so editing content/ never breaks them.
-    env: { VITE_BASE: BASE, VITE_USE_EMULATORS: '1', CONTENT_DIR: 'tests/fixtures/content' },
-    url: `http://localhost:${PORT}${BASE}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+      // The tests rely on the frozen test content, so editing content/ never breaks them.
+      env: { VITE_BASE: BASE, VITE_USE_EMULATORS: '1', CONTENT_DIR: 'tests/fixtures/content', VITE_SIGNALING_URLS: `ws://127.0.0.1:${SIGNALING_PORT}` },
+      url: `http://localhost:${PORT}${BASE}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    {
+      command: 'node scripts/signalingRelay.ts',
+      env: { SIGNALING_PORT: String(SIGNALING_PORT) },
+      port: SIGNALING_PORT,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

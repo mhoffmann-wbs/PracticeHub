@@ -1,4 +1,4 @@
-import { ArrowRight, Expand, MessageCircleQuestion, Plus, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, Expand, MessageCircleQuestion, Plus, SlidersHorizontal, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -15,6 +15,7 @@ import { HostFrame, EXTEND_SEC, type HostActions, type HostContext } from './Hos
 import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
 import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
+import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import styles from './Live.module.css';
 
@@ -30,6 +31,7 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
   usePageTitle(t('live.presenterTitle', { title: s.title }));
   const stage = useRef<HTMLDivElement>(null);
   const [showQna, setShowQna] = useState(false);
+  const [camera, setCamera] = useState(false);
   const label = useActionLabel(actions.next);
 
   // Keyboard (and presentation clickers, which send PageDown): next, more time, Q&A, full screen.
@@ -64,6 +66,9 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
               {t('live.qna')}
             </Button>
           )}
+          <Button size="s" icon={<Video size={16} />} aria-pressed={camera} onClick={() => setCamera((v) => !v)}>
+            {t('liveAv.presenterCamera')}
+          </Button>
           <Button size="s" icon={<Expand size={16} />} onClick={() => void toggleFullscreen(stage.current)}>
             {t('live.fullscreen')}
           </Button>
@@ -92,6 +97,7 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
         )}
       </div>
       {s.settings.reactions && s.phase !== 'ended' && <FloatingReactions sessionId={s.id} />}
+      {camera && <PresenterCamera />}
     </div>
   );
 }

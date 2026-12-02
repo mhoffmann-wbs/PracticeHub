@@ -64,6 +64,13 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
           # Content published from the app becomes pull requests in this repository.
           VITE_GITHUB_REPO: ${{ github.repository }}
+          # Optional, for live voice, video and chat: self-hosted signalling relays (default: public
+          # Nostr relays) and a TURN server for networks that block peer-to-peer connections. They end
+          # up in the public JavaScript, so use TURN credentials meant for browsers.
+          VITE_SIGNALING_URLS: ${{ vars.SIGNALING_URLS }}
+          VITE_TURN_URLS: ${{ vars.TURN_URLS }}
+          VITE_TURN_USERNAME: ${{ vars.TURN_USERNAME }}
+          VITE_TURN_CREDENTIAL: ${{ vars.TURN_CREDENTIAL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

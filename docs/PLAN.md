@@ -13,7 +13,7 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Hosting | Static site on GitHub Pages, deployed by GitHub Actions: `github.com/mhoffmann-wbs/PracticeHub`, served at `mhoffmann-wbs.github.io/PracticeHub/`. Base path and repo name still come from the workflow, never hard-coded |
 | Stack | Vite, TypeScript, React, zod, i18next, CodeMirror 6, Vitest, Playwright; plain CSS with design tokens, light and dark mode, no UI framework |
 | Ownership | Starts under Markus's business accounts (GitHub user, Firebase project on the business Google account); may move to central WBS accounts later. The default Pages URL is fine even though it changes on transfer. Handover: transfer the repo, add the WBS Google account as Firebase project Owner (the project and its data stay), transfer or recreate the GitHub OAuth app. Firebase console access is for project admins only; instructors get their role through `instructors.yml`, not the console |
-| Data store | Firebase Spark plan: Authentication, Cloud Firestore (EU location), Realtime Database only if needed for A/V signalling. No Cloud Functions (they need the paid Blaze plan) |
+| Data store | Firebase Spark plan: Authentication and Cloud Firestore (EU location); no Realtime Database (voice and video signal through public relays). No Cloud Functions (they need the paid Blaze plan) |
 | Swappability | All Firebase access goes through `src/data/`; nothing else imports the Firebase SDK, so the backend can be replaced later |
 | Student login | Email and password (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches |
 | Instructors | Allowlist of GitHub accounts in the repo (`content/instructors.yml`: login and numeric id, no emails). Instructors sign in like everyone else and link their GitHub account in the profile; the Firestore security rules (generated from the allowlist, deployed by the deploy workflow) recognise them by the linked account's id, and the app learns the role from the rules themselves. The same link later lets them publish content as pull requests. Instructors can read every student's data (the app shows them the batches they open); see [architecture.md](architecture.md#firebase-data-model) for why |
@@ -29,7 +29,7 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Student-made quizzes | Kept in the browser (localStorage); shared as a link that carries the quiz, or as a downloadable file (same format as repo quizzes). Same editor as instructors will use; results stay in the browser |
 | Flashcards | Packs with subtopics, spaced repetition (FSRS) plus a browse mode; importers for the prep apps' JSON (with code cards and blueprint titles), the Tableau HTML format, CSV/TSV, by file or URL; imported packs can pull changes from their source |
 | Warmups | SQL on SQLite (sql.js) with a MySQL-dump converter and MySQL function shims; Python on Pyodide with pandas, numpy, scikit-learn, matplotlib/seaborn and URL fetching. Optional automatic checking against the reference solution |
-| Live communication | Live quizzes first (Firestore realtime). Voice, video and chat later, by porting the Trystero code from DataScienceEscapeRooms |
+| Live communication | Live quizzes over Firestore realtime. Voice, video and chat peer to peer (Trystero, ported from DataScienceEscapeRooms), signalling through public Nostr relays; no Realtime Database (see [step 15](plan/15-live-av-chat.md#as-built)) |
 | Names | Display name chosen at sign-up and editable; instructors also see the email. Students can hide themselves from leaderboards |
 | Data protection | Use of Google/Firebase is already covered at WBS. Firestore stays in the EU; Firebase Authentication processes account data in the US. The app has a privacy page (step 3), and the Firebase project accepts Google's data processing terms |
 | Language | UI in English and German; content in whatever language it is written in (front matter `lang`) |
@@ -55,7 +55,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | done ✅ |
 | 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | done ✅ |
 | 14 | [Report a problem](plan/14-report-problem.md) | done ✅ |
-| 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | open |
+| 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -73,6 +73,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 - Firebase Spark limits: 50,000 document reads and 20,000 writes per day, 1 GiB stored. The data model keeps per-student summaries and batches writes so a class of 30 stays far below them; see [architecture.md](architecture.md#quotas).
 - MySQL-only features (stored procedures and functions such as the museum dump's `dayname_to_integer`, `DELIMITER`, user variables, `INTERVAL` arithmetic, a few date functions) don't run on SQLite; the editor warns before running them. Dividing two integers gives an integer in SQLite (`5/2` is 2), unlike MySQL; multiply by `1.0` first.
 - Fetching data from URLs in Python works only where the server allows cross-origin requests.
+- Voice, video and chat are peer to peer: every browser connects to every other, so a class of about 30 is the practical limit, video is limited to the host plus 6 participants, and each camera goes to everyone (about 150–250 kbit/s per receiver). Networks that block peer-to-peer connections (some company and school networks) break chat, voice and video unless a TURN server is configured (`VITE_TURN_URLS`); the panel explains it. Signalling depends on public Nostr relays (several at once) unless self-hosted relays are configured (`VITE_SIGNALING_URLS`). Names in chat come from each student's browser, so a student could show a different name; the host's controls are verified.
 - GitHub Pages serves no Git LFS files and the repo should stay well under 1 GB, so individual datasets should stay below ~50 MB.
 
 ## Ideas not yet scheduled
@@ -87,4 +88,5 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
 - Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
 - A short celebration when a badge is earned while practising (today it shows on Today and the profile).
+- Voice and video: a TURN server for restrictive networks, screen sharing from the host, a "raise hand" and speaking indicators, and the scale plugin (Trystero's multi-hop routing) if classes grow past ~30.
 - Reports on whole items and material pages (today: questions, cards and warmup tasks), and marking reports fixed automatically when their pull request is merged.

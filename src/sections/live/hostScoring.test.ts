@@ -23,6 +23,8 @@ const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   questionOpenedAt: 10_000,
   questionTimeSec: 20,
   endedAt: null,
+  avSecret: null,
+  avHosts: [],
   ...over,
 });
 const participant = (uid: string, anonymous = false): Participant => ({ uid, displayName: uid.toUpperCase(), anonymous, batchId: 'b1', joinedAt: null });

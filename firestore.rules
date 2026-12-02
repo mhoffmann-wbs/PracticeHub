@@ -234,7 +234,7 @@ service cloud.firestore {
       function validSession() {
         let d = request.resource.data;
         let st = d.settings;
-        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt'])
+        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt', 'avSecret', 'avHosts'])
           && d.keys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt'])
           && d.contentKey.matches('^quiz:.+')
           && isText(d.title, 1, 200)
@@ -250,7 +250,10 @@ service cloud.firestore {
           && (d.questionId == null || d.questionId == d.questionIds[d.questionIndex])
           && (d.questionOpenedAt == null || d.questionOpenedAt is timestamp)
           && (d.questionTimeSec == null || (d.questionTimeSec is int && d.questionTimeSec >= 1 && d.questionTimeSec <= 3600))
-          && (d.endedAt == null || d.endedAt == request.time || d.endedAt == resource.data.endedAt);
+          && (d.endedAt == null || d.endedAt == request.time || d.endedAt == resource.data.endedAt)
+          // Voice, video and chat (step 15): the peer-to-peer room's secret, and the host browsers' ids.
+          && (!('avSecret' in d) || isText(d.avSecret, 16, 64))
+          && (!('avHosts' in d) || (d.avHosts is list && d.avHosts.size() <= 10));
       }
 
       allow get: if isInstructor() || isParticipant();
@@ -260,10 +263,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.phase == 'lobby'
         && request.resource.data.questionIndex == -1
-        && request.resource.data.endedAt == null;
+        && request.resource.data.endedAt == null
+        && 'avSecret' in request.resource.data
+        && request.resource.data.avHosts == [];
       // Opening a question stamps it with the server time; what was fixed at the start stays.
       allow update: if isHost() && resource.data.phase != 'ended' && validSession()
         && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['avSecret'])
         && (request.resource.data.questionOpenedAt == resource.data.questionOpenedAt
           || request.resource.data.questionOpenedAt == request.time
           || request.resource.data.questionOpenedAt == null)

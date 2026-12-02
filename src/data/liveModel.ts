@@ -34,6 +34,10 @@ export interface LiveSession {
   /** Null for info slides, which have no answers and no timer. */
   questionTimeSec: number | null;
   endedAt: number | null;
+  /** Finds and encrypts the session's peer-to-peer room (voice, video, chat); null in old sessions. */
+  avSecret: string | null;
+  /** Trystero user ids of the host's browsers, written by the host: peers trust the host's controls only from these. */
+  avHosts: string[];
 }
 
 /** "Live now": a session a student's batch is invited to (batches/{b}/live/current). */

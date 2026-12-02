@@ -4,10 +4,14 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 // Module boundaries (docs/architecture.md, "Rules that apply everywhere"):
-// only src/data/ talks to Firebase, only src/runners/ creates workers.
+// only src/data/ talks to Firebase, only src/live/net/ to Trystero, only src/runners/ creates workers.
 const firebaseOnlyInData = {
   group: ['firebase', 'firebase/*', '@firebase/*'],
   message: 'Only src/data/ may import Firebase; use its functions instead.',
+};
+const trysteroOnlyInLiveNet = {
+  group: ['trystero', '@trystero-p2p/*'],
+  message: 'Only src/live/net/ may import Trystero; use the Transport interface instead.',
 };
 const workersOnlyInRunners = {
   selector: "NewExpression[callee.name='Worker']",
@@ -29,7 +33,7 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'no-restricted-imports': ['error', { patterns: [firebaseOnlyInData] }],
+      'no-restricted-imports': ['error', { patterns: [firebaseOnlyInData, trysteroOnlyInLiveNet] }],
       'no-restricted-syntax': ['error', workersOnlyInRunners, effectsReturnNothing],
       // `const { id, ...rest } = x` is the idiomatic way to drop a field.
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
@@ -37,7 +41,11 @@ export default tseslint.config(
   },
   {
     files: ['src/data/**/*.ts'],
-    rules: { 'no-restricted-imports': 'off' },
+    rules: { 'no-restricted-imports': ['error', { patterns: [trysteroOnlyInLiveNet] }] },
+  },
+  {
+    files: ['src/live/net/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [firebaseOnlyInData] }] },
   },
   {
     files: ['src/runners/**/*.ts'],

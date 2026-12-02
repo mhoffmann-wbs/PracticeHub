@@ -7,9 +7,11 @@ PracticeHub ist eine Übungsplattform der WBS Coding School für ihre Teilnehmen
 - **Deinen Übungsfortschritt** (welche Inhalte du geöffnet und abgeschlossen hast, Antworten, Punkte und Übungszeit), sobald diese Funktionen verfügbar sind, ebenfalls in Cloud Firestore.
 - **Live-Quizze, an denen du teilnimmst**: deine Antworten mit Zeitpunkt, deine Punkte und Platzierung, gesendete Reaktionen und gestellte Fragen (für andere Teilnehmende anonym; die Urheberschaft bleibt gespeichert, damit Dozierende moderieren können).
 - **Nur bei Dozierenden:** das verbundene GitHub-Konto (Nutzer-ID und öffentlicher Name), über das sie als Dozierende erkannt werden.
-- **Einstellungen in deinem Browser** (Design, Sprache, eine Kopie des Inhaltskatalogs) bleiben auf deinem Gerät.
+- **Einstellungen in deinem Browser** (Design, Sprache, eine Kopie des Inhaltskatalogs, die Wahl von Mikrofon und Kamera und ein Schlüssel, der deinen Browser in Live-Sprache und -Chat erkennbar macht) bleiben auf deinem Gerät.
 
 Die Lerninhalte selbst (Quizze, Karteikarten, Warm-ups, Material) sind öffentlich auf GitHub und enthalten keine personenbezogenen Daten.
+
+**Sprache, Video und Chat in Live-Quizzen** werden nirgends gespeichert. Sie laufen direkt zwischen den Browsern der Session (Peer-to-Peer, verschlüsselt). Um sich zu finden, tauschen die Browser Verbindungsdaten über öffentliche Relay-Server aus; dieser Austausch ist mit einem Schlüssel verschlüsselt, den nur die Teilnehmenden der Session haben, aber die Relays und die Browser der anderen Teilnehmenden sehen deine IP-Adresse. Deine Dozierenden können den Chat einer Session am Ende als Datei herunterladen.
 
 ## Wozu
 
@@ -19,7 +21,7 @@ Damit du dich anmelden kannst, die Inhalte deines Batches und deinen eigenen For
 
 - **Du** siehst deine eigenen Daten.
 - **Dozierende** der WBS Coding School (eine feste Liste von Mitarbeitenden, veröffentlicht als GitHub-Konten im Repository der App) sehen Profile, Batch-Mitgliedschaften und Fortschritt der Teilnehmenden.
-- **Andere Teilnehmende** sehen deine Daten nie, außer deinem Anzeigenamen in der Bestenliste eines Live-Quiz – das kannst du in deinem Profil abschalten.
+- **Andere Teilnehmende** sehen deine Daten nie, außer deinem Anzeigenamen in der Bestenliste eines Live-Quiz – das kannst du in deinem Profil abschalten. In Chat und Sprache einer Live-Session sehen die anderen deinen Anzeigenamen und was du schreibst, hören dich bei eingeschaltetem Mikrofon und sehen dich bei eingeschalteter Kamera.
 
 ## Deine Möglichkeiten
 
