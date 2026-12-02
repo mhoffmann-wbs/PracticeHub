@@ -18,6 +18,8 @@ import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { ReportTarget } from '../reports/ReportButton';
 import { Review } from './player/QuizRunner';
+import { calibration } from '../../content/quiz/live';
+import { CalibrationLine } from './Calibration';
 import { attemptReleased } from './AttemptList';
 import { QuizHeader } from './QuizHeader';
 import { catalogKeyLoader } from './sources';
@@ -106,13 +108,20 @@ function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: Qui
               : t('live.yourTeamRank', { team: attempt.game.teamName, rank: attempt.game.teamRank, points: attempt.game.teamPoints.toLocaleString(i18n.language) })}
           </p>
         )}
+        {attempt.bets && <CalibrationLine calibration={calibration(Object.entries(attempt.bets).map(([q, bet]) => ({ bet, correct: attempt.results[q]?.correct === true })))} />}
         {attempt.mode === 'live' && attempt.livePoints !== undefined && attempt.rank !== undefined && (
           <p>{t('live.totalRank', { total: attempt.livePoints.toLocaleString(i18n.language), rank: attempt.rank })}</p>
         )}
       </Card>
       <h2>{t('quiz.review')}</h2>
       <ReportTarget.Provider value={attempt.contentKey}>
-        <Review item={item} answers={attempt.answers as Record<string, Answer>} keyData={keyData} stats={stats} />
+        <Review
+          item={item}
+          answers={attempt.answers as Record<string, Answer>}
+          keyData={keyData}
+          stats={stats}
+          notes={attempt.bets ? Object.fromEntries(Object.entries(attempt.bets).map(([q, bet]) => [q, t('bets.yourBet', { label: t(`bets.levels.${bet}`), bet })])) : undefined}
+        />
       </ReportTarget.Provider>
     </>
   );

@@ -15,6 +15,7 @@ import { useSession } from '../../data/session';
 import { Button, IconButton } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { AttemptList } from './AttemptList';
+import { CalibrationCard } from './Calibration';
 import { deleteMyQuiz, loadMyQuizzes, loadMyResults, type MyQuiz } from './local';
 import { ShareDialog } from './ShareDialog';
 import { downloadQuiz } from './sources';
@@ -143,6 +144,7 @@ function History() {
   }
   return (
     <>
+      <CalibrationCard attempts={attempts} />
       <AttemptList attempts={attempts} title={t('quiz.historyLibrary')} showQuiz />
       <AttemptList results={results} title={t('quiz.historyOwn')} showQuiz />
     </>

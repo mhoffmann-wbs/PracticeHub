@@ -447,3 +447,9 @@
   border-color: var(--bad);
   color: var(--bad);
 }
+
+.reviewNote {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}

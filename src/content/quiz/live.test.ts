@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SAMPLE } from '../../test/quizSample';
 import { optionId as o } from './ids';
-import { leaderboard, livePoints, rankings, scoreLiveQuestion } from './live';
+import { betPoints, calibration, leaderboard, livePoints, rankings, scoreLiveQuestion } from './live';
 import { parseQuiz } from './parse';
 import { foldWord } from './results';
 import { splitQuiz } from './split';
@@ -84,5 +84,20 @@ describe('foldWord', () => {
   it('folds case, spaces and a plural s', () => {
     expect(['Clusters', ' cluster', 'CLUSTER'].map(foldWord)).toEqual(['cluster', 'cluster', 'cluster']);
     expect(['class', 'bus', 'analysis', 'its'].map(foldWord)).toEqual(['class', 'bus', 'analysis', 'its']);
+  });
+});
+
+describe('confidence bets', () => {
+  it('multiplies right answers by the bet; a wrong answer costs the points times (bet − 1)', () => {
+    expect(betPoints(800, true, 3)).toBe(2400);
+    expect(betPoints(0, false, 3)).toBe(-2000);
+    expect(betPoints(0, false, 1)).toBe(0);
+    expect(betPoints(0, false, undefined)).toBe(0);
+    // Partly right keeps its points, without the bet.
+    expect(betPoints(500, false, 3)).toBe(500);
+  });
+
+  it('counts how often answers at each bet were right', () => {
+    expect(calibration([{ bet: 3, correct: true }, { bet: 3, correct: false }, { bet: 1, correct: true }])).toEqual({ 3: { n: 2, c: 1 }, 1: { n: 1, c: 1 } });
   });
 });

@@ -240,6 +240,8 @@ export interface LiveAttempt extends Omit<NewAttempt, 'startedAt'> {
   uid: string;
   livePoints: number;
   rank: number;
+  /** Confidence bets per question (step 29). */
+  bets?: Record<string, number>;
   /** In games: the player's team and how it did. */
   game?: { mode: string; team: string; teamName: string; teamRank: number; teamPoints: number; won: boolean };
 }
@@ -301,11 +303,11 @@ export const joinLiveSession = (sessionId: string, batchId: string, displayName:
     });
   });
 
-/** Locks in an answer; the rules refuse it once the question has closed. */
-export const sendAnswer = (sessionId: string, questionId: string, answer: Exclude<Answer, null>) =>
+/** Locks in an answer (with the confidence bet, when bets are on); the rules refuse it once the question has closed. */
+export const sendAnswer = (sessionId: string, questionId: string, answer: Exclude<Answer, null>, bet?: number) =>
   guarded(async () => {
     const uid = myUid();
-    await setDoc(doc(sub(sessionId, 'responses'), `${questionId}_${uid}`), { uid, questionId, answer, answeredAt: serverTimestamp() });
+    await setDoc(doc(sub(sessionId, 'responses'), `${questionId}_${uid}`), { uid, questionId, answer, answeredAt: serverTimestamp(), ...(bet ? { bet } : {}) });
   });
 
 export const sendReaction = (sessionId: string, emoji: string) => guarded(() => setDoc(doc(sub(sessionId, 'reactions'), myUid()), { emoji, at: serverTimestamp() }));

@@ -34,8 +34,8 @@ export function scoreCurrentQuestion(
   const scored = scoreLiveQuestion(
     q,
     key.questions[q.id],
-    responses.filter((r) => r.questionId === q.id).map((r) => ({ uid: r.uid, answer: r.answer, answeredAt: r.answeredAt ?? openedAt + timeSec * 1000 })),
-    { openedAt, timeSec, speedPoints: s.settings.speedPoints },
+    responses.filter((r) => r.questionId === q.id).map((r) => ({ uid: r.uid, answer: r.answer, answeredAt: r.answeredAt ?? openedAt + timeSec * 1000, bet: r.bet })),
+    { openedAt, timeSec, speedPoints: s.settings.speedPoints, bets: s.settings.bets },
   );
   const scorable = isScorable(q) && key.questions[q.id] !== undefined;
 
@@ -99,7 +99,9 @@ export function liveAttempts(
     return { game: { mode, team: team.id, teamName: team.name, teamRank: teamRank[team.id]!, teamPoints: game.scores[team.id] ?? 0, won: teamRank[team.id] === 1 } };
   };
   return participants.map((p) => {
-    const answers: Record<string, Answer> = Object.fromEntries(responses.filter((r) => r.uid === p.uid).map((r) => [r.questionId, r.answer]));
+    const own = responses.filter((r) => r.uid === p.uid);
+    const answers: Record<string, Answer> = Object.fromEntries(own.map((r) => [r.questionId, r.answer]));
+    const bets = s.settings.bets ? Object.fromEntries(own.map((r) => [r.questionId, r.bet ?? 1])) : undefined;
     const result = scoreQuiz(played, key, answers);
     return {
       uid: p.uid,
@@ -114,6 +116,7 @@ export function liveAttempts(
       answerable: result.answerable,
       livePoints: totals[p.uid]!,
       rank: ranks[p.uid]!,
+      ...(bets ? { bets } : {}),
       ...teamGame(p.uid),
     };
   });

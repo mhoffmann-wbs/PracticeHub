@@ -125,3 +125,66 @@ test('a student whose page loaded before the quiz was published still joins', as
   await expect(host.getByText('1 joined').first()).toBeVisible();
   await student.close();
 });
+
+test('confidence bets: students bet before the options, points follow the bet, and calibration shows in history and results', async ({ page: host, browser }) => {
+  const batch = await newBatch('bets');
+  const stamp = Date.now() % 1e6;
+  const names = { ada: `Ada ${stamp}`, bob: `Bob ${stamp}` };
+  const ada = await browser.newPage();
+  const bob = await browser.newPage();
+  await signUp(ada, uniqueEmail('bets-ada'), names.ada, batch.code);
+  await signUp(bob, uniqueEmail('bets-bob'), names.bob, batch.code);
+
+  await signIn(host, SEED.instructor.email, `./#/quizzes/${QUIZ.id}`);
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('checkbox', { name: /Speed points/ }).uncheck();
+  await dialog.getByRole('checkbox', { name: /Confidence bets/ }).check();
+  await dialog.getByLabel('Seconds per question').fill('120');
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+  for (const student of [ada, bob]) {
+    await student.goto('./#/');
+    await student.getByRole('status').filter({ hasText: 'Live now:' }).getByRole('link', { name: 'Join' }).click();
+    await expect(student.getByText("You're in!")).toBeVisible();
+  }
+  const next = (label: string) => host.getByRole('button', { name: label }).click();
+  await next('Start the quiz');
+
+  // The options appear only after the bet.
+  await expect(ada.getByRole('heading', { name: 'How sure are you?' })).toBeVisible();
+  await expect(ada.getByRole('radio', { name: 'WHERE', exact: true })).toHaveCount(0);
+  await ada.getByRole('button', { name: 'Certain ×3' }).click();
+  await answer(ada, 'WHERE');
+  await expect(ada.getByText('Your bet: Certain (×3)')).toBeVisible();
+  await bob.getByRole('button', { name: 'Certain ×3' }).click();
+  await answer(bob, 'HAVING');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('Certain: right 1 of 2 times')).toBeVisible();
+  await expect(ada.getByText('3,000 points in total · place 1')).toBeVisible();
+  await expect(bob.getByText('-2,000 points in total · place 2')).toBeVisible();
+
+  // The other questions: low bets.
+  for (const [question, adaAnswer] of [['Which clause filters groups', 'HAVING'], ['Which aggregate counts only non-NULL', 'COUNT(column)']] as const) {
+    await next('Next question');
+    for (const student of [ada, bob]) {
+      await student.getByRole('button', { name: 'Guessing ×1' }).click();
+      await answer(student, adaAnswer);
+    }
+    await expect(host.getByRole('heading', { name: new RegExp(question) })).toBeVisible();
+    await next('Close answers');
+    await next('Show results');
+  }
+  await next('Final results');
+  await next('End session');
+
+  await bob.goto('./#/quizzes?tab=history');
+  await expect(bob.getByRole('region', { name: 'How well you know what you know' })).toContainText('When you were certain, you were right 0 of 1 time.');
+  await host.goto(host.url().replace(/present$/, 'results'));
+  await expect(host.getByRole('row', { name: new RegExp(names.ada) })).toContainText('×3 1/1 · ×1 2/2');
+
+  await ada.close();
+  await bob.close();
+});

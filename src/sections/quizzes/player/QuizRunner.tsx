@@ -353,12 +353,15 @@ export function Review({
   order,
   keyData,
   stats,
+  notes,
 }: {
   item: QuizItem;
   answers: Record<string, Answer>;
   order?: Record<string, string[]>;
   keyData: QuizKey;
   stats?: { students: number; questions: Record<string, Stats> };
+  /** A line under a question (e.g. the confidence bet in a live quiz). */
+  notes?: Record<string, string>;
 }) {
   const { t } = useTranslation();
   return (
@@ -375,6 +378,7 @@ export function Review({
               label={t('quiz.counter', { n: i + 1, total: item.questions.filter(isAnswerable).length })}
               feedback={{ key: keyData.questions[q.id], result: scoreQuestion(q, keyData.questions[q.id], answers[q.id]) }}
             />
+            {notes?.[q.id] && <p className={styles.reviewNote}>{notes[q.id]}</p>}
             {stats && <QuestionStats question={q} stats={stats.questions[q.id]} students={stats.students} />}
           </li>
         ))}

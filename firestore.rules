@@ -309,7 +309,8 @@ service cloud.firestore {
           && isText(d.title, 1, 200)
           && d.batchIds is list && d.batchIds.size() >= 1 && d.batchIds.size() <= 10
           && d.questionIds is list && d.questionIds.size() >= 1 && d.questionIds.size() <= 200
-          && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game'])
+          && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game', 'bets'])
+          && (!('bets' in st) || st.bets is bool)
           // Game modes (step 27 on); fixed at the start like all settings.
           && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode']) && st.game.mode in ['classic', 'teams', 'board']))
           && st.keys().hasAll(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
@@ -380,8 +381,10 @@ service cloud.firestore {
         function validResponse() {
           let d = request.resource.data;
           let s = session();
-          return d.keys().hasOnly(['uid', 'questionId', 'answer', 'answeredAt'])
+          return d.keys().hasOnly(['uid', 'questionId', 'answer', 'answeredAt', 'bet'])
             && d.keys().hasAll(['uid', 'questionId', 'answer', 'answeredAt'])
+            // Confidence bets (step 29): 1–3, only in sessions that use them.
+            && (!('bet' in d) || (d.bet is int && d.bet >= 1 && d.bet <= 3 && s.settings.get('bets', false) == true))
             && d.uid == request.auth.uid
             && responseId == d.questionId + '_' + request.auth.uid
             && ((d.answer is string && d.answer.size() <= 500) || (d.answer is list && d.answer.size() <= 20) || d.answer is number)
@@ -423,7 +426,8 @@ service cloud.firestore {
           return d.keys().hasOnly(['points', 'correct', 'total', 'rank', 'updatedAt'])
             && d.keys().hasAll(['points', 'correct', 'total', 'rank', 'updatedAt'])
             && d.points is map && d.correct is map
-            && d.total is number && d.total >= 0
+            // Confidence bets (step 29) can take points away, so totals may be negative.
+            && d.total is number
             && d.rank is int && d.rank >= 1
             && d.updatedAt == request.time;
         }
@@ -590,7 +594,7 @@ service cloud.firestore {
     match /attempts/{attemptId} {
       function validAttempt() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank', 'game', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
+        return d.keys().hasOnly(['uid', 'contentKey', 'title', 'mode', 'batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank', 'game', 'bets', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && d.keys().hasAll(['uid', 'contentKey', 'title', 'mode', 'startedAt', 'submittedAt', 'answers', 'results', 'points', 'maxPoints', 'percent', 'answered', 'answerable'])
           && (d.uid == request.auth.uid || d.mode == 'live')
           && isText(d.contentKey, 3, 200)
@@ -604,7 +608,8 @@ service cloud.firestore {
           && ((d.mode == 'self' && !d.keys().hasAny(['batchId', 'assignmentId', 'sessionId', 'livePoints', 'rank']))
             || (d.mode == 'timed' && !d.keys().hasAny(['sessionId', 'livePoints', 'rank']) && validTimed(d))
             || (d.mode == 'live' && !d.keys().hasAny(['batchId', 'assignmentId']) && validLive(d)))
-          && (!('game' in d) || (d.mode == 'live' && d.game is map && d.game.keys().hasOnly(['mode', 'team', 'teamName', 'teamRank', 'teamPoints', 'won'])));
+          && (!('game' in d) || (d.mode == 'live' && d.game is map && d.game.keys().hasOnly(['mode', 'team', 'teamName', 'teamRank', 'teamPoints', 'won'])))
+          && (!('bets' in d) || (d.mode == 'live' && d.bets is map && d.bets.size() <= 200));
       }
 
       // Live attempts: the host writes one per participant when the session finishes, with a
@@ -617,7 +622,7 @@ service cloud.firestore {
           && s.phase in ['final', 'ended']
           && exists(/databases/$(database)/documents/liveSessions/$(d.sessionId)/participants/$(d.uid))
           && attemptId == 'live_' + d.sessionId + '_' + d.uid
-          && d.livePoints is number && d.livePoints >= 0
+          && d.livePoints is number
           && d.rank is int && d.rank >= 1;
       }
 

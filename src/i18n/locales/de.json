@@ -896,7 +896,8 @@
       "leaderboard": "Bestenliste",
       "speedPoints": "Tempopunkte (schnellere richtige Antworten zählen mehr)",
       "reactions": "Reaktionen",
-      "qna": "Anonyme Fragen (Q&A)"
+      "qna": "Anonyme Fragen (Q&A)",
+      "bets": "Sicherheitswetten: Vor den Optionen setzen alle 1–3, wie sicher sie sind"
     },
     "tooManyBatches": "Wähle höchstens 10 Batches.",
     "badTime": "Gib zwischen 5 und 600 Sekunden ein.",
@@ -1674,5 +1675,24 @@
     "confirmEnd": "Board jetzt beenden? Als Nächstes kommt die Finalfrage, falls es eine gibt.",
     "undo": "Letzte Punkte zurücknehmen",
     "finalQuestionLabel": "Finalfrage"
+  },
+  "bets": {
+    "levels": {
+      "1": "Geraten",
+      "2": "Ziemlich sicher",
+      "3": "Sicher"
+    },
+    "howSure": "Wie sicher bist du?",
+    "rule": "Richtig: deine Punkte mal dem Einsatz. Falsch: Du verlierst 1.000 Punkte für jede Stufe über „geraten“. Die Optionen erscheinen, sobald du gesetzt hast.",
+    "yourBet": "Dein Einsatz: {{label}} (×{{bet}})",
+    "levelRight_one": "{{label}}: {{right}} von {{count}} Mal richtig",
+    "levelRight_other": "{{label}}: {{right}} von {{count}} Mal richtig",
+    "cardTitle": "Wie gut du weißt, was du weißt",
+    "certainSummary_one": "Wenn du sicher warst, lagst du {{right}} von {{count}} Mal richtig.",
+    "certainSummary_other": "Wenn du sicher warst, lagst du {{right}} von {{count}} Mal richtig.",
+    "cardHint": "Aus deinen Sicherheitswetten in Live-Quizzen. Ziel ist, etwa so oft richtig zu liegen, wie du erwartest, nicht immer hoch zu setzen.",
+    "classTitle": "Sicherheitswetten",
+    "column": "Einsätze (richtig)",
+    "csvColumn": "{{label}} (richtig/beantwortet)"
   }
 }

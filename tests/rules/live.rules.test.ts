@@ -145,6 +145,16 @@ describe('live responses', () => {
     await assertFails(setDoc(doc(as('bob'), `${S}/responses/q-1_bob`), response('bob')));
   });
 
+  it('a confidence bet comes with the answer, 1 to 3, only when the session uses bets', async () => {
+    await seed(openQuestion(5));
+    await assertFails(setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada', { bet: 2 })));
+    await seed({ ...openQuestion(5), settings: { ...settings, bets: true } });
+    await assertFails(setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada', { bet: 4 })));
+    await assertSucceeds(setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada', { bet: 3 })));
+    // A wrong answer with a high bet can make the total negative.
+    await assertSucceeds(setDoc(doc(host(), `${S}/scores/ada`), { points: { 'q-1': -2000 }, correct: { 'q-1': false }, total: -2000, rank: 1, updatedAt: serverTimestamp() }));
+  });
+
   it('rejects answers after the time is up or once the question is closed', async () => {
     await seed(openQuestion(31, 30));
     await assertFails(setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada')));

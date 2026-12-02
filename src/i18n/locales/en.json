@@ -896,7 +896,8 @@
       "leaderboard": "Leaderboard",
       "speedPoints": "Speed points (faster right answers score more)",
       "reactions": "Reactions",
-      "qna": "Anonymous Q&A"
+      "qna": "Anonymous Q&A",
+      "bets": "Confidence bets: students bet 1–3 on how sure they are before seeing the options"
     },
     "tooManyBatches": "Pick at most 10 batches.",
     "badTime": "Enter between 5 and 600 seconds.",
@@ -1674,5 +1675,24 @@
     "confirmEnd": "End the board now? The final question comes next, if there is one.",
     "undo": "Undo the last points",
     "finalQuestionLabel": "Final question"
+  },
+  "bets": {
+    "levels": {
+      "1": "Guessing",
+      "2": "Fairly sure",
+      "3": "Certain"
+    },
+    "howSure": "How sure are you?",
+    "rule": "Right: your points times the bet. Wrong: you lose 1,000 points for every step above \"guessing\". The options appear once you bet.",
+    "yourBet": "Your bet: {{label}} (×{{bet}})",
+    "levelRight_one": "{{label}}: right {{right}} of {{count}} time",
+    "levelRight_other": "{{label}}: right {{right}} of {{count}} times",
+    "cardTitle": "How well you know what you know",
+    "certainSummary_one": "When you were certain, you were right {{right}} of {{count}} time.",
+    "certainSummary_other": "When you were certain, you were right {{right}} of {{count}} times.",
+    "cardHint": "From your confidence bets in live quizzes. Being right about as often as you expect is the goal, not always betting high.",
+    "classTitle": "Confidence bets",
+    "column": "Bets (right)",
+    "csvColumn": "{{label}} (right/answered)"
   }
 }

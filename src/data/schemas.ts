@@ -118,6 +118,7 @@ const liveSettingsSchema = z.object({
   reactions: z.boolean(),
   /** Game mode (step 27); missing in sessions started before. */
   game: z.object({ mode: z.enum(GAME_MODES) }).optional(),
+  bets: z.boolean().optional(),
 });
 
 const teamSchema = z.object({ id: z.string(), name: z.string(), color: z.enum(TEAM_COLORS) });
@@ -207,13 +208,19 @@ export const liveResponseSchema = z.object({
   questionId: z.string(),
   answer: z.union([z.string(), z.array(z.string()), z.number()]),
   answeredAt: pendingMillis,
+  /** Confidence bet (step 29). */
+  bet: z.number().int().min(1).max(3).optional(),
 });
 export type LiveResponseDoc = z.infer<typeof liveResponseSchema>;
 
 export const leaderboardEntrySchema = z.object({ name: z.string(), points: z.number(), rank: z.number(), guest: z.boolean().optional() });
 
 export const liveResultSchema = z.object({
-  stats: questionStatsSchema.extend({ positions: z.record(z.string(), z.number()).optional() }),
+  stats: questionStatsSchema.extend({
+    positions: z.record(z.string(), z.number()).optional(),
+    /** Confidence bets: bet → answered and right. */
+    bets: z.record(z.string(), z.object({ n: z.number(), c: z.number() })).optional(),
+  }),
   key: keyEntrySchema.nullable(),
   participants: z.number(),
   leaderboard: z.array(leaderboardEntrySchema).nullable(),

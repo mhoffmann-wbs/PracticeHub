@@ -16,6 +16,8 @@ export interface LiveResponse {
   answer: Answer;
   /** Server time in ms. */
   answeredAt: number;
+  /** Confidence bet (step 29): 1 guessing, 2 fairly sure, 3 certain. */
+  bet?: number;
 }
 
 export interface LiveTiming {
@@ -23,6 +25,34 @@ export interface LiveTiming {
   openedAt: number;
   timeSec: number;
   speedPoints: boolean;
+  /** Confidence bets count (step 29). */
+  bets?: boolean;
+}
+
+export const BETS = [1, 2, 3] as const;
+
+/**
+ * Points with a confidence bet: a right answer's points times the bet; a wrong one costs the
+ * full points times (bet − 1), so a bet of 1 never costs anything; a partly right answer keeps its
+ * points without the bet.
+ */
+export function betPoints(points: number, correct: boolean, bet: number | undefined): number {
+  const b = bet && bet >= 1 && bet <= 3 ? Math.round(bet) : 1;
+  if (correct) return points * b;
+  return points > 0 ? points : b > 1 ? -LIVE_POINTS * (b - 1) : 0;
+}
+
+/** How often answers at each bet were right: bet → { n: answered, c: right }. */
+export type Calibration = Record<string, { n: number; c: number }>;
+
+export function calibration(entries: readonly { bet: number; correct: boolean }[]): Calibration {
+  const out: Calibration = {};
+  for (const { bet, correct } of entries) {
+    const level = (out[String(bet)] ??= { n: 0, c: 0 });
+    level.n++;
+    if (correct) level.c++;
+  }
+  return out;
 }
 
 /**
@@ -41,7 +71,7 @@ export interface LiveQuestionResult {
   points: Record<string, number>;
   /** Whether each participant who answered was right (scorable questions only). */
   correct: Record<string, boolean>;
-  stats: QuestionStats;
+  stats: QuestionStats & { bets?: Calibration };
 }
 
 export function scoreLiveQuestion(q: ItemQuestion, key: KeyEntry | undefined, responses: readonly LiveResponse[], timing: LiveTiming): LiveQuestionResult {
@@ -51,12 +81,17 @@ export function scoreLiveQuestion(q: ItemQuestion, key: KeyEntry | undefined, re
     const result = scoreQuestion(q, key, r.answer);
     if (isScorable(q) && key) {
       const fraction = result.maxPoints > 0 ? result.points / result.maxPoints : result.correct ? 1 : 0;
-      points[r.uid] = livePoints(fraction, r.answeredAt - timing.openedAt, timing);
+      const earned = livePoints(fraction, r.answeredAt - timing.openedAt, timing);
+      points[r.uid] = timing.bets ? betPoints(earned, result.correct ?? false, r.bet) : earned;
       correct[r.uid] = result.correct ?? false;
     }
     return { answer: r.answer, correct: result.correct ?? false };
   });
-  return { points, correct, stats: questionStats(q, entries, LIVE_TOP_VALUES) };
+  const stats = questionStats(q, entries, LIVE_TOP_VALUES);
+  if (timing.bets && isScorable(q) && key) {
+    return { points, correct, stats: { ...stats, bets: calibration(responses.map((r) => ({ bet: r.bet ?? 1, correct: correct[r.uid] ?? false }))) } };
+  }
+  return { points, correct, stats };
 }
 
 /** Ranks by total points; equal totals share a rank (1, 2, 2, 4). */

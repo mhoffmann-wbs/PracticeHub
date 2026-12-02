@@ -104,3 +104,14 @@ describe('team games', () => {
     expect(liveAttempts(item, key, session(), participants, responses, {})[0]?.game).toBeUndefined();
   });
 });
+
+describe('confidence bets', () => {
+  it('multiplies the points by the bet, costs points for a wrong bet, and keeps the bets in the attempts', () => {
+    const s = session({ settings: { ...session().settings, bets: true } });
+    const withBets = [{ ...response('ada', 'q-71c0', o('Clustering')), bet: 3 }, { ...response('cleo', 'q-71c0', o('Classification')), bet: 2 }, response('bob', 'q-71c0', o('Clustering'))];
+    const { scores, results } = scoreCurrentQuestion(item, key, s, participants, withBets, {});
+    expect([scores.ada?.total, scores.cleo?.total, scores.bob?.total]).toEqual([3000, -1000, 1000]);
+    expect(results['q-71c0']?.stats).toMatchObject({ bets: { 3: { n: 1, c: 1 }, 2: { n: 1, c: 0 }, 1: { n: 1, c: 1 } } });
+    expect(liveAttempts(item, key, s, participants, withBets, {}).find((a) => a.uid === 'cleo')?.bets).toEqual({ 'q-71c0': 2 });
+  });
+});

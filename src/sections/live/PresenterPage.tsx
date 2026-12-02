@@ -22,6 +22,7 @@ import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import { useSoundOn, useSoundSetting } from './sounds';
 import { PresenterBoard, showsBoard, TileResult } from './board';
+import { CalibrationLine } from '../quizzes/Calibration';
 import { TeamScores, TeamTag } from './teams';
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
@@ -211,6 +212,11 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
             );
           })}
         </ul>
+      )}
+      {revealed && result.stats.bets && (
+        <div className={styles.betSplit}>
+          <CalibrationLine calibration={result.stats.bets} />
+        </div>
       )}
       {revealed && (
         <div className={board ? styles.revealGrid : undefined}>

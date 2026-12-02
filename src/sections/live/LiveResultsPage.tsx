@@ -26,6 +26,12 @@ import { LiveChart } from './LiveChart';
 import { QuizMissing } from './parts';
 import { usesTeams } from '../../content/quiz/games';
 import { TeamScores } from './teams';
+import { BETS, calibration } from '../../content/quiz/live';
+import { CalibrationLine } from '../quizzes/Calibration';
+
+/** How often a participant was right at each bet. */
+const calibrationOf = (r: { bets?: Record<string, number>; results: Record<string, { correct?: boolean }> }) =>
+  calibration(Object.entries(r.bets ?? {}).map(([q, bet]) => ({ bet, correct: r.results[q]?.correct === true })));
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
 
@@ -113,10 +119,20 @@ function ResultsView({
 
   const download = () => {
     const teamName = (uid: string) => s.teams.find((x) => x.id === s.teamOf[uid])?.name ?? '';
-    const header = [t('account.displayName'), t('guest.column'), t('live.batch'), ...(s.teams.length ? [t('live.teamColumn')] : []), t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
+    const betCells = (r: (typeof rows)[number]) => {
+      const c = calibrationOf(r);
+      return [...BETS].reverse().map((bet) => (c[bet]?.n ? `${c[bet]!.c}/${c[bet]!.n}` : ''));
+    };
+    const header = [
+      t('account.displayName'),
+      t('guest.column'),
+      t('live.batch'),
+      ...(s.teams.length ? [t('live.teamColumn')] : []),
+      ...(s.settings.bets ? [...BETS].reverse().map((bet) => t('bets.csvColumn', { label: t(`bets.levels.${bet}`) })) : []),
+      t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
     const lines = rows.map((r) => {
       const p = byUid.get(r.uid);
-      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p ? batchName(p.batchId) : '', ...(s.teams.length ? [teamName(r.uid)] : []), r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
+      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p ? batchName(p.batchId) : '', ...(s.teams.length ? [teamName(r.uid)] : []), ...(s.settings.bets ? betCells(r) : []), r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
     });
     downloadCsv(`live-${s.contentKey.replace(/^quiz:/, '')}-${new Date(s.createdAt ?? Date.now()).toISOString().slice(0, 10)}.csv`, [header, ...lines], preferredSeparator(i18n.language));
   };
@@ -130,6 +146,12 @@ function ResultsView({
         <Card as="section" aria-labelledby="live-teams" className={styles.hostCard}>
           <h2 id="live-teams">{t('live.teamStandings')}</h2>
           <TeamScores session={s} large />
+        </Card>
+      )}
+      {s.settings.bets && (
+        <Card as="section" aria-labelledby="live-bets" className={styles.hostCard}>
+          <h2 id="live-bets">{t('bets.classTitle')}</h2>
+          <CalibrationLine calibration={calibration(rows.flatMap((r) => Object.entries(r.bets ?? {}).map(([q, bet]) => ({ bet, correct: r.results[q]?.correct === true }))))} />
         </Card>
       )}
       <Card as="section" aria-labelledby="live-students" className={styles.hostCard}>
@@ -146,6 +168,7 @@ function ResultsView({
                 <th scope="col">{t('live.rank')}</th>
                 <th scope="col">{t('account.displayName')}</th>
                 {s.teams.length > 0 && <th scope="col">{t('live.teamColumn')}</th>}
+                {s.settings.bets && <th scope="col">{t('bets.column')}</th>}
                 <th scope="col">{t('live.pointsColumn')}</th>
                 <th scope="col">{t('results.score')}</th>
                 <th scope="col">{t('live.answeredColumn')}</th>
@@ -160,6 +183,15 @@ function ResultsView({
                     {byUid.get(r.uid)?.anonymous && <span className={styles.muted}> · {t('live.hiddenFromBoard')}</span>}
                   </th>
                   {s.teams.length > 0 && <td>{s.teams.find((x) => x.id === s.teamOf[r.uid])?.name ?? '–'}</td>}
+                  {s.settings.bets && (
+                    <td>
+                      {[...BETS]
+                        .reverse()
+                        .filter((bet) => calibrationOf(r)[bet]?.n)
+                        .map((bet) => `×${bet} ${calibrationOf(r)[bet]!.c}/${calibrationOf(r)[bet]!.n}`)
+                        .join(' · ') || '–'}
+                    </td>
+                  )}
                   <td>{r.livePoints.toLocaleString(i18n.language)}</td>
                   <td>{r.percent === null ? '–' : `${r.points} / ${r.maxPoints} (${r.percent} %)`}</td>
                   <td>

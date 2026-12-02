@@ -69,7 +69,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 26 | [Reports closed when their pull request is merged](plan/26-reports-merged.md) | done ✅ |
 | 27 | [Game modes: foundation, teams with their own chat and voice, team classic](plan/27-game-foundation.md) | done ✅ |
 | 28 | [Quiz board: topic columns, point rows, steals and wagers](plan/28-quiz-board.md) | done ✅ |
-| 29 | [Confidence bets in live quizzes](plan/29-confidence-bets.md) | planned |
+| 29 | [Confidence bets in live quizzes](plan/29-confidence-bets.md) | done ✅ |
 | 30 | [Team race and tug of war](plan/30-team-race.md) | planned |
 | 31 | [Boss fight](plan/31-boss-fight.md) | planned |
 | 32 | [Bingo](plan/32-bingo.md) | planned |

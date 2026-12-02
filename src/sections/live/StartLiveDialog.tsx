@@ -38,6 +38,9 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const [time, setTime] = useState(String(item.timePerQuestion));
   const [mode, setMode] = useState<GameMode>('classic');
   const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion' | 'game'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
+  // Bets don't fit the board (its own bets are on tiles and the final).
+  const withBets = mode !== 'board' && settings.bets ? { bets: true } : {};
+  const { bets: _bets, ...withoutBets } = settings;
   const set = (patch: Partial<typeof settings>) => setSettings((s) => ({ ...s, ...patch }));
   const active = batches.status === 'ready' ? batches.data.filter((b) => !b.archived) : [];
 
@@ -53,7 +56,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
         batchIds: [...batchIds],
         questionIds: item.questions.map((q) => q.id),
         // The board shows each tile's result before the next pick.
-        settings: { ...settings, ...(mode === 'board' ? { resultsMode: 'each' as const } : {}), timePerQuestion, ...(mode === 'classic' ? {} : { game: { mode } }) },
+        settings: { ...withoutBets, ...withBets, ...(mode === 'board' ? { resultsMode: 'each' as const } : {}), timePerQuestion, ...(mode === 'classic' ? {} : { game: { mode } }) },
       }),
     ).then((r) => r.ok && navigate(`/live/${r.value}/present`));
   };
@@ -125,6 +128,9 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
           </Field>
           <Checkbox label={t('live.settings.leaderboard')} checked={settings.leaderboard} onChange={(e) => set({ leaderboard: e.target.checked })} />
           <Checkbox label={t('live.settings.speedPoints')} checked={settings.speedPoints} onChange={(e) => set({ speedPoints: e.target.checked })} />
+          {mode !== 'board' && (
+            <Checkbox label={t('live.settings.bets')} checked={!!settings.bets} onChange={(e) => set({ bets: e.target.checked || undefined })} />
+          )}
           <Checkbox label={t('live.settings.reactions')} checked={settings.reactions} onChange={(e) => set({ reactions: e.target.checked })} />
           <Checkbox label={t('live.settings.qna')} checked={settings.qna} onChange={(e) => set({ qna: e.target.checked })} />
           <FormError>{problem ?? error}</FormError>

@@ -18,6 +18,8 @@ export interface LiveSettings {
   reactions: boolean;
   /** Played as a game (step 27); classic when missing. */
   game?: { mode: GameMode };
+  /** Students bet 1–3 on how sure they are before seeing the options (step 29). */
+  bets?: boolean;
 }
 
 export interface LiveSession {

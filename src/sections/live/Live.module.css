@@ -1074,3 +1074,25 @@ button.tile:hover {
 .tileResult[data-correct] {
   color: var(--good);
 }
+
+/* ---- Confidence bets (step 29) ---- */
+
+.betQuestion {
+  margin: var(--space-2) 0;
+}
+
+.betBox h3 {
+  margin-top: 0;
+}
+
+.betButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.betSplit {
+  margin-bottom: var(--space-3);
+  font-size: var(--text-l);
+}

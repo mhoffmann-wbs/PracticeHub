@@ -8,7 +8,8 @@ import { formatCountdown } from '../../catalog/assignmentText';
 import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { usesTeams } from '../../content/quiz/games';
-import { isAnswerable, quizItemSchema, type Answer, type ItemQuestion, type QuizItem } from '../../content/quiz/model';
+import { BETS } from '../../content/quiz/live';
+import { isAnswerable, isScorable, quizItemSchema, type Answer, type ItemQuestion, type QuizItem } from '../../content/quiz/model';
 import { majority, teamRanks, type Team } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
@@ -26,6 +27,8 @@ import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { useNow } from '../../ui/useNow';
 import { QuestionView } from '../quizzes/player/QuestionView';
+import { InlineMarkdown } from '../quizzes/player/inputs';
+import { Markdown } from '../../ui/Markdown';
 import { ReportTarget } from '../reports/ReportButton';
 import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
@@ -180,6 +183,7 @@ function StudentQuestion({
   const { t, i18n } = useTranslation();
   const now = useNow(250);
   const [answer, setAnswer] = useState<Answer>(null);
+  const [bet, setBet] = useState<number | null>(null);
   const { pending, error, run } = useAction();
   // Options keep the projector's order; ranking items start shuffled so the order is no hint.
   const order = useMemo(() => (question.type === 'rank' ? shuffled(question.items.map((i) => i.id)) : undefined), [question]);
@@ -187,6 +191,10 @@ function StudentQuestion({
   const timeUp = s.phase !== 'open' || (deadline !== null && now >= deadline);
   const counter = t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length });
   const given = response?.answer ?? null;
+  // Confidence bets: first the bet, then the options. Without a bet in the first third of the time, it's 1.
+  const betting = !!s.settings.bets && isScorable(question);
+  const third = s.questionOpenedAt !== null && s.questionTimeSec !== null ? s.questionOpenedAt + (s.questionTimeSec * 1000) / 3 : null;
+  const myBet = bet ?? (betting && third !== null && now >= third ? 1 : null);
 
   if (!isAnswerable(question)) return <QuestionView question={question} answer={undefined} label={counter} />;
 
@@ -198,6 +206,7 @@ function StudentQuestion({
         <ReportTarget.Provider value={s.contentKey}>
           <QuestionView question={question} answer={given ?? undefined} order={order} label={counter} feedback={{ key, result: scoreQuestion(question, key, given ?? undefined) }} />
         </ReportTarget.Provider>
+        {response?.bet && <p className={styles.muted}>{t('bets.yourBet', { label: t(`bets.levels.${response.bet}`), bet: response.bet })}</p>}
         {score && (
           <p className={styles.myPoints} role="status">
             {points !== undefined && <strong>{t('live.plusPoints', { points: points.toLocaleString(i18n.language) })}</strong>}{' '}
@@ -219,6 +228,7 @@ function StudentQuestion({
           <p className={styles.bigText}>
             <CircleCheck size={28} aria-hidden="true" /> {t('live.lockedIn')}
           </p>
+          {response.bet && <p>{t('bets.yourBet', { label: t(`bets.levels.${response.bet}`), bet: response.bet })}</p>}
           <p className={styles.muted}>{s.phase === 'open' ? t('live.waitForOthers') : t('live.waitForResults')}</p>
         </Card>
         {team && s.phase === 'open' && <TeamVoteNote session={s} question={question} team={team} />}
@@ -238,6 +248,36 @@ function StudentQuestion({
     );
   }
 
+  if (betting && myBet === null) {
+    return (
+      <>
+        {deadline !== null && (
+          <p className={styles.studentTimer}>
+            <span role="timer" className={styles.countdownSmall}>
+              {formatCountdown(Math.max(0, deadline - now))}
+            </span>
+          </p>
+        )}
+        <p className={styles.counter}>{counter}</p>
+        <h2 className={styles.betQuestion}>
+          <InlineMarkdown text={question.title} />
+        </h2>
+        {question.body && <Markdown source={question.body} />}
+        <Card as="section" aria-labelledby="bet-title" className={styles.betBox}>
+          <h3 id="bet-title">{t('bets.howSure')}</h3>
+          <div className={styles.betButtons}>
+            {BETS.map((b) => (
+              <Button key={b} variant={b === 3 ? 'primary' : 'secondary'} onClick={() => setBet(b)}>
+                {t(`bets.levels.${b}`)} ×{b}
+              </Button>
+            ))}
+          </div>
+          <p className={styles.muted}>{t('bets.rule')}</p>
+        </Card>
+      </>
+    );
+  }
+
   // A ranking left as shown is an answer too.
   const value = question.type === 'rank' && answer === null ? (order ?? null) : answer;
   return (
@@ -250,6 +290,7 @@ function StudentQuestion({
         </p>
       )}
       <QuestionView question={question} answer={answer ?? undefined} order={order} label={counter} onChange={setAnswer} />
+      {betting && myBet !== null && <p className={styles.muted}>{t('bets.yourBet', { label: t(`bets.levels.${myBet}`), bet: myBet })}</p>}
       {team && <TeamVoteNote session={s} question={question} team={team} />}
       <FormError>{error}</FormError>
       <div className={styles.sendRow}>
@@ -258,7 +299,7 @@ function StudentQuestion({
           icon={<Send size={18} />}
           disabled={pending || !isAnswered(question, value ?? undefined)}
           onClick={() => {
-            if (value !== null) void run(() => sendAnswer(s.id, question.id, value));
+            if (value !== null) void run(() => sendAnswer(s.id, question.id, value, betting ? (myBet ?? 1) : undefined));
           }}
         >
           {t('live.send')}
