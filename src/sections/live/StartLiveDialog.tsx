@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { GAME_MODES, type GameMode } from '../../content/quiz/games';
 import type { QuizItem } from '../../content/quiz/model';
+import { RACE_LOOKS, type RaceLook } from '../../content/quiz/race';
 import { useAllBatches } from '../../data/batches';
 import type { LiveSettings } from '../../data/liveModel';
 import { startLiveSession } from '../../data/liveSessions';
@@ -37,6 +38,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const [batchIds, setBatchIds] = useState(new Set<string>());
   const [time, setTime] = useState(String(item.timePerQuestion));
   const [mode, setMode] = useState<GameMode>('classic');
+  const [look, setLook] = useState<RaceLook>('track');
   const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion' | 'game'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
   // Bets don't fit the board (its own bets are on tiles and the final).
   const withBets = mode !== 'board' && settings.bets ? { bets: true } : {};
@@ -56,7 +58,14 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
         batchIds: [...batchIds],
         questionIds: item.questions.map((q) => q.id),
         // The board shows each tile's result before the next pick.
-        settings: { ...withoutBets, ...withBets, ...(mode === 'board' ? { resultsMode: 'each' as const } : {}), timePerQuestion, ...(mode === 'classic' ? {} : { game: { mode } }) },
+        // The board and the race show each question's result before going on.
+        settings: {
+          ...withoutBets,
+          ...withBets,
+          ...(mode === 'board' || mode === 'race' ? { resultsMode: 'each' as const } : {}),
+          timePerQuestion,
+          ...(mode === 'classic' ? {} : { game: mode === 'race' ? { mode, look } : { mode } }),
+        },
       }),
     ).then((r) => r.ok && navigate(`/live/${r.value}/present`));
   };
@@ -114,7 +123,18 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
               </label>
             ))}
           </fieldset>
-          <fieldset className={styles.fieldset} hidden={mode === 'board'}>
+          {mode === 'race' && (
+            <fieldset className={styles.fieldset}>
+              <legend>{t('race.look')}</legend>
+              {RACE_LOOKS.map((l) => (
+                <label key={l} className={styles.radio}>
+                  <input type="radio" name="look" value={l} checked={look === l} onChange={() => setLook(l)} />
+                  <span>{t(`race.looks.${l}`)}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <fieldset className={styles.fieldset} hidden={mode === 'board' || mode === 'race'}>
             <legend>{t('live.resultsMode')}</legend>
             {(['each', 'end'] as const).map((mode) => (
               <label key={mode} className={styles.radio}>

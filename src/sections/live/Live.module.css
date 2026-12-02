@@ -1096,3 +1096,102 @@ button.tile:hover {
   margin-bottom: var(--space-3);
   font-size: var(--text-l);
 }
+
+/* ---- Team race (step 30) ---- */
+
+.race {
+  margin: 0 0 var(--space-4);
+}
+
+.lanes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lanes li {
+  display: grid;
+  grid-template-columns: minmax(70px, 120px) 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lanes li[data-mine] .laneName {
+  text-decoration: underline;
+}
+
+.laneName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.lane {
+  position: relative;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: repeating-linear-gradient(90deg, var(--surface-2) 0 24px, var(--bg) 24px 48px);
+  border-left: 6px solid var(--team);
+}
+
+.race[data-large] .lane {
+  height: 52px;
+}
+
+.runner {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--team);
+  transform: translate(-50%, -50%);
+  transition: left 1s ease-out;
+}
+
+.finish {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  color: var(--muted);
+  transform: translateY(-50%);
+}
+
+.laneDistance {
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.tug {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tugSide {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--team) 18%, var(--surface));
+  font-weight: 700;
+}
+
+.rope {
+  position: relative;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--warn);
+}
+
+.knot {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--surface);
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+  transition: left 1s ease-out;
+}

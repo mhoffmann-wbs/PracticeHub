@@ -155,7 +155,9 @@ function useHostActions(ctx: HostContext): HostActions {
   const { pending, error, run } = useAction();
   const boardGame = s.settings.game?.mode === 'board';
   const board = s.game.board;
-  const next = boardGame ? boardNextAction(s) : nextAction(s, (id) => questionOf(item, id)?.type === 'info');
+  // A race won before the last question goes straight to the final results.
+  const raceWon = !!s.game.race?.winner && s.phase === 'revealed';
+  const next = boardGame ? boardNextAction(s) : raceWon ? ({ kind: 'final' } as const) : nextAction(s, (id) => questionOf(item, id)?.type === 'info');
   /** Opens the question a board stage plays. */
   const openOf = (q: string | null) => {
     const index = q ? s.questionIds.indexOf(q) : -1;

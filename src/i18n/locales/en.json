@@ -1002,12 +1002,14 @@
     "modes": {
       "classic": "Classic",
       "teams": "Teams",
-      "board": "Quiz board"
+      "board": "Quiz board",
+      "race": "Team race"
     },
     "modeHints": {
       "classic": "everyone for themselves, as usual",
       "teams": "students play in teams; each team answers with its majority",
-      "board": "teams take turns picking tiles worth more the harder they are; with steals and wagers"
+      "board": "teams take turns picking tiles worth more the harder they are; with steals and wagers",
+      "race": "teams move forward by how many of their members answer right"
     },
     "teamScores": "Team scores",
     "teams": "Teams",
@@ -1694,5 +1696,18 @@
     "classTitle": "Confidence bets",
     "column": "Bets (right)",
     "csvColumn": "{{label}} (right/answered)"
+  },
+  "race": {
+    "look": "Race picture",
+    "looks": {
+      "track": "Race track (2–4 teams)",
+      "tug": "Tug of war (2 teams)"
+    },
+    "title": "Team race",
+    "distance": "{{distance}} of {{length}}",
+    "crossed": "{{team}} crossed the finish line!",
+    "pulledOver": "{{team}} pulled the knot over!",
+    "knotTowards": "The knot is {{distance}} towards {{team}} ({{length}} wins).",
+    "knotMiddle": "The knot is in the middle ({{length}} towards a side wins)."
   }
 }

@@ -1,4 +1,5 @@
 import type { GameMode, GameState } from '../content/quiz/games';
+import type { RaceLook } from '../content/quiz/race';
 import type { Team } from '../content/quiz/teams';
 
 // Live sessions (liveSessions/{id}) as the app uses them: plain values with times in
@@ -17,7 +18,7 @@ export interface LiveSettings {
   qna: boolean;
   reactions: boolean;
   /** Played as a game (step 27); classic when missing. */
-  game?: { mode: GameMode };
+  game?: { mode: GameMode; look?: RaceLook };
   /** Students bet 1–3 on how sure they are before seeing the options (step 29). */
   bets?: boolean;
 }

@@ -22,6 +22,7 @@ import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import { useSoundOn, useSoundSetting } from './sounds';
 import { PresenterBoard, showsBoard, TileResult } from './board';
+import { RaceView } from './race';
 import { CalibrationLine } from '../quizzes/Calibration';
 import { TeamScores, TeamTag } from './teams';
 import styles from './Live.module.css';
@@ -199,6 +200,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
         </p>
       )}
       <TileResult session={s} />
+      {revealed && <RaceView session={s} large />}
       {revealed && s.game.rounds[question.id] && (
         <ul className={styles.teamRounds} aria-label={t('live.teamAnswers')}>
           {s.teams.map((team) => {
@@ -265,7 +267,7 @@ function Final({ ctx }: { ctx: HostContext }) {
       {s.teams.length > 0 && usesTeams(s.settings.game?.mode) && (
         <>
           <p className={styles.bigText}>{winnersText(s, t)}</p>
-          <TeamScores session={s} large />
+          {s.game.race ? <RaceView session={s} large /> : <TeamScores session={s} large />}
         </>
       )}
       {s.settings.leaderboard ? (

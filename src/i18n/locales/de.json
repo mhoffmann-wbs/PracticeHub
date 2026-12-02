@@ -1002,12 +1002,14 @@
     "modes": {
       "classic": "Klassisch",
       "teams": "Teams",
-      "board": "Quizboard"
+      "board": "Quizboard",
+      "race": "Teamrennen"
     },
     "modeHints": {
       "classic": "alle für sich, wie gewohnt",
       "teams": "in Teams; jedes Team antwortet mit seiner Mehrheit",
-      "board": "Teams wählen abwechselnd Felder, die mehr wert sind, je schwerer sie sind; mit Klauen und Einsätzen"
+      "board": "Teams wählen abwechselnd Felder, die mehr wert sind, je schwerer sie sind; mit Klauen und Einsätzen",
+      "race": "Teams kommen voran, je mehr ihrer Mitglieder richtig antworten"
     },
     "teamScores": "Teampunkte",
     "teams": "Teams",
@@ -1694,5 +1696,18 @@
     "classTitle": "Sicherheitswetten",
     "column": "Einsätze (richtig)",
     "csvColumn": "{{label}} (richtig/beantwortet)"
+  },
+  "race": {
+    "look": "Rennbild",
+    "looks": {
+      "track": "Rennstrecke (2–4 Teams)",
+      "tug": "Tauziehen (2 Teams)"
+    },
+    "title": "Teamrennen",
+    "distance": "{{distance}} von {{length}}",
+    "crossed": "{{team}} ist im Ziel!",
+    "pulledOver": "{{team}} hat den Knoten herübergezogen!",
+    "knotTowards": "Der Knoten ist {{distance}} Richtung {{team}} ({{length}} gewinnt).",
+    "knotMiddle": "Der Knoten ist in der Mitte ({{length}} zu einer Seite gewinnt)."
   }
 }

@@ -1,8 +1,9 @@
 import { applyQuestion, usesTeams, type GameState } from '../../content/quiz/games';
 import { leaderboard, rankings, scoreLiveQuestion, totalOf } from '../../content/quiz/live';
+import { raceScores, raceStep, startRace, teamGain } from '../../content/quiz/race';
 import { teamRanks, teamVotes, type TeamVotes } from '../../content/quiz/teams';
 import { isScorable, type Answer, type ItemQuestion, type QuizItem, type QuizKey } from '../../content/quiz/model';
-import { scoreQuiz } from '../../content/quiz/scoring';
+import { scoreQuestion, scoreQuiz } from '../../content/quiz/scoring';
 import type { LiveSession } from '../../data/liveModel';
 import type { LiveAttempt, ResultWrite, ScoreWrite } from '../../data/liveSessions';
 import type { LiveResponseDoc, LiveScore, Participant } from '../../data/schemas';
@@ -67,7 +68,24 @@ export function gameAfterQuestion(item: QuizItem, key: QuizKey, s: LiveSession, 
   const mode = s.settings.game?.mode;
   const q = questionOf(item, s.questionId);
   if (!usesTeams(mode) || !q || !s.teams.length) return undefined;
-  return applyQuestion(mode!, s.game, q, key.questions[q.id], responses.filter((r) => r.questionId === q.id), s.teams, s.teamOf);
+  const own = responses.filter((r) => r.questionId === q.id);
+  const game = applyQuestion(mode!, s.game, q, key.questions[q.id], own, s.teams, s.teamOf);
+  if (mode !== 'race' || !isScorable(q) || !key.questions[q.id]) return game;
+  // The race: each team moves by the share of its members who were right (and how fast).
+  const before = s.game.race ?? startRace(s.settings.game?.look ?? 'track', s.questionIds.filter((id) => questionOf(item, id) && isScorable(questionOf(item, id)!)).length);
+  const timeSec = s.questionTimeSec ?? s.settings.timePerQuestion;
+  const openedAt = s.questionOpenedAt ?? 0;
+  const gains = Object.fromEntries(
+    s.teams.map((team) => {
+      const members = Object.keys(s.teamOf).filter((uid) => s.teamOf[uid] === team.id);
+      const results = own
+        .filter((r) => members.includes(r.uid))
+        .map((r) => ({ correct: scoreQuestion(q, key.questions[q.id], r.answer).correct === true, speed: 1 - ((r.answeredAt ?? openedAt + timeSec * 1000) - openedAt) / (timeSec * 1000) }));
+      return [team.id, teamGain(results, members.length, s.settings.speedPoints)];
+    }),
+  );
+  const race = raceStep(before, q.id, gains, s.teams);
+  return { ...game, race, scores: raceScores(race, s.teams) };
 }
 
 /** How each team votes on the open question (for its members' screens). */

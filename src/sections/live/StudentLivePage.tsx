@@ -35,6 +35,7 @@ import { LiveChart } from './LiveChart';
 import { Leaderboard, QnaPanel, QuizMissing } from './parts';
 import { LiveAv } from './av/LiveAv';
 import { showsBoard, StudentBoard, TileResult } from './board';
+import { RaceView } from './race';
 import { TeamTag } from './teams';
 import styles from './Live.module.css';
 
@@ -213,7 +214,7 @@ function StudentQuestion({
             {t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}
           </p>
         )}
-        {s.game.board ? <TileResult session={s} /> : team && <TeamRoundNote session={s} question={question} team={team} />}
+        {s.game.board ? <TileResult session={s} /> : s.game.race ? <RaceView session={s} highlight={team?.id} /> : team && <TeamRoundNote session={s} question={question} team={team} />}
         <h2 className={styles.groupTitle}>{t('live.groupAnswers')}</h2>
         <LiveChart question={question} result={result} />
       </>
@@ -373,6 +374,7 @@ function StudentFinal({
   return (
     <Card as="section" aria-labelledby="final-title" className={styles.waiting}>
       <h2 id="final-title">{s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}</h2>
+      {s.game.race && <RaceView session={s} highlight={team?.id} />}
       {team && teamRank !== undefined && (
         <p className={styles.bigText}>
           {teamRank === 1 ? t('live.yourTeamWon', { team: team.name }) : t('live.yourTeamRank', { team: team.name, rank: teamRank, points: (s.game.scores[team.id] ?? 0).toLocaleString(i18n.language) })}

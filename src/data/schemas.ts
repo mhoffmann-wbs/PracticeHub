@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 import { GAME_MODES } from '../content/quiz/games';
+import { RACE_LOOKS } from '../content/quiz/race';
 import { TEAM_COLORS } from '../content/quiz/teams';
 import { keyEntrySchema } from '../content/quiz/model';
 import type { Assignment } from './assignmentModel';
@@ -117,7 +118,7 @@ const liveSettingsSchema = z.object({
   qna: z.boolean(),
   reactions: z.boolean(),
   /** Game mode (step 27); missing in sessions started before. */
-  game: z.object({ mode: z.enum(GAME_MODES) }).optional(),
+  game: z.object({ mode: z.enum(GAME_MODES), look: z.enum(RACE_LOOKS).optional() }).optional(),
   bets: z.boolean().optional(),
 });
 
@@ -148,6 +149,15 @@ const gameStateSchema = z.object({
   scores: z.record(z.string(), z.number()).default({}),
   rounds: z.record(z.string(), z.record(z.string(), teamRoundSchema)).default({}),
   board: boardSchema.optional(),
+  race: z
+    .object({
+      look: z.enum(RACE_LOOKS),
+      length: z.number(),
+      positions: z.record(z.string(), z.number()),
+      gains: z.record(z.string(), z.record(z.string(), z.number())),
+      winner: z.string().nullable(),
+    })
+    .optional(),
 });
 
 /** Server timestamps are read with their local estimate while pending (host's own writes). */

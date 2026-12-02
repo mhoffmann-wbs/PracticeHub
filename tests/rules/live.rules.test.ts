@@ -243,6 +243,8 @@ describe('game modes and teams', () => {
   it('the mode is fixed at the start; only the host sets teams and the game', async () => {
     await assertSucceeds(setDoc(doc(host(), S), newSession({ settings: { ...settings, game: { mode: 'teams' } }, teams: [], teamOf: {}, game: { scores: {}, rounds: {} } })));
     await assertFails(setDoc(doc(host(), 'liveSessions/s2'), newSession({ settings: { ...settings, game: { mode: 'chess' } } })));
+    await assertSucceeds(setDoc(doc(host(), 'liveSessions/s3'), newSession({ settings: { ...settings, game: { mode: 'race', look: 'tug' } } })));
+    await assertFails(setDoc(doc(host(), 'liveSessions/s4'), newSession({ settings: { ...settings, game: { mode: 'race', look: 'boat' } } })));
     await assertFails(updateDoc(doc(host(), S), { 'settings.game.mode': 'classic' }));
     await assertSucceeds(updateDoc(doc(host(), S), { teams, teamOf: { ada: 't1', bob: 't2' }, game: { scores: { t1: 1000 }, rounds: {} } }));
     await assertFails(updateDoc(doc(host(), S), { game: { scores: {}, rounds: {}, cheat: 1 } }));

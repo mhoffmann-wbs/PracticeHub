@@ -233,3 +233,60 @@ test('a quiz board: setup, picks, a steal, a wager tile and the final question',
 
   await Promise.all([ada, cleo, controls].map((page) => page.close()));
 });
+
+test('a tug of war: teams pull by their share of right answers, and a side that wins early ends the game', async ({ page: host, browser }) => {
+  const batch = await newBatch('tug');
+  const stamp = Date.now() % 1e6;
+  const [adaName, bobName] = [`Ada ${stamp}`, `Bob ${stamp}`];
+  const ada = await browser.newPage();
+  const bob = await browser.newPage();
+  await signUp(ada, uniqueEmail('tug-ada'), adaName, batch.code);
+  await signUp(bob, uniqueEmail('tug-bob'), bobName, batch.code);
+
+  await signIn(host, SEED.instructor.email, `./#/quizzes/${QUIZ.id}`);
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('radio', { name: /^Team race/ }).check();
+  await dialog.getByRole('radio', { name: 'Tug of war (2 teams)' }).check();
+  await dialog.getByRole('checkbox', { name: /Speed points/ }).uncheck();
+  await dialog.getByLabel('Seconds per question').fill('120');
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+  const controls = await host.context().newPage();
+  await controls.goto(host.url().replace(/present$/, 'host'));
+  for (const student of [ada, bob]) {
+    await student.goto('./#/');
+    await student.getByRole('status').filter({ hasText: 'Live now:' }).getByRole('link', { name: 'Join' }).click();
+    await expect(student.getByText("You're in!")).toBeVisible();
+  }
+  // A tug of war has exactly two teams.
+  await expect(controls.getByRole('button', { name: '3 teams' })).toHaveCount(0);
+  await controls.getByRole('button', { name: '2 teams' }).click();
+  const teams = controls.getByRole('region', { name: 'Teams' });
+  await teams.getByRole('combobox', { name: `Team of ${adaName}` }).selectOption({ label: 'Pandas' });
+  await teams.getByRole('combobox', { name: `Team of ${bobName}` }).selectOption({ label: 'Lambdas' });
+  await expect(teams.getByRole('list', { name: 'Members of Lambdas' })).toContainText(bobName);
+
+  const next = (label: string) => host.getByRole('button', { name: label }).click();
+  await next('Start the quiz');
+  // Three questions: the knot must move 2 towards a side. Ada is right twice, Bob wrong twice.
+  await answer(ada, 'WHERE');
+  await answer(bob, 'HAVING');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('The knot is 1 towards Pandas (2 wins).')).toBeVisible();
+  await next('Next question');
+  await answer(ada, 'HAVING');
+  await answer(bob, 'WHERE');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('Pandas pulled the knot over!')).toBeVisible();
+  await expect(bob.getByText('Pandas pulled the knot over!')).toBeVisible();
+  // The third question is skipped.
+  await next('Final results');
+  await expect(host.getByText('Pandas wins!')).toBeVisible();
+  await expect(ada.getByText('Pandas won!')).toBeVisible();
+
+  await Promise.all([ada, bob, controls].map((page) => page.close()));
+});

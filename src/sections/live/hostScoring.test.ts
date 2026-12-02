@@ -115,3 +115,21 @@ describe('confidence bets', () => {
     expect(liveAttempts(item, key, s, participants, withBets, {}).find((a) => a.uid === 'cleo')?.bets).toEqual({ 'q-71c0': 2 });
   });
 });
+
+describe('team race', () => {
+  it('moves each team by the share of its members who were right, as long as the scorable questions', () => {
+    const s = session({
+      settings: { ...session().settings, game: { mode: 'race', look: 'track' } },
+      teams: [
+        { id: 't1', name: 'Pandas', color: 'blue' },
+        { id: 't2', name: 'Lambdas', color: 'orange' },
+      ],
+      teamOf: { ada: 't1', bob: 't1', cleo: 't2' },
+    });
+    const game = gameAfterQuestion(item, key, s, responses)!;
+    // Ada and Bob right (Pandas 2 of 2), Cleo wrong; the session has one scorable question (the other is a poll),
+    // so the track is 1 long and Pandas cross the line.
+    expect(game.race).toMatchObject({ look: 'track', length: 1, positions: { t1: 1, t2: 0 }, winner: 't1' });
+    expect(game.scores).toEqual({ t1: 100, t2: 0 });
+  });
+});

@@ -49,6 +49,8 @@ export function TeamSetup({ session: s, participants, secrets }: { session: Live
   const { pending, error, run } = useAction();
   const [names, setNames] = useState<Record<string, string>>({});
   const uids = participants.map((p) => p.uid);
+  // A tug of war has two sides.
+  const maxTeams = s.settings.game?.look === 'tug' ? MIN_TEAMS : MAX_TEAMS;
   const save = (teams: Team[], teamOf: Record<string, string>) => void run(() => setTeams(s, teams, teamOf, secrets));
   const make = (count: number) => {
     const teams = defaultTeams(count).map((team) => s.teams.find((x) => x.id === team.id) ?? team);
@@ -61,7 +63,7 @@ export function TeamSetup({ session: s, participants, secrets }: { session: Live
         <h2 id="teams-title">{t('live.teams')}</h2>
         <p className={styles.muted}>{t('live.teamsHint')}</p>
         <div className={styles.hostButtons}>
-          {Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i).map((n) => (
+          {Array.from({ length: maxTeams - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i).map((n) => (
             <Button key={n} icon={<Users size={16} />} disabled={pending || !uids.length} onClick={() => make(n)}>
               {t('live.makeTeams', { count: n })}
             </Button>
@@ -92,7 +94,7 @@ export function TeamSetup({ session: s, participants, secrets }: { session: Live
           <label className={styles.inlineField}>
             {t('live.teamCount')}{' '}
             <Select value={String(s.teams.length)} disabled={pending} onChange={(e) => make(Number(e.target.value))}>
-              {Array.from({ length: MAX_TEAMS - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i).map((n) => (
+              {Array.from({ length: maxTeams - MIN_TEAMS + 1 }, (_, i) => MIN_TEAMS + i).map((n) => (
                 <option key={n} value={n}>
                   {n}
                 </option>
