@@ -926,7 +926,11 @@
       "close": "Close answers",
       "reveal": "Show results",
       "final": "Final results",
-      "end": "End session"
+      "end": "End session",
+      "showBoard": "Show the board",
+      "openTile": "Open the question",
+      "afterResult": "Continue",
+      "resolveSteal": "Continue"
     },
     "phase": {
       "lobby": "Lobby",
@@ -996,11 +1000,13 @@
     "mode": "How to play",
     "modes": {
       "classic": "Classic",
-      "teams": "Teams"
+      "teams": "Teams",
+      "board": "Quiz board"
     },
     "modeHints": {
       "classic": "everyone for themselves, as usual",
-      "teams": "students play in teams; each team answers with its majority"
+      "teams": "students play in teams; each team answers with its majority",
+      "board": "teams take turns picking tiles worth more the harder they are; with steals and wagers"
     },
     "teamScores": "Team scores",
     "teams": "Teams",
@@ -1620,5 +1626,53 @@
     "fixInReview": "Fix in review: pull request #{{number}}",
     "connectForPulls_one": "{{count}} pull request answers open reports. Connect GitHub to close them once it is merged.",
     "connectForPulls_other": "{{count}} pull requests answer open reports. Connect GitHub to close them once they are merged."
+  },
+  "board": {
+    "title": "Quiz board",
+    "setup": "Board",
+    "setupHint_one": "{{count}} question can go on the board (polls, scales and word clouds can't). Choose the size and fill it; then adjust it.",
+    "setupHint_other": "{{count}} questions can go on the board (polls, scales and word clouds can't). Choose the size and fill it; then adjust it.",
+    "fill": "Fill the board",
+    "refill": "Fill again",
+    "editHint_one": "Drag questions between tiles and the list below, or tap two places to swap them. Rows go from easy to hard (by how often earlier players were right). Mark up to {{count}} wager tile.",
+    "editHint_other": "Drag questions between tiles and the list below, or tap two places to swap them. Rows go from easy to hard (by how often earlier players were right). Mark up to {{count}} wager tiles.",
+    "columns": "Columns",
+    "rows": "Rows",
+    "columnName": "Name of column {{n}}",
+    "emptyTile": "empty",
+    "wagerTile": "Wager tile",
+    "unused_one": "Not on the board ({{count}})",
+    "unused_other": "Not on the board ({{count}})",
+    "finalQuestion": "Final question",
+    "noFinal": "None",
+    "tileTaken": "{{column}} for {{points}}: played by {{team}}",
+    "stole": "{{team}} stole {{points}}",
+    "pickTile": "{{column}} for {{points}}",
+    "yourPick": "Your team picks: tap a tile.",
+    "teamPicks": "{{team}} is picking a tile.",
+    "picks": "picks a tile",
+    "wagerFound": "{{team}} found a wager tile!",
+    "finalWager": "Final question: every team bets",
+    "yourBet": "Your team bets ({{min}}–{{max}})",
+    "bet": "Bet",
+    "othersBet": "The other team is betting.",
+    "teamBet": "Bet: {{amount}}",
+    "hasBet": "has bet",
+    "betting": "is betting…",
+    "steal": "Steal for {{points}} points",
+    "stealing": "Your team is stealing!",
+    "maySteal": "{{team}} may steal.",
+    "stealHint": "A steal uses the answers the team already gave: right wins half the tile, wrong loses half.",
+    "teamSteals": "{{team}} steals!",
+    "mayStealCountdown": "{{team}} may steal: 10 seconds to decide.",
+    "boardDone": "The board is done.",
+    "won": "{{team}} wins {{points}} points",
+    "lost": "{{team}} loses {{points}} points",
+    "pickFor": "{{team}}'s turn. Tap a tile to pick it for them.",
+    "skipTurn": "Skip their turn",
+    "endBoard": "End the board",
+    "confirmEnd": "End the board now? The final question comes next, if there is one.",
+    "undo": "Undo the last points",
+    "finalQuestionLabel": "Final question"
   }
 }

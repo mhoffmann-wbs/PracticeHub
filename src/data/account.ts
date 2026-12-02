@@ -38,6 +38,7 @@ async function myLiveData(db: Firestore, uid: string) {
           () => null,
         ),
         reaction: await getDoc(doc(inSession('reactions'), uid)),
+        move: await getDoc(doc(inSession('moves'), uid)),
       }))();
     }),
   );
@@ -66,6 +67,7 @@ export const exportMyData = () =>
       questionsAsked: l.questions.map((d) => ({ text: d.data().text, createdAt: d.data().createdAt })),
       score: l.score.data(),
       lastReaction: l.reaction.data(),
+      lastMove: l.move.data(),
       team: l.team,
     }));
     const data = {
@@ -96,7 +98,7 @@ export const deleteMyAccount = (password: string) =>
       refs.push(...(await getDocs(collection(db, 'progress', user.uid, 'items'))).docs.map((d) => d.ref));
       refs.push(...(await getDocs(query(collection(db, 'attempts'), where('uid', '==', user.uid)))).docs.map((d) => d.ref));
       for (const l of await myLiveData(db, user.uid)) {
-        refs.push(...l.responses.map((d) => d.ref), ...l.questions.map((d) => d.ref), l.score.ref, l.reaction.ref, l.participant.ref);
+        refs.push(...l.responses.map((d) => d.ref), ...l.questions.map((d) => d.ref), l.score.ref, l.reaction.ref, l.move.ref, l.participant.ref);
       }
       refs.push(...(await getDocs(query(collection(db, 'reports'), where('uid', '==', user.uid)))).docs.map((d) => d.ref));
       refs.push(doc(db, 'users', user.uid, 'limits', 'reports'), doc(db, 'summaries', user.uid), doc(db, 'users', user.uid));

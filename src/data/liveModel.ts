@@ -80,7 +80,13 @@ export type HostAction =
   | { kind: 'close' }
   | { kind: 'reveal' }
   | { kind: 'final' }
-  | { kind: 'end' };
+  | { kind: 'end' }
+  // Quiz board (step 28): show the board, open the tile (or final) after the bets, go on after a
+  // tile's result, settle a steal.
+  | { kind: 'showBoard' }
+  | { kind: 'openTile' }
+  | { kind: 'afterResult' }
+  | { kind: 'resolveSteal' };
 
 /**
  * What "Next" does: open the first question; close an open one (info slides go straight on);

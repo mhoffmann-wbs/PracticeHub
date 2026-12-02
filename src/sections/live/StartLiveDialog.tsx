@@ -52,7 +52,8 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
         title: item.title,
         batchIds: [...batchIds],
         questionIds: item.questions.map((q) => q.id),
-        settings: { ...settings, timePerQuestion, ...(mode === 'classic' ? {} : { game: { mode } }) },
+        // The board shows each tile's result before the next pick.
+        settings: { ...settings, ...(mode === 'board' ? { resultsMode: 'each' as const } : {}), timePerQuestion, ...(mode === 'classic' ? {} : { game: { mode } }) },
       }),
     ).then((r) => r.ok && navigate(`/live/${r.value}/present`));
   };
@@ -110,7 +111,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
               </label>
             ))}
           </fieldset>
-          <fieldset className={styles.fieldset}>
+          <fieldset className={styles.fieldset} hidden={mode === 'board'}>
             <legend>{t('live.resultsMode')}</legend>
             {(['each', 'end'] as const).map((mode) => (
               <label key={mode} className={styles.radio}>

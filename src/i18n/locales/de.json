@@ -926,7 +926,11 @@
       "close": "Antworten schließen",
       "reveal": "Ergebnisse zeigen",
       "final": "Endergebnis",
-      "end": "Session beenden"
+      "end": "Session beenden",
+      "showBoard": "Board zeigen",
+      "openTile": "Frage öffnen",
+      "afterResult": "Weiter",
+      "resolveSteal": "Weiter"
     },
     "phase": {
       "lobby": "Lobby",
@@ -996,11 +1000,13 @@
     "mode": "Spielart",
     "modes": {
       "classic": "Klassisch",
-      "teams": "Teams"
+      "teams": "Teams",
+      "board": "Quizboard"
     },
     "modeHints": {
       "classic": "alle für sich, wie gewohnt",
-      "teams": "in Teams; jedes Team antwortet mit seiner Mehrheit"
+      "teams": "in Teams; jedes Team antwortet mit seiner Mehrheit",
+      "board": "Teams wählen abwechselnd Felder, die mehr wert sind, je schwerer sie sind; mit Klauen und Einsätzen"
     },
     "teamScores": "Teampunkte",
     "teams": "Teams",
@@ -1620,5 +1626,53 @@
     "fixInReview": "Korrektur in Prüfung: Pull Request #{{number}}",
     "connectForPulls_one": "{{count}} Pull Request beantwortet offene Meldungen. Verbinde GitHub, um sie nach dem Merge zu schließen.",
     "connectForPulls_other": "{{count}} Pull Requests beantworten offene Meldungen. Verbinde GitHub, um sie nach dem Merge zu schließen."
+  },
+  "board": {
+    "title": "Quizboard",
+    "setup": "Board",
+    "setupHint_one": "{{count}} Frage passt aufs Board (Umfragen, Skalen und Wortwolken nicht). Wähle die Größe und fülle es; dann pass es an.",
+    "setupHint_other": "{{count}} Fragen passen aufs Board (Umfragen, Skalen und Wortwolken nicht). Wähle die Größe und fülle es; dann pass es an.",
+    "fill": "Board füllen",
+    "refill": "Neu füllen",
+    "editHint_one": "Zieh Fragen zwischen Feldern und der Liste unten hin und her, oder tippe zwei Stellen an, um sie zu tauschen. Die Reihen gehen von leicht nach schwer (danach, wie oft frühere Spielende richtig lagen). Markiere bis zu {{count}} Einsatzfeld.",
+    "editHint_other": "Zieh Fragen zwischen Feldern und der Liste unten hin und her, oder tippe zwei Stellen an, um sie zu tauschen. Die Reihen gehen von leicht nach schwer (danach, wie oft frühere Spielende richtig lagen). Markiere bis zu {{count}} Einsatzfelder.",
+    "columns": "Spalten",
+    "rows": "Reihen",
+    "columnName": "Name der Spalte {{n}}",
+    "emptyTile": "leer",
+    "wagerTile": "Einsatzfeld",
+    "unused_one": "Nicht auf dem Board ({{count}})",
+    "unused_other": "Nicht auf dem Board ({{count}})",
+    "finalQuestion": "Finalfrage",
+    "noFinal": "Keine",
+    "tileTaken": "{{column}} für {{points}}: gespielt von {{team}}",
+    "stole": "{{team}} klaut {{points}}",
+    "pickTile": "{{column}} für {{points}}",
+    "yourPick": "Dein Team wählt: Tippe ein Feld an.",
+    "teamPicks": "{{team}} wählt ein Feld.",
+    "picks": "wählt ein Feld",
+    "wagerFound": "{{team}} hat ein Einsatzfeld gefunden!",
+    "finalWager": "Finalfrage: Jedes Team setzt",
+    "yourBet": "Einsatz deines Teams ({{min}}–{{max}})",
+    "bet": "Setzen",
+    "othersBet": "Das andere Team setzt gerade.",
+    "teamBet": "Einsatz: {{amount}}",
+    "hasBet": "hat gesetzt",
+    "betting": "setzt …",
+    "steal": "Für {{points}} Punkte klauen",
+    "stealing": "Dein Team klaut!",
+    "maySteal": "{{team}} darf klauen.",
+    "stealHint": "Beim Klauen zählen die Antworten, die das Team schon gegeben hat: richtig bringt das halbe Feld, falsch kostet die Hälfte.",
+    "teamSteals": "{{team}} klaut!",
+    "mayStealCountdown": "{{team}} darf klauen: 10 Sekunden Bedenkzeit.",
+    "boardDone": "Das Board ist fertig.",
+    "won": "{{team}} gewinnt {{points}} Punkte",
+    "lost": "{{team}} verliert {{points}} Punkte",
+    "pickFor": "{{team}} ist dran. Tippe ein Feld an, um es für das Team zu wählen.",
+    "skipTurn": "Zug überspringen",
+    "endBoard": "Board beenden",
+    "confirmEnd": "Board jetzt beenden? Als Nächstes kommt die Finalfrage, falls es eine gibt.",
+    "undo": "Letzte Punkte zurücknehmen",
+    "finalQuestionLabel": "Finalfrage"
   }
 }

@@ -122,13 +122,46 @@ const liveSettingsSchema = z.object({
 
 const teamSchema = z.object({ id: z.string(), name: z.string(), color: z.enum(TEAM_COLORS) });
 const teamRoundSchema = z.object({ vote: z.string().nullable(), correct: z.boolean(), answered: z.number(), members: z.number(), points: z.number() });
+const takenSchema = z.object({
+  team: z.string(),
+  correct: z.boolean(),
+  points: z.number(),
+  steal: z.object({ team: z.string(), correct: z.boolean(), points: z.number() }).optional(),
+});
+const boardSchema = z.object({
+  columns: z.array(z.object({ name: z.string(), tiles: z.array(z.string().nullable()) })),
+  values: z.array(z.number()),
+  wager: z.array(z.string()),
+  final: z.string().nullable(),
+  stage: z.enum(['setup', 'pick', 'wager', 'question', 'result', 'steal', 'finalWager', 'final', 'done']),
+  round: z.number(),
+  turn: z.string().nullable(),
+  tile: z.object({ q: z.string(), team: z.string(), value: z.number(), wager: z.boolean() }).nullable(),
+  bets: z.record(z.string(), z.number()),
+  stealTeam: z.string().nullable(),
+  stealClaimed: z.boolean(),
+  taken: z.record(z.string(), takenSchema),
+  undo: z.object({ scores: z.record(z.string(), z.number()), q: z.string().nullable(), steal: z.boolean() }).nullable(),
+});
 const gameStateSchema = z.object({
   scores: z.record(z.string(), z.number()).default({}),
   rounds: z.record(z.string(), z.record(z.string(), teamRoundSchema)).default({}),
+  board: boardSchema.optional(),
 });
 
 /** Server timestamps are read with their local estimate while pending (host's own writes). */
 const pendingMillis = timestamp.transform((t) => t.toMillis()).nullable();
+
+/** A student's move in a board game (liveSessions/{id}/moves/{uid}): a pick, a bet or a steal claim. */
+export const moveSchema = z.object({
+  uid: z.string(),
+  kind: z.enum(['pick', 'bet', 'steal']),
+  round: z.number(),
+  tile: z.string().optional(),
+  amount: z.number().optional(),
+  at: pendingMillis,
+});
+export type Move = z.infer<typeof moveSchema>;
 
 export const liveSessionSchema = z.object({
   contentKey: z.string(),

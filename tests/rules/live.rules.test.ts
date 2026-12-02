@@ -241,6 +241,48 @@ describe('game modes and teams', () => {
     await assertFails(updateDoc(doc(as('ada'), S), { teamOf: { ada: 't2' } }));
   });
 
+  it('board moves: only the picking team picks, the betting teams bet, the stealing team steals, in the current round', async () => {
+    const board = (over: Record<string, unknown>) => ({
+      columns: [{ name: 'SQL', tiles: ['q-1', 'q-2'] }],
+      values: [100, 200],
+      wager: [],
+      final: null,
+      stage: 'pick',
+      round: 3,
+      turn: 't1',
+      tile: null,
+      bets: {},
+      stealTeam: null,
+      stealClaimed: false,
+      taken: {},
+      undo: null,
+      ...over,
+    });
+    const at = serverTimestamp();
+    await seed({ settings: { ...settings, game: { mode: 'board' } }, teams, teamOf: { ada: 't1', cleo: 't2' }, game: { scores: {}, rounds: {}, board: board({}) } });
+    await admin((db) => setDoc(doc(db, `${S}/participants/cleo`), { uid: 'cleo', displayName: 'Cleo', anonymous: false, batchId: 'b1', joinedAt: Timestamp.now() }));
+    const move = (uid: string, m: Record<string, unknown>) => setDoc(doc(as(uid), `${S}/moves/${uid}`), { uid, at, ...m });
+    await assertSucceeds(move('ada', { kind: 'pick', round: 3, tile: 'q-1' }));
+    await assertFails(move('cleo', { kind: 'pick', round: 3, tile: 'q-1' }));
+    await assertFails(move('ada', { kind: 'pick', round: 2, tile: 'q-1' }));
+    await assertFails(move('ada', { kind: 'bet', round: 3, amount: 100 }));
+    await assertFails(setDoc(doc(as('ada'), `${S}/moves/cleo`), { uid: 'cleo', at, kind: 'pick', round: 3, tile: 'q-1' }));
+
+    await admin((db) => updateDoc(doc(db, S), { 'game.board': board({ stage: 'wager', round: 4, tile: { q: 'q-2', team: 't1', value: 200, wager: true } }) }));
+    await assertSucceeds(move('ada', { kind: 'bet', round: 4, amount: 300 }));
+    await assertFails(move('cleo', { kind: 'bet', round: 4, amount: 300 }));
+    await assertFails(move('ada', { kind: 'bet', round: 4, amount: -5 }));
+
+    await admin((db) => updateDoc(doc(db, S), { 'game.board': board({ stage: 'steal', round: 5, stealTeam: 't2', tile: { q: 'q-2', team: 't1', value: 200, wager: false } }) }));
+    await assertSucceeds(move('cleo', { kind: 'steal', round: 5 }));
+    await assertFails(move('ada', { kind: 'steal', round: 5 }));
+
+    await admin((db) => updateDoc(doc(db, S), { 'game.board': board({ stage: 'finalWager', round: 6 }) }));
+    await assertSucceeds(move('cleo', { kind: 'bet', round: 6, amount: 0 }));
+    await assertSucceeds(getDoc(doc(host(), `${S}/moves/cleo`)));
+    await assertFails(getDoc(doc(as('ada'), `${S}/moves/cleo`)));
+  });
+
   it("a team's room secret is read only by its members; votes only by the team", async () => {
     await seed({ teams, teamOf: { ada: 't1', cleo: 't2' } });
     await admin((db) => setDoc(doc(db, `${S}/participants/cleo`), { uid: 'cleo', displayName: 'Cleo', anonymous: false, batchId: 'b1', joinedAt: Timestamp.now() }));

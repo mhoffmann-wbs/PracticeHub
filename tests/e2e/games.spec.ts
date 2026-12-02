@@ -112,3 +112,124 @@ test('a team game: the host sets up two teams, teams answer by majority, chat in
 
   await Promise.all([...students, controls].map((page) => page.close()));
 });
+
+test('a quiz board: setup, picks, a steal, a wager tile and the final question', async ({ page: host, browser }, testInfo) => {
+  test.skip(testInfo.project.name === 'phone', 'Several browsers with a full game run once, on desktop');
+  test.setTimeout(150_000);
+  const batch = await newBatch('board');
+  const stamp = Date.now() % 1e6;
+  const [adaName, cleoName] = [`Ada ${stamp}`, `Cleo ${stamp}`];
+  const ada = await browser.newPage();
+  const cleo = await browser.newPage();
+  await signUp(ada, uniqueEmail('board-ada'), adaName, batch.code);
+  await signUp(cleo, uniqueEmail('board-cleo'), cleoName, batch.code);
+
+  await signIn(host, SEED.instructor.email, './#/quizzes/board-practice');
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('radio', { name: /^Quiz board/ }).check();
+  await dialog.getByLabel('Seconds per question').fill('120');
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+  const controls = await host.context().newPage();
+  await controls.goto(host.url().replace(/present$/, 'host'));
+  for (const student of [ada, cleo]) {
+    await student.goto('./#/');
+    await student.getByRole('status').filter({ hasText: 'Live now:' }).getByRole('link', { name: 'Join' }).click();
+    await expect(student.getByText("You're in!")).toBeVisible();
+  }
+
+  // A 2×2 board: SQL and Python, easy to hard; the statistics question is left for the final.
+  const setup = controls.getByRole('region', { name: 'Board' });
+  await setup.getByLabel('Columns').selectOption('2');
+  await setup.getByLabel('Rows').selectOption('2');
+  await setup.getByRole('button', { name: 'Fill the board' }).click();
+  await expect(setup.getByLabel('Name of column 1')).toHaveValue('SQL');
+  await expect(setup.getByLabel('Final question')).toHaveValue('q-bf01');
+  // Tapping two tiles swaps their questions (and back).
+  const tile = (name: RegExp) => setup.getByRole('button', { name });
+  await tile(/^100 Which clause sorts/).click();
+  await tile(/^200 Which clause returns/).click();
+  await expect(tile(/^100 Which clause returns/)).toBeVisible();
+  await tile(/^100 Which clause returns/).click();
+  await tile(/^200 Which clause sorts/).click();
+  await expect(tile(/^100 Which clause sorts/)).toBeVisible();
+  // The Python 200 tile becomes a wager tile.
+  const wager = setup.locator('div', { has: controls.getByRole('button', { name: /200 Which keyword defines a function/ }) }).last().getByRole('checkbox', { name: 'Wager tile' });
+  await wager.click();
+  await expect(wager).toBeChecked();
+
+  await controls.getByRole('button', { name: '2 teams' }).click();
+  const teams = controls.getByRole('region', { name: 'Teams' });
+  await teams.getByRole('combobox', { name: `Team of ${adaName}` }).selectOption({ label: 'Pandas' });
+  await teams.getByRole('combobox', { name: `Team of ${cleoName}` }).selectOption({ label: 'Lambdas' });
+  await expect(teams.getByRole('list', { name: 'Members of Lambdas' })).toContainText(cleoName);
+
+  const next = (label: string) => host.getByRole('button', { name: label }).click();
+  const scores = host.getByRole('list', { name: 'Team scores' });
+  await next('Show the board');
+
+  // Pandas pick SQL 100 and get it right.
+  await expect(ada.getByText('Your team picks: tap a tile.')).toBeVisible();
+  await expect(cleo.getByText('Pandas is picking a tile.')).toBeVisible();
+  await ada.getByRole('button', { name: 'SQL for 100' }).click();
+  await answer(ada, 'ORDER BY');
+  await answer(cleo, 'GROUP BY');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('Pandas wins 100 points')).toBeVisible();
+  await next('Continue');
+
+  // Lambdas pick SQL 200 and miss it; Pandas steal half.
+  await cleo.getByRole('button', { name: 'SQL for 200' }).click();
+  await answer(ada, 'LIMIT');
+  await answer(cleo, 'DISTINCT');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('Lambdas loses 200 points')).toBeVisible();
+  await next('Continue');
+  await ada.getByRole('button', { name: 'Steal for 100 points' }).click();
+  await expect(host.getByText('Pandas stole +100')).toBeVisible();
+  await expect(scores).toContainText('Pandas200');
+
+  // Pandas find the wager tile and bet everything they may: their score, or the top tile (200).
+  await ada.getByRole('button', { name: 'Python for 200' }).click();
+  await expect(host.getByText('Pandas found a wager tile!')).toBeVisible();
+  await expect(ada.getByLabel('Your team bets (100–200)')).toBeVisible();
+  await ada.getByLabel(/Your team bets/).fill('200');
+  await ada.getByRole('button', { name: 'Bet' }).click();
+  await expect(host.getByText('Bet: 200')).toBeVisible();
+  await next('Open the question');
+  await answer(ada, 'def');
+  await answer(cleo, 'func');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('Pandas wins 200 points')).toBeVisible();
+  await next('Continue');
+
+  // Lambdas play the last tile; then the final question, where everyone bets.
+  await cleo.getByRole('button', { name: 'Python for 100' }).click();
+  await answer(ada, 'len()');
+  await answer(cleo, 'len()');
+  await next('Close answers');
+  await next('Show results');
+  await next('Continue');
+  await expect(host.getByText('Final question: every team bets')).toBeVisible();
+  await ada.getByLabel(/Your team bets/).fill('400');
+  await ada.getByRole('button', { name: 'Bet' }).click();
+  await expect(ada.getByText('Bet: 400')).toBeVisible();
+  await next('Open the question');
+  await answer(ada, 'Median');
+  await answer(cleo, 'Mean');
+  await next('Close answers');
+  await next('Show results');
+  await next('Final results');
+  // Pandas: 100 + 100 (steal) + 200 (wager) + 400 (final) = 800; Lambdas: −200 + 100.
+  await expect(host.getByText('Pandas wins!')).toBeVisible();
+  await expect(scores).toContainText('Pandas800');
+  await expect(scores).toContainText('Lambdas-100');
+  await expect(ada.getByText('Pandas won!')).toBeVisible();
+
+  await Promise.all([ada, cleo, controls].map((page) => page.close()));
+});

@@ -311,7 +311,7 @@ service cloud.firestore {
           && d.questionIds is list && d.questionIds.size() >= 1 && d.questionIds.size() <= 200
           && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game'])
           // Game modes (step 27 on); fixed at the start like all settings.
-          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode']) && st.game.mode in ['classic', 'teams']))
+          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode']) && st.game.mode in ['classic', 'teams', 'board']))
           && st.keys().hasAll(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
           && st.resultsMode in ['each', 'end']
           && st.leaderboard is bool && st.speedPoints is bool && st.qna is bool && st.reactions is bool
@@ -328,7 +328,7 @@ service cloud.firestore {
           // Teams, who is in which and the game's state (step 27); the host's browser is trusted with their meaning.
           && (!('teams' in d) || (d.teams is list && d.teams.size() <= 4))
           && (!('teamOf' in d) || (d.teamOf is map && d.teamOf.size() <= 300))
-          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds']) && d.game.size() <= 2));
+          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds', 'board'])));
       }
 
       allow get: if isInstructor() || isParticipant();
@@ -468,6 +468,33 @@ service cloud.firestore {
         allow get: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members);
         allow list: if isInstructor();
         allow create, update: if isHost() && validTeam();
+      }
+
+      // A student's move in a board game (step 28): picking a tile when it's their team's turn,
+      // betting (their team's wager tile, or the final) or claiming a steal for their team. One
+      // document per student, rewritten; the round ties it to the board's current stage.
+      match /moves/{uid} {
+        function validMove() {
+          let d = request.resource.data;
+          let s = session();
+          let b = s.game.board;
+          let team = s.teamOf.get(uid, '');
+          return d.keys().hasOnly(['uid', 'kind', 'round', 'tile', 'amount', 'at'])
+            && d.keys().hasAll(['uid', 'kind', 'round', 'at'])
+            && d.uid == uid
+            && d.at == request.time
+            && d.round == b.round
+            && team != ''
+            && ((d.kind == 'pick' && b.stage == 'pick' && b.turn == team && d.tile is string && d.tile.size() <= 100)
+              || (d.kind == 'bet' && d.amount is int && d.amount >= 0 && d.amount <= 1000000
+                && ((b.stage == 'wager' && b.tile.team == team) || b.stage == 'finalWager'))
+              || (d.kind == 'steal' && b.stage == 'steal' && b.stealTeam == team));
+        }
+
+        allow get: if isSelf(uid) || isInstructor();
+        allow list: if isInstructor();
+        allow create, update: if isSelf(uid) && isParticipant() && validMove();
+        allow delete: if isSelf(uid);
       }
 
       // How a team votes on the open question: counts only, for the team's members.

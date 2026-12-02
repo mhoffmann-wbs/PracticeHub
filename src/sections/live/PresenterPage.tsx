@@ -21,6 +21,7 @@ import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
 import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import { useSoundOn, useSoundSetting } from './sounds';
+import { PresenterBoard, showsBoard, TileResult } from './board';
 import { TeamScores, TeamTag } from './teams';
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
@@ -99,8 +100,14 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
 
       <div className={styles.stageBody} data-with-aside={showQna || undefined}>
         <div className={styles.stageMain}>
-          {s.phase === 'lobby' && <Lobby ctx={ctx} />}
-          {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && <QuestionStage ctx={ctx} question={q} />}
+          {showsBoard(s) ? (
+            <PresenterBoard session={s} />
+          ) : (
+            <>
+              {s.phase === 'lobby' && <Lobby ctx={ctx} />}
+              {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && <QuestionStage ctx={ctx} question={q} />}
+            </>
+          )}
           {(s.phase === 'final' || s.phase === 'ended') && <Final ctx={ctx} />}
         </div>
         {showQna && (
@@ -165,7 +172,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
 
   return (
     <section className={styles.questionStage} aria-labelledby="stage-question">
-      <p className={styles.counter}>{t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length })}</p>
+      <p className={styles.counter}>{tileLabel(s, t) ?? t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length })}</p>
       <h2 id="stage-question" className={styles.stageQuestion}>
         <InlineMarkdown text={question.title} />
       </h2>
@@ -190,6 +197,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
           <span>{t('live.answeredBy', { answered: ctx.responses.length, total: ctx.participants.length })}</span>
         </p>
       )}
+      <TileResult session={s} />
       {revealed && s.game.rounds[question.id] && (
         <ul className={styles.teamRounds} aria-label={t('live.teamAnswers')}>
           {s.teams.map((team) => {
@@ -217,6 +225,16 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
       )}
     </section>
   );
+}
+
+/** On a board: the tile's column and value, or "Final question". */
+function tileLabel(s: HostContext['session'], t: TFunction): string | undefined {
+  const b = s.game.board;
+  if (!b) return undefined;
+  if (b.stage === 'final' || (b.stage === 'done' && b.final === s.questionId)) return t('board.finalQuestionLabel');
+  if (!b.tile) return undefined;
+  const column = b.columns.find((c) => c.tiles.includes(b.tile!.q));
+  return `${column?.name ?? ''} · ${b.tile.value}${b.tile.wager ? ` · ${t('board.wagerTile')}` : ''}`;
 }
 
 /** "X wins!", or the teams that share first place. */

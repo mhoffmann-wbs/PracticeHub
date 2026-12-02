@@ -19,6 +19,7 @@ import {
   writeBatch,
   type DocumentSnapshot,
 } from 'firebase/firestore';
+import { z } from 'zod';
 import type { GameState } from '../content/quiz/games';
 import type { Answer, KeyEntry } from '../content/quiz/model';
 import type { Team, TeamVotes } from '../content/quiz/teams';
@@ -33,6 +34,7 @@ import {
   liveResponseSchema,
   liveResultSchema,
   liveScoreSchema,
+  moveSchema,
   parseLiveSession,
   participantSchema,
   qnaSchema,
@@ -42,6 +44,7 @@ import {
   type LiveResponseDoc,
   type LiveResult,
   type LiveScore,
+  type Move,
   type Participant,
   type QnaQuestion,
 } from './schemas';
@@ -141,6 +144,59 @@ export const writeTeamVotes = (s: LiveSession, questionId: string, votes: Readon
     for (const [teamId, v] of Object.entries(votes)) batch.set(doc(sub(s.id, 'teamVotes'), teamId), { questionId, ...v, updatedAt: serverTimestamp() });
     await batch.commit();
   });
+
+/**
+ * Changes the game state (and, given `open`, opens a question with it), unless the board has
+ * moved on since `round` (another host window was faster): one transaction, so a student's move
+ * is applied once.
+ */
+export const setGame = (s: LiveSession, game: GameState, round?: number, open?: { index: number; timeSec: number | null }) =>
+  guarded(() =>
+    runTransaction(firebase().db, async (tx) => {
+      const current = parseLiveSession(s.id, data(await tx.get(sessionRef(s.id))));
+      if (!current || (round !== undefined && current.game.board?.round !== round)) return false;
+      tx.update(sessionRef(s.id), {
+        game,
+        ...(open
+          ? { phase: 'open', questionIndex: open.index, questionId: s.questionIds[open.index], questionOpenedAt: serverTimestamp(), questionTimeSec: open.timeSec }
+          : {}),
+      });
+      return true;
+    }),
+  );
+
+const attemptResultsSchema = z.record(z.string(), z.object({ answered: z.boolean(), correct: z.boolean().optional() }));
+
+/**
+ * How often each question of a quiz was answered right in earlier attempts (self-paced, timed
+ * and live; the latest 300), question id → share 0..1. For the board's rows (instructors).
+ */
+export async function loadQuestionRates(contentKey: string): Promise<Record<string, number>> {
+  const snap = await getDocs(query(collection(firebase().db, 'attempts'), where('contentKey', '==', contentKey), limit(300)));
+  const tally: Record<string, { right: number; all: number }> = {};
+  for (const d of snap.docs) {
+    const results = attemptResultsSchema.safeParse(d.data().results).data ?? {};
+    for (const [q, r] of Object.entries(results)) {
+      if (!r.answered || r.correct === undefined) continue;
+      const t = (tally[q] ??= { right: 0, all: 0 });
+      t.all++;
+      if (r.correct) t.right++;
+    }
+  }
+  return Object.fromEntries(Object.entries(tally).map(([q, t]) => [q, t.right / t.all]));
+}
+
+/** A student's move in a board game: pick a tile, bet, or claim a steal for their team. */
+export const sendMove = (sessionId: string, move: { kind: 'pick' | 'bet' | 'steal'; round: number; tile?: string; amount?: number }) =>
+  guarded(async () => {
+    const uid = myUid();
+    await setDoc(doc(sub(sessionId, 'moves'), uid), { uid, ...move, at: serverTimestamp() });
+  });
+
+/** Every student's latest move (the host, in board games). */
+export function useMoves(sessionId: string, enabled: boolean): Live<Move[]> {
+  return useLive<Move[]>(enabled ? (next, fail) => onSnapshot(sub(sessionId, 'moves'), (snap) => next(listOf(moveSchema, snap)), fail) : undefined, [sessionId, enabled]);
+}
 
 /** Registers a host browser's Trystero user id, so students trust its controls (mute all). */
 export const registerAvHost = (s: LiveSession, userId: string) => guarded(() => updateDoc(sessionRef(s.id), { avHosts: arrayUnion(userId) }));

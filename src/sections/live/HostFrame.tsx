@@ -6,7 +6,8 @@ import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
-import { usesTeams } from '../../content/quiz/games';
+import { afterResult, boardQuestion, endBoard, openTile, pick, resolveFinal, resolveSteal, resolveTile, skipTurn, startBoard, STEAL_SECONDS, undo as undoBoard } from '../../content/quiz/board';
+import { usesTeams, type GameState } from '../../content/quiz/games';
 import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { defaultTeams, placeLatecomers, shuffleTeams } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
@@ -19,8 +20,10 @@ import {
   openQuestion,
   publishLive,
   saveLiveAttempts,
+  setGame,
   setTeams,
   useLiveResults,
+  useMoves,
   useLiveSession,
   useParticipants,
   useResponses,
@@ -34,6 +37,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { catalogKeyLoader } from '../quizzes/sources';
+import { applyMoves, boardNextAction, withBoard } from './boardHost';
 import { currentTeamVotes, gameAfterQuestion, liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
 import { QuizMissing } from './parts';
 
@@ -50,6 +54,17 @@ export interface HostContext {
   teamSecrets: Record<string, string>;
 }
 
+/** The host's commands on a quiz board (step 28). */
+export interface BoardCommands {
+  /** Picks a tile for the team whose turn it is. */
+  pickFor: (q: string) => void;
+  skipTurn: () => void;
+  /** Undoes the last score change. */
+  undo: () => void;
+  /** Ends the board early (then the final question, if there is one). */
+  endBoard: () => void;
+}
+
 export interface HostActions {
   /** What "Next" does now. */
   next: HostAction | undefined;
@@ -59,6 +74,7 @@ export interface HostActions {
   end: () => void;
   pending: boolean;
   error?: string;
+  board: BoardCommands;
 }
 
 /** Seconds "+ time" adds to the open question. */
@@ -137,7 +153,16 @@ function useHostActions(ctx: HostContext): HostActions {
   const { session: s, item, key, participants, responses, scores, teamSecrets } = ctx;
   const teamGame = usesTeams(s.settings.game?.mode);
   const { pending, error, run } = useAction();
-  const next = nextAction(s, (id) => questionOf(item, id)?.type === 'info');
+  const boardGame = s.settings.game?.mode === 'board';
+  const board = s.game.board;
+  const next = boardGame ? boardNextAction(s) : nextAction(s, (id) => questionOf(item, id)?.type === 'info');
+  /** Opens the question a board stage plays. */
+  const openOf = (q: string | null) => {
+    const index = q ? s.questionIds.indexOf(q) : -1;
+    return index >= 0 ? { index, timeSec: timeFor(questionOf(item, q), s) } : undefined;
+  };
+  /** Whether a team's majority got the question right (from the game's rounds). */
+  const rightIn = (game: GameState, q: string | null) => (team: string) => !!q && !!game.rounds[q]?.[team]?.correct;
 
   // Answers to a question are scored when the host leaves it (not at the close), so answers the
   // server accepted just before the close have reached this browser by then.
@@ -163,7 +188,39 @@ function useHostActions(ctx: HostContext): HostActions {
           break;
         case 'reveal': {
           const writes = scoreLeaving();
-          await publishLive(s, writes.results, writes.scores, 'revealed', gameLeaving());
+          let game = gameLeaving();
+          // Board: the tile (or the final) is settled with the team majorities.
+          if (game && board && (board.stage === 'question' || board.stage === 'final')) {
+            const q = boardQuestion(board);
+            const settled = (board.stage === 'final' ? resolveFinal : resolveTile)(board, game.scores, rightIn(game, q), s.teams);
+            game = withBoard(game, settled.board, settled.scores);
+          }
+          await publishLive(s, writes.results, writes.scores, 'revealed', game);
+          break;
+        }
+        case 'showBoard': {
+          if (!board) break;
+          let teams = s.teams;
+          if (!teams.length) {
+            teams = defaultTeams(2);
+            await setTeams(s, teams, shuffleTeams(participants.map((p) => p.uid), teams), teamSecrets);
+          }
+          await setGame(s, withBoard(s.game, startBoard(board, teams, board.round)), board.round);
+          break;
+        }
+        case 'openTile': {
+          if (!board) break;
+          const opened = openTile(board);
+          await setGame(s, withBoard(s.game, opened), board.round, openOf(boardQuestion(opened)));
+          break;
+        }
+        case 'afterResult':
+          if (board) await setGame(s, withBoard(s.game, afterResult(board, s.teams)), board.round);
+          break;
+        case 'resolveSteal': {
+          if (!board) break;
+          const settled = resolveSteal(board, s.game.scores, rightIn(s.game, board.tile?.q ?? null), s.teams);
+          await setGame(s, withBoard(s.game, settled.board, settled.scores), board.round);
           break;
         }
         case 'final': {
@@ -202,6 +259,39 @@ function useHostActions(ctx: HostContext): HostActions {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [votesKey]);
 
+  // Board: students' moves (picks, bets, steal claims) move it on; a pick opens the tile's
+  // question unless it's a wager tile. A claimed steal is settled at once, an unclaimed one after
+  // STEAL_SECONDS.
+  const moves = useMoves(s.id, boardGame && s.phase !== 'ended');
+  const moved = boardGame && moves.status === 'ready' ? applyMoves(s, moves.data) : undefined;
+  const movedKey = moved ? JSON.stringify([moved.round, moved.stage, moved.tile?.q, moved.bets, moved.stealClaimed]) : '';
+  useEffect(() => {
+    if (!moved || !board) return;
+    const open = moved.stage === 'question' && board.stage === 'pick' ? openOf(moved.tile?.q ?? null) : undefined;
+    void setGame(s, withBoard(s.game, moved), board.round, open).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movedKey]);
+  const stealing = board?.stage === 'steal' ? `${board.round}|${board.stealClaimed}` : '';
+  useEffect(() => {
+    if (!stealing) return;
+    const id = window.setTimeout(() => perform({ kind: 'resolveSteal' }), board?.stealClaimed ? 600 : STEAL_SECONDS * 1000);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stealing]);
+
+  const boardCommands: BoardCommands = {
+    pickFor: (q) => {
+      const picked = board?.turn ? pick(board, q, board.turn) : undefined;
+      if (picked && board) void run(() => setGame(s, withBoard(s.game, picked), board.round, picked.stage === 'question' ? openOf(q) : undefined));
+    },
+    skipTurn: () => board && void run(() => setGame(s, withBoard(s.game, skipTurn(board, s.teams)), board.round)),
+    undo: () => {
+      const undone = board ? undoBoard(board) : undefined;
+      if (undone && board) void run(() => setGame(s, withBoard(s.game, undone.board, undone.scores), board.round));
+    },
+    endBoard: () => board && void run(() => setGame(s, withBoard(s.game, endBoard(board)), board.round)),
+  };
+
   // Time's up: close the question (every host window does it; the second write changes nothing).
   const deadline = closesAt(s);
   const sessionForClose = s;
@@ -220,5 +310,6 @@ function useHostActions(ctx: HostContext): HostActions {
     end: () => !pending && perform({ kind: 'end' }),
     pending,
     error,
+    board: boardCommands,
   };
 }

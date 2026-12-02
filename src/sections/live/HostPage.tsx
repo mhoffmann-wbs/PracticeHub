@@ -17,6 +17,7 @@ import { EXTEND_SEC, HostFrame, type HostActions, type HostContext } from './Hos
 import { questionOf } from './hostScoring';
 import { phaseKey, useActionLabel } from './labels';
 import { Leaderboard, QnaPanel } from './parts';
+import { BoardHostPanel, BoardSetup } from './board';
 import { TeamScores, TeamSetup } from './teams';
 import { LiveAv } from './av/LiveAv';
 import styles from './Live.module.css';
@@ -136,6 +137,18 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {s.settings.game?.mode === 'board' && s.phase === 'lobby' && (!s.game.board || s.game.board.stage === 'setup') && (
+        <Card className={styles.hostCard}>
+          <BoardSetup session={s} item={ctx.item} />
+        </Card>
+      )}
+
+      {s.settings.game?.mode === 'board' && s.phase !== 'ended' && s.phase !== 'final' && (
+        <Card className={styles.hostCard}>
+          <BoardHostPanel session={s} commands={actions.board} pending={actions.pending} />
         </Card>
       )}
 

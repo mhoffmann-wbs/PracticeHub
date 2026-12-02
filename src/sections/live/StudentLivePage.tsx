@@ -31,6 +31,7 @@ import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
 import { Leaderboard, QnaPanel, QuizMissing } from './parts';
 import { LiveAv } from './av/LiveAv';
+import { showsBoard, StudentBoard, TileResult } from './board';
 import { TeamTag } from './teams';
 import styles from './Live.module.css';
 
@@ -139,8 +140,11 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
           <p className={styles.muted}>{usesTeams(mode) && !team ? t('live.waitForTeams') : t('live.waitForStart')}</p>
         </Card>
       )}
-      {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && (
-        <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} />
+      {showsBoard(s) ? (
+        <StudentBoard session={s} team={team} />
+      ) : (
+        (s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') &&
+        q && <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} />
       )}
       {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} team={team} />}
       {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}
@@ -200,7 +204,7 @@ function StudentQuestion({
             {t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}
           </p>
         )}
-        {team && <TeamRoundNote session={s} question={question} team={team} />}
+        {s.game.board ? <TileResult session={s} /> : team && <TeamRoundNote session={s} question={question} team={team} />}
         <h2 className={styles.groupTitle}>{t('live.groupAnswers')}</h2>
         <LiveChart question={question} result={result} />
       </>
