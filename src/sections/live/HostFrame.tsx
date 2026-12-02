@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
-import { useContentItem } from '../../catalog/useCatalog';
+import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
@@ -30,6 +30,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { catalogKeyLoader } from '../quizzes/sources';
 import { liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
+import { QuizMissing } from './parts';
 
 export interface HostContext {
   session: LiveSession;
@@ -71,10 +72,12 @@ function SessionLoader({ catalog, sessionId, render }: { catalog: Catalog; sessi
   const { t } = useTranslation();
   const session = useSession();
   const live = useLiveSession(sessionId);
-  if (live.status === 'loading') return <Skeleton lines={8} height={24} />;
   const s = live.status === 'ready' ? live.data : null;
-  const entry = s && catalog.entries.find((e) => e.key === s.contentKey);
-  if (!s || !entry) return <NotFound />;
+  const found = useFreshEntry(catalog, s?.contentKey);
+  if (live.status === 'loading' || found.status === 'checking') return <Skeleton lines={8} height={24} />;
+  if (!s) return <NotFound />;
+  if (found.status === 'missing') return <QuizMissing />;
+  const entry = found.entry;
   if (session.status !== 'signedIn' || session.user.uid !== s.hostUid) {
     return (
       <EmptyState icon={<ShieldAlert size={28} />} title={t('live.hostOnly')} headingLevel={1}>

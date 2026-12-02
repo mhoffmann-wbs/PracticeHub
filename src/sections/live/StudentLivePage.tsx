@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { isInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { formatCountdown } from '../../catalog/assignmentText';
-import { useContentItem } from '../../catalog/useCatalog';
+import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { isAnswerable, quizItemSchema, type Answer, type ItemQuestion, type QuizItem } from '../../content/quiz/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
@@ -25,8 +25,11 @@ import { useNow } from '../../ui/useNow';
 import { QuestionView } from '../quizzes/player/QuestionView';
 import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
-import { Leaderboard, QnaPanel } from './parts';
+import { Leaderboard, QnaPanel, QuizMissing } from './parts';
 import styles from './Live.module.css';
+
+/** A listener refused while the join is still settling is tried again a few times. */
+const LISTENER_RETRIES = 3;
 
 /** A student in a live session: joins through their batch's invitation, then follows the host. */
 export function StudentLivePage() {
@@ -70,20 +73,21 @@ function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
 
 function Joined({ catalog, sessionId, uid }: { catalog: Catalog; sessionId: string; uid: string }) {
   const { t } = useTranslation();
-  const live = useLiveSession(sessionId);
-  if (live.status === 'loading') return <Skeleton lines={6} height={24} />;
+  const live = useLiveSession(sessionId, true, LISTENER_RETRIES);
   const s = live.status === 'ready' ? live.data : null;
-  const entry = s && catalog.entries.find((e) => e.key === s.contentKey);
-  if (!s || !entry) return <p role="alert">{t('live.loadError')}</p>;
-  return <WithQuiz catalog={catalog} entry={entry} session={s} uid={uid} />;
+  const entry = useFreshEntry(catalog, s?.contentKey);
+  if (live.status === 'loading' || entry.status === 'checking') return <Skeleton lines={6} height={24} />;
+  if (!s) return <p role="alert">{t('live.loadError')}</p>;
+  if (entry.status === 'missing') return <QuizMissing />;
+  return <WithQuiz catalog={catalog} entry={entry.entry} session={s} uid={uid} />;
 }
 
 function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession; uid: string }) {
   const { t } = useTranslation();
   const item = useContentItem(catalog, entry, quizItemSchema);
-  const mine = useMyResponses(s.id, uid);
-  const score = useMyScore(s.id, uid);
-  const results = useLiveResults(s.id, resultsVisible(s));
+  const mine = useMyResponses(s.id, uid, LISTENER_RETRIES);
+  const score = useMyScore(s.id, uid, LISTENER_RETRIES);
+  const results = useLiveResults(s.id, resultsVisible(s), LISTENER_RETRIES);
   const { report, flush } = useItemProgress(s.contentKey, 'quiz');
   useActiveTime((seconds) => report({ addTimeSec: seconds }));
   const finished = s.phase === 'final' || s.phase === 'ended';

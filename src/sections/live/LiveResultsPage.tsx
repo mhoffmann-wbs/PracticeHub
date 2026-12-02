@@ -6,7 +6,7 @@ import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { formatDateTime } from '../../catalog/assignmentText';
-import { useContentItem } from '../../catalog/useCatalog';
+import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { isAnswerable, quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
@@ -22,6 +22,7 @@ import { catalogKeyLoader } from '../quizzes/sources';
 import { liveAttempts, questionOf } from './hostScoring';
 import { phaseKey } from './labels';
 import { LiveChart } from './LiveChart';
+import { QuizMissing } from './parts';
 import styles from './Live.module.css';
 
 /** A live session's results for instructors: every participant re-scored from their answers, per question, as CSV. */
@@ -36,11 +37,12 @@ export function LiveResultsPage() {
 
 function Loader({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
   const live = useLiveSession(sessionId);
-  if (live.status === 'loading') return <Skeleton lines={8} height={20} />;
   const s = live.status === 'ready' ? live.data : null;
-  const entry = s && catalog.entries.find((e) => e.key === s.contentKey);
-  if (!s || !entry) return <NotFound />;
-  return <Results catalog={catalog} entry={entry} session={s} />;
+  const entry = useFreshEntry(catalog, s?.contentKey);
+  if (live.status === 'loading' || entry.status === 'checking') return <Skeleton lines={8} height={20} />;
+  if (!s) return <NotFound />;
+  if (entry.status === 'missing') return <QuizMissing />;
+  return <Results catalog={catalog} entry={entry.entry} session={s} />;
 }
 
 function Results({ catalog, entry, session: s }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession }) {

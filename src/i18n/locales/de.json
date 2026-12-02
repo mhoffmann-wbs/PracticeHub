@@ -799,6 +799,9 @@
     "maxScore": "Max. Punkte",
     "answeredColumn": "Beantwortet",
     "hiddenFromBoard": "nicht in Bestenlisten",
-    "attemptLabel": "Live"
+    "attemptLabel": "Live",
+    "quizMissing": "Dieses Quiz ist hier noch nicht verfügbar",
+    "quizMissingHint": "Vielleicht wurde es gerade erst veröffentlicht und die Seite wird noch aktualisiert. Versuch es in einer Minute noch einmal.",
+    "reload": "Neu laden"
   }
 }

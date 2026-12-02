@@ -12,6 +12,28 @@ export function useCatalog(): CatalogState & { retry: () => void } {
   return { ...state, retry };
 }
 
+export type FreshEntry = { status: 'found'; entry: CatalogEntry } | { status: 'checking' } | { status: 'missing' };
+
+/**
+ * The catalog entry with this content key. The catalog is fetched once per page load, so an item
+ * published since then is missing: before calling it missing, the catalog is fetched again.
+ */
+export function useFreshEntry(catalog: Catalog, key: string | undefined): FreshEntry {
+  const entry = key ? catalog.entries.find((e) => e.key === key) : undefined;
+  const check = `${key}@${catalog.version}`;
+  const [checked, setChecked] = useState<string>();
+  useEffect(() => {
+    if (entry || !key || checked === check) return;
+    let cancelled = false;
+    void catalogStore.refresh().then(() => !cancelled && setChecked(check));
+    return () => {
+      cancelled = true;
+    };
+  }, [entry, key, check, checked]);
+  if (entry) return { status: 'found', entry };
+  return key && checked !== check ? { status: 'checking' } : { status: 'missing' };
+}
+
 export interface Vocabulary {
   courseName: (id: string) => string;
   topicName: (id: string) => string;

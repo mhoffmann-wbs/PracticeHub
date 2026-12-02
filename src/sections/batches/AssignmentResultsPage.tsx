@@ -6,7 +6,7 @@ import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { describeAssignment, formatDateTime } from '../../catalog/assignmentText';
-import { useContentItem } from '../../catalog/useCatalog';
+import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { isAnswerable, quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { rescoreAttempts } from '../../content/quiz/results';
@@ -37,11 +37,11 @@ export function AssignmentResultsPage() {
 function Loader({ catalog, batchId, assignmentId }: { catalog: Catalog; batchId: string; assignmentId: string }) {
   const batch = useBatch(batchId);
   const assignments = useBatchAssignments(batchId);
-  if (batch.status === 'loading' || assignments.status === 'loading') return <Skeleton lines={8} height={20} />;
   const assignment = assignments.status === 'ready' ? assignments.data.find((a) => a.id === assignmentId) : undefined;
-  const entry = assignment && catalog.entries.find((e) => e.key === assignment.contentKey);
-  if (batch.status !== 'ready' || !batch.data || assignment?.kind !== 'timed' || !entry) return <NotFound />;
-  return <Results catalog={catalog} batch={batch.data} assignment={assignment} entry={entry} />;
+  const entry = useFreshEntry(catalog, assignment?.contentKey);
+  if (batch.status === 'loading' || assignments.status === 'loading' || entry.status === 'checking') return <Skeleton lines={8} height={20} />;
+  if (batch.status !== 'ready' || !batch.data || assignment?.kind !== 'timed' || entry.status !== 'found') return <NotFound />;
+  return <Results catalog={catalog} batch={batch.data} assignment={assignment} entry={entry.entry} />;
 }
 
 function Results({ catalog, batch, assignment, entry }: { catalog: Catalog; batch: Batch; assignment: TimedAssignment; entry: CatalogEntry }) {

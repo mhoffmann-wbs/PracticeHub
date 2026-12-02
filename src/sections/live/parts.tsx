@@ -1,14 +1,34 @@
-import { Check, EyeOff, Eye, ThumbsUp } from 'lucide-react';
+import { Check, EyeOff, Eye, FileQuestion, RotateCw, ThumbsUp } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LeaderboardEntry } from '../../content/quiz/live';
 import { askQuestion, moderateQuestion, upvoteQuestion, useQna, watchReactions } from '../../data/liveSessions';
 import { Button } from '../../ui/Button';
+import { EmptyState } from '../../ui/EmptyState';
 import { FormError } from '../../ui/Field';
 import { useAction } from '../../ui/useAction';
 import styles from './Live.module.css';
 
 const points = (n: number, lang: string) => n.toLocaleString(lang);
+
+/** The session's quiz isn't in this copy of the app's content (removed, or not deployed yet). */
+export function QuizMissing() {
+  const { t } = useTranslation();
+  return (
+    <EmptyState
+      icon={<FileQuestion size={28} />}
+      title={t('live.quizMissing')}
+      headingLevel={1}
+      action={
+        <Button icon={<RotateCw size={16} />} onClick={() => location.reload()}>
+          {t('live.reload')}
+        </Button>
+      }
+    >
+      <p>{t('live.quizMissingHint')}</p>
+    </EmptyState>
+  );
+}
 
 /** The top of the standings; the first three as a podium when `podium`. */
 export function Leaderboard({ entries, podium, highlight }: { entries: readonly LeaderboardEntry[]; podium?: boolean; highlight?: number }) {

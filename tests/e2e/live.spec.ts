@@ -107,3 +107,33 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
   await ada.close();
   await bob.close();
 });
+
+test('a student whose page loaded before the quiz was published still joins', async ({ page: host, browser }) => {
+  const batch = await newBatch();
+  const student = await browser.newPage();
+  // The first catalog this tab gets doesn't list the quiz yet, as if it was published later.
+  let catalogFetches = 0;
+  await student.route('**/content/catalog.json*', async (route) => {
+    catalogFetches++;
+    if (catalogFetches > 1) return route.continue();
+    const response = await route.fetch();
+    const catalog = (await response.json()) as { version: string; entries: { key: string }[] };
+    await route.fulfill({ response, json: { ...catalog, version: `${catalog.version}-old`, entries: catalog.entries.filter((e) => e.key !== `quiz:${QUIZ.id}`) } });
+  });
+  await signUp(student, uniqueEmail('live-late'), `Late ${Date.now() % 1e6}`, batch.code);
+
+  await signIn(host, SEED.instructor.email, `./#/quizzes/${QUIZ.id}`);
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+
+  // Without reloading: the banner leads to the session, which fetches the catalog again.
+  const banner = student.getByRole('status').filter({ hasText: 'Live now:' });
+  await banner.getByRole('link', { name: 'Join' }).click();
+  await expect(student.getByText("You're in!")).toBeVisible();
+  expect(catalogFetches).toBe(2);
+  await expect(host.getByText('1 joined').first()).toBeVisible();
+  await student.close();
+});

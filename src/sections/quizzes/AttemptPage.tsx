@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
-import { contentUrl, fetchJson } from '../../catalog/store';
+import { catalogStore, contentUrl, fetchJson } from '../../catalog/store';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { quizItemSchema, type Answer, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import type { Catalog } from '../../content/schema';
@@ -40,6 +40,12 @@ function AttemptView({ catalog, attemptId }: { catalog: Catalog; attemptId: stri
     void (async () => {
       const attempt = await getAttempt(attemptId).catch(() => undefined);
       const entry = attempt && catalog.entries.find((e) => e.key === attempt.contentKey);
+      if (attempt && !entry) {
+        // A quiz published after the app was opened: a newer catalog runs this again.
+        await catalogStore.refresh();
+        const latest = catalogStore.getState();
+        if (latest.status === 'ready' && latest.catalog.version !== catalog.version) return;
+      }
       if (!attempt || !entry) return !cancelled && setState({ status: 'missing' });
       const item = quizItemSchema.parse(await fetchJson(`${contentUrl(`quiz/${entry.id}.json`)}?v=${catalog.version}`));
       const key = await catalogKeyLoader(entry.id, catalog.version)();

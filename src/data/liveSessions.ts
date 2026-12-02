@@ -210,10 +210,11 @@ export const upvoteQuestion = (sessionId: string, questionId: string) =>
 
 // ---- Listeners ----
 
-export function useLiveSession(id: string, enabled = true): Live<LiveSession | null> {
+export function useLiveSession(id: string, enabled = true, retries = 0): Live<LiveSession | null> {
   return useLive<LiveSession | null>(
     enabled ? (next, fail) => onSnapshot(sessionRef(id), (snap) => next(snap.exists() ? (parseLiveSession(snap.id, data(snap)) ?? null) : null), fail) : undefined,
     [id, enabled],
+    retries,
   );
 }
 
@@ -260,13 +261,14 @@ export function useResponses(sessionId: string, questionId: string | null): Live
 }
 
 /** The signed-in student's own responses, by question id. */
-export function useMyResponses(sessionId: string, uid: string | undefined): Live<Record<string, LiveResponseDoc>> {
+export function useMyResponses(sessionId: string, uid: string | undefined, retries = 0): Live<Record<string, LiveResponseDoc>> {
   return useLive<Record<string, LiveResponseDoc>>(
     uid
       ? (next, fail) =>
           onSnapshot(query(sub(sessionId, 'responses'), where('uid', '==', uid)), (snap) => next(Object.fromEntries(listOf(liveResponseSchema, snap).map((r) => [r.questionId, r]))), fail)
       : undefined,
     [sessionId, uid],
+    retries,
   );
 }
 
@@ -275,7 +277,7 @@ export function useScores(sessionId: string): Live<Record<string, LiveScore>> {
   return useLive<Record<string, LiveScore>>((next, fail) => onSnapshot(sub(sessionId, 'scores'), (snap) => next(Object.fromEntries(listOf(liveScoreSchema, snap).map((s) => [s.id, s]))), fail), [sessionId]);
 }
 
-export function useMyScore(sessionId: string, uid: string | undefined): Live<LiveScore | null> {
+export function useMyScore(sessionId: string, uid: string | undefined, retries = 0): Live<LiveScore | null> {
   return useLive<LiveScore | null>(
     uid
       ? (next, fail) =>
@@ -285,14 +287,16 @@ export function useMyScore(sessionId: string, uid: string | undefined): Live<Liv
           }, fail)
       : undefined,
     [sessionId, uid],
+    retries,
   );
 }
 
 /** Revealed results, by question id. */
-export function useLiveResults(sessionId: string, enabled = true): Live<Record<string, LiveResult>> {
+export function useLiveResults(sessionId: string, enabled = true, retries = 0): Live<Record<string, LiveResult>> {
   return useLive<Record<string, LiveResult>>(
     enabled ? (next, fail) => onSnapshot(sub(sessionId, 'results'), (snap) => next(Object.fromEntries(listOf(liveResultSchema, snap).map((r) => [r.id, r]))), fail) : undefined,
     [sessionId, enabled],
+    retries,
   );
 }
 

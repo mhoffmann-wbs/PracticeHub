@@ -30,6 +30,30 @@ describe('catalog store', () => {
     expect(offline.getState()).toEqual({ status: 'ready', catalog: catalog('v1') });
   });
 
+  it('fetches again on refresh (also right after loading), at most every 15 seconds', async () => {
+    let version = 'v1';
+    let fetches = 0;
+    let time = 0;
+    const store = createCatalogStore(
+      async () => {
+        fetches++;
+        return catalog(version);
+      },
+      () => time,
+    );
+    await store.load();
+    version = 'v2';
+    await Promise.all([store.refresh(), store.refresh()]);
+    expect(fetches).toBe(2);
+    expect(store.getState()).toEqual({ status: 'ready', catalog: catalog('v2') });
+    time = 10_000;
+    await store.refresh();
+    expect(fetches).toBe(2);
+    time = 16_000;
+    await store.refresh();
+    expect(fetches).toBe(3);
+  });
+
   it('rejects invalid catalogs', async () => {
     const store = createCatalogStore(async () => ({ version: 1 }));
     await store.load();
