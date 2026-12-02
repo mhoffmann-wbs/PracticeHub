@@ -56,6 +56,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | done ✅ |
 | 14 | [Report a problem](plan/14-report-problem.md) | done ✅ |
 | 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | done ✅ |
+| 16 | [Installable app with offline flashcards](plan/16-pwa.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
@@ -74,6 +75,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 - MySQL-only features (stored procedures and functions such as the museum dump's `dayname_to_integer`, `DELIMITER`, user variables, `INTERVAL` arithmetic, a few date functions) don't run on SQLite; the editor warns before running them. Dividing two integers gives an integer in SQLite (`5/2` is 2), unlike MySQL; multiply by `1.0` first.
 - Fetching data from URLs in Python works only where the server allows cross-origin requests.
 - Voice, video and chat are peer to peer: every browser connects to every other, so a class of about 30 is the practical limit, video is limited to the host plus 6 participants, and each camera goes to everyone (about 150–250 kbit/s per receiver). Networks that block peer-to-peer connections (some company and school networks) break chat, voice and video unless a TURN server is configured (`VITE_TURN_URLS`); the panel explains it. Signalling depends on public Nostr relays (several at once) unless self-hosted relays are configured (`VITE_SIGNALING_URLS`). Names in chat come from each student's browser, so a student could show a different name; the host's controls are verified.
+- Offline use (step 16) covers the shell, Today and every flashcard pack; other pages work offline only once opened with the current version, signing in needs a connection the first time, and Safari may clear stored data of a site not installed to the home screen after weeks without use.
 - GitHub Pages serves no Git LFS files and the repo should stay well under 1 GB, so individual datasets should stay below ~50 MB.
 
 ## Ideas not yet scheduled
@@ -81,7 +83,6 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 - A dataset editor (upload a dump or CSVs in the app, converted in the browser, published as a pull request).
 - Images in flashcard pack folders (`images/`), emitted as assets by the content build.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
-- Installable app (PWA) with offline flashcards.
 - Anki export of flashcard packs.
 - Instructor-promoted student quizzes (a student's shared quiz turned into a PR).
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.

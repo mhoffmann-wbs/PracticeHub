@@ -14,6 +14,7 @@ import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { Checkbox, Field, FormError, FormStack, Input } from '../../ui/Field';
 import { GameCard } from '../home/game';
+import { AppCard } from '../../pwa/AppCard';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
 import styles from './ProfilePage.module.css';
@@ -33,6 +34,7 @@ export function ProfilePage() {
       {session.role === 'student' && <GameCard />}
       <BatchesCard session={session} />
       <GitHubCard session={session} />
+      <AppCard />
       <PasswordCard />
       <DataCard />
     </div>

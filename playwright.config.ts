@@ -20,6 +20,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}${BASE}`,
     trace: 'on-first-retry',
+    // Requests from a service worker skip Playwright's interception, which several specs use; the
+    // PWA spec allows it for itself.
+    serviceWorkers: 'block',
     // Fake microphone and camera, allowed without asking; local addresses instead of mDNS names,
     // so browsers on this machine connect directly.
     launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=WebRtcHideLocalIpsWithMdns'] },

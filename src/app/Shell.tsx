@@ -14,6 +14,7 @@ import { contentTypesOf, navEntries, type Role, type Section } from './section';
 import { SectionsContext } from './SectionsContext';
 import styles from './Shell.module.css';
 import { VerifyBanner } from './VerifyBanner';
+import { PwaBanners } from '../pwa/PwaBanners';
 
 const SignInPage = lazy(async () => ({ default: (await import('../sections/account/SignInPage')).SignInPage }));
 
@@ -65,6 +66,7 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
           </nav>
         )}
         <main id="main" tabIndex={-1} className={styles.main}>
+          <PwaBanners />
           {session.status === 'signedIn' && !session.user.emailVerified && <VerifyBanner email={session.user.email} />}
           {sections.map((s) => s.banner && <s.banner key={s.id} />)}
           <div className={styles.content}>

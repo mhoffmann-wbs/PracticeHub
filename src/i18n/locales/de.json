@@ -287,6 +287,19 @@
     "instructorsOnly": "Nur für Dozierende",
     "instructorsOnlyHint": "Diese Seite ist für Dozierende. Wenn du dazugehörst, verbinde dein GitHub-Konto in deinem Profil."
   },
+  "pwa": {
+    "offline": "Du bist offline. Karteikarten und Seiten, die du schon geöffnet hast, funktionieren weiter; dein Fortschritt wird gespeichert, sobald du wieder online bist.",
+    "updateReady": "Eine neue Version von PracticeHub ist verfügbar.",
+    "reload": "Neu laden",
+    "appTitle": "App",
+    "installed": "PracticeHub ist auf diesem Gerät installiert.",
+    "installIntro": "Installiere PracticeHub, um es wie eine App zu öffnen und Karteikarten ohne Verbindung zu lernen.",
+    "install": "PracticeHub installieren",
+    "installIos": "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“.",
+    "installOther": "Nutze das Menü deines Browsers: „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
+    "offlinePacks": "Offline verfügbare Karteikarten: {{ready}} von {{total}} Stapeln.",
+    "offlineUnavailable": "Offline-Nutzung ist in diesem Browser noch nicht verfügbar. Lade die Seite einmal neu, um sie einzurichten."
+  },
   "privacy": {
     "title": "Datenschutzhinweis"
   },

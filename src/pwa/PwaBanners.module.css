@@ -1,0 +1,30 @@
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--text-s);
+}
+
+.banner[data-tone='update'] {
+  border-bottom-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--accent-soft);
+}
+
+.banner svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.banner[data-tone='update'] svg {
+  color: var(--accent);
+}
+
+.banner p {
+  flex: 1 1 260px;
+  margin: 0;
+}

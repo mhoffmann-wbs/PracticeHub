@@ -287,6 +287,19 @@
     "instructorsOnly": "For instructors only",
     "instructorsOnlyHint": "This page is for instructors. If you are one, connect your GitHub account in your profile."
   },
+  "pwa": {
+    "offline": "You're offline. Flashcards and pages you've opened still work; your progress is saved when you're back online.",
+    "updateReady": "A new version of PracticeHub is available.",
+    "reload": "Reload",
+    "appTitle": "App",
+    "installed": "PracticeHub is installed on this device.",
+    "installIntro": "Install PracticeHub to open it like an app and study flashcards without a connection.",
+    "install": "Install PracticeHub",
+    "installIos": "In Safari, tap the Share button, then “Add to Home Screen”.",
+    "installOther": "Use your browser's menu: “Install app” or “Add to Home Screen”.",
+    "offlinePacks": "Flashcards available offline: {{ready}} of {{total}} packs.",
+    "offlineUnavailable": "Offline use isn't available in this browser yet. Reload the page once to set it up."
+  },
   "privacy": {
     "title": "Privacy notice"
   },
