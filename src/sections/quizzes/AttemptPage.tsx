@@ -16,6 +16,7 @@ import { useSession } from '../../data/session';
 import { Card } from '../../ui/Card';
 import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
+import { ReportTarget } from '../reports/ReportButton';
 import { Review } from './player/QuizRunner';
 import { attemptReleased } from './AttemptList';
 import { QuizHeader } from './QuizHeader';
@@ -103,7 +104,9 @@ function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: Qui
         )}
       </Card>
       <h2>{t('quiz.review')}</h2>
-      <Review item={item} answers={attempt.answers as Record<string, Answer>} keyData={keyData} stats={stats} />
+      <ReportTarget.Provider value={attempt.contentKey}>
+        <Review item={item} answers={attempt.answers as Record<string, Answer>} keyData={keyData} stats={stats} />
+      </ReportTarget.Provider>
     </>
   );
 }

@@ -159,6 +159,11 @@
   color: var(--ink);
 }
 
+.sideBadge {
+  margin-left: auto;
+  display: flex;
+}
+
 .sideLink:global(.active) {
   background: var(--accent-soft);
   color: var(--accent);
@@ -218,6 +223,7 @@
   }
 
   .bottomLink {
+    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -230,11 +236,18 @@
     text-decoration: none;
   }
 
-  .bottomLink span {
+  .bottomLink > span:not(.bottomBadge) {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .bottomBadge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    display: flex;
   }
 
   .bottomLink:global(.active) {

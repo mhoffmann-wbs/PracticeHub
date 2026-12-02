@@ -1,6 +1,7 @@
 import { Link2, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { slugify } from '../content/markdown';
 import type { Topic } from '../content/vocabSchema';
 import { Button } from '../ui/Button';
@@ -98,4 +99,43 @@ export function NewTopicForm({ courses, taken, onAdd }: { courses: string[]; tak
       </div>
     </div>
   );
+}
+
+/**
+ * "Open in editor" from a problem report: the question, card or task to select (`?item=`) and
+ * the reports a fix answers (`?reports=`, mentioned in the pull request).
+ */
+export function useReportLink(): { item?: string; reports: string[] } {
+  const [params] = useSearchParams();
+  return {
+    item: params.get('item') || undefined,
+    reports: (params.get('reports') ?? '').split(',').filter((id) => /^[A-Za-z0-9]{1,40}$/.test(id)),
+  };
+}
+
+/** Brings the reported item's form (element id `edit-<item>`) into view once and focuses its first text field. */
+export function useRevealItem(item: string | undefined) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (!item || done.current) return;
+    const el = document.getElementById(`edit-${item}`);
+    if (!el) return;
+    done.current = true;
+    el.scrollIntoView({ block: 'center' });
+    el.querySelector<HTMLElement>('input:not([type="checkbox"]), textarea')?.focus({ preventScroll: true });
+  });
+}
+
+/** Selects the heading line of the reported item (`{#<item>`) in a Markdown source field. */
+export function selectInSource(field: HTMLTextAreaElement, item: string) {
+  const text = field.value;
+  const at = text.indexOf(`{#${item}`);
+  if (at < 0) return;
+  const start = text.lastIndexOf('\n', at) + 1;
+  const end = text.indexOf('\n', at);
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(start, end < 0 ? text.length : end);
+  const lineHeight = parseFloat(getComputedStyle(field).lineHeight) || 20;
+  field.scrollTop = Math.max(0, text.slice(0, start).split('\n').length * lineHeight - field.clientHeight / 3);
+  field.scrollIntoView({ block: 'center' });
 }

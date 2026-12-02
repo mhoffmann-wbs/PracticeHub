@@ -14,6 +14,7 @@ import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { formatRelative } from '../../ui/format';
 import { useNow } from '../../ui/useNow';
+import { ReportButton } from '../reports/ReportButton';
 import type { ReviewStore } from './review';
 import { mixedQueue, newToday, packStats, preview, rate, RATINGS, studyQueue, type QueuedCard, type Rating } from './srs';
 import styles from './Flashcards.module.css';
@@ -267,6 +268,7 @@ export function Study({ title, sources, onDone, doneLabel }: { title: string; so
           </div>
         )}
       </section>
+      {flipped && id && <ReportButton contentKey={source!.item.key} itemId={id} excerpt={card.front} />}
       {!flipped ? (
         <div className={styles.actions}>
           <Button
@@ -384,6 +386,7 @@ function Browse({ item, ids, store, onDone }: { item: CardsItem; ids: string[]; 
             <Button icon={<FlipHorizontal size={18} />} aria-pressed={flipped} onClick={() => setFlipped((f) => !f)}>
               {flipped ? t('cards.showFront') : t('cards.showBack')}
             </Button>
+            {flipped && id && <ReportButton contentKey={item.key} itemId={id} excerpt={card.front} />}
           </div>
           <div className={styles.browseNav}>
             <Button icon={<ArrowLeft size={18} />} disabled={at === 0} onClick={() => go(at - 1)}>

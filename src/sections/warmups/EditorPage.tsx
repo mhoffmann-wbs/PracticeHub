@@ -1,5 +1,5 @@
 import { GitPullRequest, ShieldCheck, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { z } from 'zod';
@@ -16,7 +16,7 @@ import { DEFAULT_TIMEOUT, newTaskId, type CodeLanguage, type WarmupMeta } from '
 import { parseWarmup } from '../../content/warmups/parse';
 import { serializeWarmupFrontMatter } from '../../content/warmups/serialize';
 import { readStored, writeStored } from '../../lib/storage';
-import { ConnectGitHub, NewTopicForm, useGitHubFile } from '../../publish/editorParts';
+import { ConnectGitHub, NewTopicForm, selectInSource, useGitHubFile, useReportLink } from '../../publish/editorParts';
 import type { FileChange, GitHub } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
@@ -151,6 +151,12 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
   }, [source, path, catalog]);
   const [meta, setMetaState] = useState(initial.meta);
   const [body, setBody] = useState(initial.body);
+  // From a problem report: the reported task's heading is selected in the Markdown.
+  const reported = useReportLink().item;
+  const sourceField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (reported && sourceField.current) selectInSource(sourceField.current, reported);
+  }, [reported]);
   const [customId, setCustomId] = useState<string | undefined>(editing || initial.meta.id ? initial.meta.id : undefined);
   const [newTopics, setNewTopics] = useState<Topic[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
@@ -408,7 +414,7 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
       </Card>
 
       <Field label={t('warmupEditor.tasks')} hint={t('warmupEditor.tasksHint')}>
-        {(p) => <textarea {...p} className={styles.source} spellCheck={false} value={body} onChange={(e) => setBody(e.target.value)} />}
+        {(p) => <textarea {...p} ref={sourceField} className={styles.source} spellCheck={false} value={body} onChange={(e) => setBody(e.target.value)} />}
       </Field>
       <div aria-live="polite">
         {errors.length > 0 ? (

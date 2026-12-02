@@ -5,6 +5,7 @@ import { usePageTitle } from '../../app/usePageTitle';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { CodeEditor } from '../../ui/CodeEditor';
+import { CountBadge } from '../../ui/CountBadge';
 import { CsvExport } from '../../ui/CsvExport';
 import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
@@ -73,6 +74,8 @@ export function DevUiPage() {
             </Tag>
           ))}
           <Tag>pandas</Tag>
+          <CountBadge count={3} label={t('reports.openCount', { count: 3 })} />
+          <CountBadge count={120} label={t('reports.openCount', { count: 120 })} />
         </div>
       </section>
 

@@ -6,6 +6,7 @@ import type { Answer, ItemQuestion, KeyEntry } from '../../../content/quiz/model
 import { isScorable } from '../../../content/quiz/model';
 import type { QuestionResult } from '../../../content/quiz/scoring';
 import { Markdown } from '../../../ui/Markdown';
+import { ReportButton } from '../../reports/ReportButton';
 import { ChoiceInput, InlineMarkdown, NumberInput, RankInput, ScaleInput, TextInput, WordcloudInput } from './inputs';
 import styles from './Player.module.css';
 
@@ -44,6 +45,8 @@ export function QuestionView({ question, answer, onChange = () => undefined, ord
       {question.type === 'number' && <NumberInput question={question} {...props} />}
 
       {feedback && question.type !== 'info' && <FeedbackPanel question={question} feedback={feedback} />}
+      {/* Library quizzes (their pages set the ReportTarget), once the question was answered. */}
+      {feedback && <ReportButton itemId={question.id} excerpt={question.title} />}
     </section>
   );
 }

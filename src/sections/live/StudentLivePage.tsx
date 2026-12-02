@@ -24,6 +24,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { useNow } from '../../ui/useNow';
 import { QuestionView } from '../quizzes/player/QuestionView';
+import { ReportTarget } from '../reports/ReportButton';
 import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
 import { Leaderboard, QnaPanel, QuizMissing } from './parts';
@@ -158,7 +159,9 @@ function StudentQuestion({ session: s, question, response, result, score }: { se
     const points = score?.points[question.id];
     return (
       <>
-        <QuestionView question={question} answer={given ?? undefined} order={order} label={counter} feedback={{ key, result: scoreQuestion(question, key, given ?? undefined) }} />
+        <ReportTarget.Provider value={s.contentKey}>
+          <QuestionView question={question} answer={given ?? undefined} order={order} label={counter} feedback={{ key, result: scoreQuestion(question, key, given ?? undefined) }} />
+        </ReportTarget.Provider>
         {score && (
           <p className={styles.myPoints} role="status">
             {points !== undefined && <strong>{t('live.plusPoints', { points: points.toLocaleString(i18n.language) })}</strong>}{' '}

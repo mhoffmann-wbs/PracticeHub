@@ -13,7 +13,8 @@
     "batches": "Batches",
     "progress": "Fortschritt",
     "publishing": "Veröffentlichen",
-    "live": "Live"
+    "live": "Live",
+    "reports": "Meldungen"
   },
   "topbar": {
     "search": "Suche",
@@ -305,7 +306,8 @@
     "githubInUse": "Dieses GitHub-Konto ist schon mit einem anderen PracticeHub-Konto verbunden.",
     "githubNotEnabled": "Die Anmeldung mit GitHub ist für diese Seite noch nicht eingerichtet.",
     "popupBlocked": "Der Browser hat das GitHub-Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal.",
-    "cancelled": "Abgebrochen."
+    "cancelled": "Abgebrochen.",
+    "reportLimit": "Du hast in den letzten 24 Stunden 10 Meldungen gesendet. Bitte versuche es später noch einmal."
   },
   "github": {
     "title": "GitHub (Dozierende)",
@@ -1304,5 +1306,57 @@
     "format": "CSV-Format",
     "comma": "Komma (Google Sheets, Excel)",
     "semicolon": "Semikolon (deutsches Excel)"
+  },
+  "reports": {
+    "report": "Problem melden",
+    "dialogTitle": "Problem melden",
+    "whatsWrong": "Was stimmt nicht?",
+    "category": {
+      "wrong": "Die Antwort ist falsch",
+      "unclear": "Unklar oder irreführend",
+      "typo": "Tippfehler oder Formulierung",
+      "broken": "Code oder Datensatz funktioniert nicht",
+      "other": "Etwas anderes"
+    },
+    "message": "Details (optional)",
+    "messageHint": "Was sollte dort stehen? Deine Lehrkräfte sehen deinen Namen bei der Meldung.",
+    "chooseCategory": "Wähle aus, was nicht stimmt.",
+    "describe": "Bitte beschreibe das Problem.",
+    "send": "Meldung senden",
+    "sent": "Danke! Deine Lehrkräfte sehen sich das an.",
+    "inboxTitle": "Meldungen",
+    "inboxIntro": "Probleme, die Studierende in Fragen, Karten und Aufgaben gemeldet haben. Behebe sie im Editor und setze dann den Status; die Person sieht ihn mit deiner Antwort.",
+    "show": "Anzeigen",
+    "tabOpen": "Offen",
+    "tabOpenCount": "Offen ({{count}})",
+    "tabAnswered": "Beantwortet",
+    "noneOpen": "Keine offenen Meldungen.",
+    "noneAnswered": "Noch keine beantworteten Meldungen.",
+    "count_one": "{{count}} Meldung",
+    "count_other": "{{count}} Meldungen",
+    "openCount_one": "{{count}} offene Meldung",
+    "openCount_other": "{{count}} offene Meldungen",
+    "itemGone": "Dieser Inhalt ist nicht mehr in der Bibliothek.",
+    "reportBy": "Meldung von {{name}}",
+    "by": "Gemeldet von {{name}}",
+    "changedSince": "Inhalt seitdem geändert",
+    "status": "Status",
+    "statusName": {
+      "open": "Offen",
+      "fixed": "Behoben",
+      "wontfix": "Wird nicht geändert"
+    },
+    "reply": "Antwort an die Person",
+    "replyHint": "Optional; wird mit dem Status angezeigt.",
+    "saveAnswer": "Speichern",
+    "saved": "Gespeichert. Die Person sieht den neuen Status.",
+    "openInEditor": "Im Editor öffnen",
+    "mineTitle": "Deine Meldungen",
+    "mineIntro": "Probleme, die du gemeldet hast, und was deine Lehrkräfte geantwortet haben.",
+    "mineNone": "Du hast noch nichts gemeldet.",
+    "newAnswer": "Neue Antwort",
+    "newAnswers_one": "{{count}} neue Antwort auf deine Meldungen",
+    "newAnswers_other": "{{count}} neue Antworten auf deine Meldungen",
+    "instructorReply": "Lehrkraft:"
   }
 }

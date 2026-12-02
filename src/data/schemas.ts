@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { keyEntrySchema } from '../content/quiz/model';
 import type { Assignment } from './assignmentModel';
 import type { LiveSession } from './liveModel';
+import { REPORT_CATEGORIES, REPORT_STATUSES, type Report } from './reportModel';
 
 // Firestore documents are `unknown` until parsed here. Field names match firestore.rules.
 
@@ -173,3 +174,25 @@ export const qnaSchema = z.object({
   hidden: z.boolean(),
 });
 export type QnaQuestion = z.infer<typeof qnaSchema> & { id: string };
+
+// ---- Reports ----
+
+export const reportSchema = z.object({
+  contentKey: z.string(),
+  itemId: z.string(),
+  excerpt: z.string(),
+  category: z.enum(REPORT_CATEGORIES),
+  message: z.string(),
+  version: z.string(),
+  uid: z.string(),
+  displayName: z.string(),
+  createdAt: pendingMillis,
+  status: z.enum(REPORT_STATUSES),
+  reply: z.string().nullable(),
+  updatedAt: pendingMillis,
+});
+
+export function parseReport(id: string, data: unknown): Report | undefined {
+  const parsed = reportSchema.safeParse(data);
+  return parsed.success ? { ...parsed.data, id } : undefined;
+}

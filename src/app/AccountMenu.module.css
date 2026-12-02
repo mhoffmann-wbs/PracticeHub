@@ -28,6 +28,14 @@
   position: relative;
 }
 
+.avatarBadge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  pointer-events: none;
+}
+
 .avatar {
   display: grid;
   place-items: center;

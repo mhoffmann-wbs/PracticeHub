@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
+import { useReportLink } from './editorParts';
 import { Field, FormError, FormStack, Input } from '../ui/Field';
 import { GitHubError, type FileChange, type GitHub, type PullRequest } from './github';
 import styles from './Publish.module.css';
@@ -31,6 +32,8 @@ type Step = { name: 'form' } | { name: 'conflict'; theirs: string; sha: string }
 export function PublishDialog({ title, branchHint, prepare, conflict, link, onUseMain, onPublished, onClose }: PublishDialogProps) {
   const { t } = useTranslation();
   const publisher = usePublisher();
+  // Opened from a problem report: the pull request names the reports it answers.
+  const { reports } = useReportLink();
   const [prTitle, setPrTitle] = useState(title);
   const [note, setNote] = useState('');
   const [step, setStep] = useState<Step>({ name: 'form' });
@@ -53,7 +56,7 @@ export function PublishDialog({ title, branchHint, prepare, conflict, link, onUs
       const pr = await github.publish({
         files,
         title: prTitle.trim() || title,
-        body: pullRequestBody({ changes, note, author: login, link, files: files.map((f) => f.path) }),
+        body: pullRequestBody({ changes, note, author: login, link, files: files.map((f) => f.path), reports }),
         branchHint,
       });
       setStep({ name: 'done', pr });

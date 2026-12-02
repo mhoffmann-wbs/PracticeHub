@@ -53,6 +53,11 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
                   <NavLink to={entry.to} end={entry.to === '/'} className={styles.sideLink}>
                     <entry.icon size={20} aria-hidden="true" />
                     {t(entry.labelKey)}
+                    {entry.badge && (
+                      <span className={styles.sideBadge}>
+                        <entry.badge />
+                      </span>
+                    )}
                   </NavLink>
                 </li>
               ))}
@@ -72,6 +77,11 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
               <NavLink key={entry.id} to={entry.to} end={entry.to === '/'} className={styles.bottomLink}>
                 <entry.icon size={22} aria-hidden="true" />
                 <span>{t(entry.labelKey)}</span>
+                {entry.badge && (
+                  <span className={styles.bottomBadge}>
+                    <entry.badge />
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>

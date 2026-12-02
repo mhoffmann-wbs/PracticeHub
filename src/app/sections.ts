@@ -9,6 +9,7 @@ import { privacySection } from '../sections/privacy';
 import { publishingSection } from '../sections/publishing';
 import { progressSection } from '../sections/progress';
 import { quizzesSection } from '../sections/quizzes';
+import { reportsSection } from '../sections/reports';
 import { searchSection } from '../sections/search';
 import { topicSection } from '../sections/topic';
 import { warmupsSection } from '../sections/warmups';
@@ -26,6 +27,7 @@ export const sections: Section[] = [
   searchSection,
   topicSection,
   batchesSection,
+  reportsSection,
   publishingSection,
   accountSection,
   privacySection,

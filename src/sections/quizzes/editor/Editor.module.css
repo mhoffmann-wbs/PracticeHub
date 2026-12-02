@@ -26,6 +26,11 @@
   gap: var(--space-3);
 }
 
+.question[data-selected] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
 .questionHead {
   display: flex;
   flex-wrap: wrap;

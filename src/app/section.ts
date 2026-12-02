@@ -15,6 +15,11 @@ export interface SectionNav {
   order: number;
   /** Roles that see the entry; signed-in users (students and instructors) when omitted. */
   roles?: readonly Role[];
+  /**
+   * A count next to the entry (e.g. open reports); renders nothing when there's nothing to count.
+   * Part of the initial bundle, so it must stay light (no Firebase).
+   */
+  badge?: ComponentType;
 }
 
 /**

@@ -18,12 +18,28 @@ export function quizChanges(before: Quiz | undefined, after: Quiz): string[] {
   return lines.length ? lines : ['No changes to questions.'];
 }
 
-export function pullRequestBody({ changes, note, author, link, files }: { changes: string[]; note?: string; author: string; link?: string; files: string[] }): string {
+export function pullRequestBody({
+  changes,
+  note,
+  author,
+  link,
+  files,
+  reports = [],
+}: {
+  changes: string[];
+  note?: string;
+  author: string;
+  link?: string;
+  files: string[];
+  /** Problem reports the change answers (reports/{id} in Firestore). */
+  reports?: readonly string[];
+}): string {
   return [
     note?.trim() ? `${note.trim()}\n` : '',
     '### Changes',
     ...changes.map((c) => `- ${c}`),
     '',
+    ...(reports.length ? ['### Problem reports', `Answers ${reports.map((id) => `\`${id}\``).join(', ')}; set them to fixed in the Reports inbox once this is merged.`, ''] : []),
     '### Files',
     ...files.map((f) => `- \`${f}\``),
     '',

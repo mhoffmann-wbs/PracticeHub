@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { firebaseEnabled } from './config';
 import type { Assignment } from './assignmentModel';
 import type { LiveNotice } from './liveModel';
+import type { Report } from './reportModel';
 import type { Batch, Profile } from './schemas';
 
 // The signed-in user, their profile, role and batches. This module is light; the Firebase part
@@ -28,6 +29,10 @@ export type SignedInSession = {
   assignments?: Assignment[];
   /** Live sessions the student's batches are invited to. */
   live?: LiveNotice[];
+  /** The user's own problem reports, most recently answered first; undefined while loading. */
+  reports?: Report[];
+  /** Instructors: how many reports are open. */
+  openReports?: number;
 };
 
 export type Session =

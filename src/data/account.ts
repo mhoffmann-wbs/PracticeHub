@@ -53,6 +53,7 @@ export const exportMyData = () =>
     );
     const progress = (await getDocs(collection(db, 'progress', user.uid, 'items'))).docs.map((d) => d.data());
     const attempts = (await getDocs(query(collection(db, 'attempts'), where('uid', '==', user.uid)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+    const reports = (await getDocs(query(collection(db, 'reports'), where('uid', '==', user.uid)))).docs.map((d) => ({ id: d.id, ...d.data() }));
     const live = (await myLiveData(db, user.uid)).map((l) => ({
       sessionId: l.sessionId,
       joined: l.participant.data(),
@@ -70,6 +71,7 @@ export const exportMyData = () =>
       progressSummary: (await getDoc(doc(db, 'summaries', user.uid))).data(),
       quizAttempts: attempts,
       liveSessions: live,
+      reports,
     };
     return JSON.stringify(plain(data), null, 2);
   });
@@ -90,7 +92,8 @@ export const deleteMyAccount = (password: string) =>
       for (const l of await myLiveData(db, user.uid)) {
         refs.push(...l.responses.map((d) => d.ref), ...l.questions.map((d) => d.ref), l.score.ref, l.reaction.ref, l.participant.ref);
       }
-      refs.push(doc(db, 'summaries', user.uid), doc(db, 'users', user.uid));
+      refs.push(...(await getDocs(query(collection(db, 'reports'), where('uid', '==', user.uid)))).docs.map((d) => d.ref));
+      refs.push(doc(db, 'users', user.uid, 'limits', 'reports'), doc(db, 'summaries', user.uid), doc(db, 'users', user.uid));
       // A batch write holds at most 500 operations.
       for (let i = 0; i < refs.length; i += 450) {
         const batch = writeBatch(db);

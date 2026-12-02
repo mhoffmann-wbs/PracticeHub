@@ -12,7 +12,7 @@ import { normalizeText } from '../../content/quiz/scoring';
 import type { SourceFile } from '../../content/contentType';
 import type { Catalog } from '../../content/schema';
 import type { Topic } from '../../content/vocabSchema';
-import { NewTopicForm } from '../../publish/editorParts';
+import { NewTopicForm, useReportLink, useRevealItem } from '../../publish/editorParts';
 import type { FileChange, GitHub } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
@@ -74,6 +74,9 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
   const navigate = useNavigate();
   const repo = target.kind === 'repo' ? target : undefined;
   const editing = repo?.editing !== undefined || (target.kind === 'own' && target.id !== undefined);
+  // From a problem report: the reported card is selected.
+  const reported = useReportLink().item;
+  useRevealItem(reported);
   const [meta, setMetaState] = useState<PackMeta>(initial.meta);
   const [customId, setCustomId] = useState<string | undefined>(fixedIds || initial.meta.id ? initial.meta.id : undefined);
   const [intro, setIntro] = useState(initial.intro);
@@ -324,7 +327,7 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
           </div>
           <ol className={styles.editCards}>
             {s.cards.map((c, ci) => (
-              <li key={c.id} data-duplicate={duplicates.has(normalizeText(c.front)) || undefined}>
+              <li key={c.id} id={`edit-${c.id}`} data-duplicate={duplicates.has(normalizeText(c.front)) || undefined} data-selected={c.id === reported || undefined}>
                 <div className={styles.cardFields}>
                   <Field label={t('cardEditor.front', { n: ci + 1 })}>
                     {(p) => <textarea {...p} className={styles.textarea} rows={2} value={c.front} onChange={(e) => updateCard(s.key, c.id, { front: e.target.value })} />}

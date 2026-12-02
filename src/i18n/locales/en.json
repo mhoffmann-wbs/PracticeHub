@@ -13,7 +13,8 @@
     "batches": "Batches",
     "progress": "Progress",
     "publishing": "Publishing",
-    "live": "Live"
+    "live": "Live",
+    "reports": "Reports"
   },
   "topbar": {
     "search": "Search",
@@ -305,7 +306,8 @@
     "githubInUse": "This GitHub account is already connected to another PracticeHub account.",
     "githubNotEnabled": "GitHub sign-in is not enabled for this site yet.",
     "popupBlocked": "The browser blocked the GitHub window. Allow pop-ups for this site and try again.",
-    "cancelled": "Cancelled."
+    "cancelled": "Cancelled.",
+    "reportLimit": "You've sent 10 reports in the last 24 hours. Please try again later."
   },
   "github": {
     "title": "GitHub (instructors)",
@@ -1304,5 +1306,57 @@
     "format": "CSV format",
     "comma": "Comma (Google Sheets, Excel)",
     "semicolon": "Semicolon (German Excel)"
+  },
+  "reports": {
+    "report": "Report a problem",
+    "dialogTitle": "Report a problem",
+    "whatsWrong": "What's wrong?",
+    "category": {
+      "wrong": "The answer is wrong",
+      "unclear": "Unclear or misleading",
+      "typo": "Typo or wording",
+      "broken": "Code or dataset doesn't work",
+      "other": "Something else"
+    },
+    "message": "Details (optional)",
+    "messageHint": "What should it say instead? Your instructors see your name with the report.",
+    "chooseCategory": "Choose what's wrong.",
+    "describe": "Please describe the problem.",
+    "send": "Send report",
+    "sent": "Thanks! Your instructors will look at it.",
+    "inboxTitle": "Reports",
+    "inboxIntro": "Problems students reported in questions, cards and tasks. Fix them in the editor, then set the status; the student sees it with your reply.",
+    "show": "Show",
+    "tabOpen": "Open",
+    "tabOpenCount": "Open ({{count}})",
+    "tabAnswered": "Answered",
+    "noneOpen": "No open reports.",
+    "noneAnswered": "No answered reports yet.",
+    "count_one": "{{count}} report",
+    "count_other": "{{count}} reports",
+    "openCount_one": "{{count}} open report",
+    "openCount_other": "{{count}} open reports",
+    "itemGone": "This item is no longer in the library.",
+    "reportBy": "Report by {{name}}",
+    "by": "Reported by {{name}}",
+    "changedSince": "Content changed since",
+    "status": "Status",
+    "statusName": {
+      "open": "Open",
+      "fixed": "Fixed",
+      "wontfix": "Won't fix"
+    },
+    "reply": "Reply to the student",
+    "replyHint": "Optional; shown with the status.",
+    "saveAnswer": "Save",
+    "saved": "Saved. The student sees the new status.",
+    "openInEditor": "Open in editor",
+    "mineTitle": "Your reports",
+    "mineIntro": "Problems you reported and what your instructors answered.",
+    "mineNone": "You haven't reported anything yet.",
+    "newAnswer": "New answer",
+    "newAnswers_one": "{{count}} new answer to your reports",
+    "newAnswers_other": "{{count}} new answers to your reports",
+    "instructorReply": "Instructor:"
   }
 }

@@ -15,6 +15,7 @@ export type ErrorKey =
   | 'githubNotEnabled'
   | 'popupBlocked'
   | 'cancelled'
+  | 'reportLimit'
   | 'unknown';
 
 /** An error the UI can explain; thrown by the functions in src/data/. */

@@ -60,7 +60,7 @@ docs/
 
 Every top-level area (Quizzes, Flashcards, Warmups, Material, Live, Dashboard, Today) is a section module that registers itself: route(s), navigation entry (icon, label key, order, which roles see it), content type(s) it owns, its progress percentage function, and optional dashboard columns and "Today" contributions. The shell renders navigation and routes from the registry. Adding a new section means adding a folder and one registry line; the layout doesn't change.
 
-Built in step 1: `src/app/section.ts` (the `Section` interface with `id`, `path`, `routes`, `nav`, `contentTypes`; later steps add the hooks above when they need them: `banner` in step 8, `SectionContentType.dashboard` in step 12, `today` in step 13), `src/app/sections.ts` (the list), `src/app/routes.tsx` (routes from the list, nested under the `Shell` layout, plus a not-found route), and `SectionsContext` (the visible navigation entries, e.g. for the home page's section cards, and how each content type is shown: icon, name, link). Section pages load lazily (`lazy` routes), so heavy code such as the Markdown renderer only downloads when a page needs it; the root route shows `PageLoading` meanwhile. Dev-only sections (the component gallery) are added only when `import.meta.env.DEV`, so they stay out of production bundles. Sections without navigation (search, topic pages) use the same mechanism.
+Built in step 1: `src/app/section.ts` (the `Section` interface with `id`, `path`, `routes`, `nav`, `contentTypes`; later steps add the hooks above when they need them: `banner` in step 8, `SectionContentType.dashboard` in step 12, `today` in step 13, `nav.badge` in step 14), `src/app/sections.ts` (the list), `src/app/routes.tsx` (routes from the list, nested under the `Shell` layout, plus a not-found route), and `SectionsContext` (the visible navigation entries, e.g. for the home page's section cards, and how each content type is shown: icon, name, link). Section pages load lazily (`lazy` routes), so heavy code such as the Markdown renderer only downloads when a page needs it; the root route shows `PageLoading` meanwhile. Dev-only sections (the component gallery) are added only when `import.meta.env.DEV`, so they stay out of production bundles. Sections without navigation (search, topic pages) use the same mechanism.
 
 ## Content pipeline
 
@@ -130,7 +130,8 @@ Firestore (EU location). Times are server timestamps. `uid` is the Firebase Auth
 | `liveSessions/{sessionId}/scores/{uid}` | points and correct per question, total, rank | host writes; owner and instructors read; owner deletes |
 | `liveSessions/{sessionId}/reactions/{uid}` | emoji, at: one document per student, rewritten at most every 3 s | participants write their own while reactions are on; host reads |
 | `liveSessions/{sessionId}/qna/{id}` | text, authorUid (moderation only), votes, voters, answered, hidden | participants ask and upvote once; host marks answered or hides; students list only unhidden ones (and their own) |
-| `reports/{reportId}` | contentKey, itemId, uid, message, status | signed-in create; instructors read/write |
+| `reports/{reportId}` | contentKey, itemId (question, card or task), excerpt, category, message, version (catalog), uid, displayName, createdAt, status (open, fixed, wontfix), reply, updatedAt | signed-in users create open reports, only together with their counter; the reporter and instructors read; instructors change status and reply; the reporter (account deletion) and instructors delete |
+| `users/{uid}/limits/reports` | windowStart, count, last (report id) | the student only; moves by one with every new report (at most 10 per 24 hours from `windowStart`) |
 
 Students never read other students' documents; aggregated live results reach them only through `results/` documents the host writes.
 
@@ -165,6 +166,7 @@ Spark plan: 50k reads, 20k writes, 20k deletes per day. Rules of thumb that keep
 - Dashboards read `summaries/` (one document per student), not every item document: the batch overview is one query (`summaries` where `batches` contains the batch) plus a member count (one read), about 31 reads for a class of 30. Drill-downs (a student, an item, weak topics by question) read item documents and attempts only when opened.
 - Students listen to one assignments collection per batch they're in; the published results are read only on the attempt page.
 - Flashcard review state is one document per pack, not per card.
+- Reports: each signed-in user listens to their own 30 most recently changed reports (`uid` + `updatedAt`, index in `firestore.indexes.json`); instructors listen to the open ones (the navigation badge and the inbox). The answered tab reads the last 100.
 - Live sessions: students listen to the session document, their own responses and score, and `results/` once results are visible; the host listens to `responses/` of the current question, `participants/` and `scores/`. A class of 30 and 15 questions costs about 450 response writes and 500 host writes. Reactions are one document per student, rate-limited by the rules.
 - The service shows a quiet banner when Firestore reports quota errors, and practice still works locally (writes retry later via Firestore's offline persistence).
 
@@ -215,9 +217,16 @@ Ported from the escape rooms: one Web Worker per engine, loaded lazily on first 
 - **Badges** come from `content/badges.yml` (in the catalog, rules from a fixed set: completed, live, streak, series, topic, xp). Whoever shows them (Today, profile) evaluates the rules and stores newly met ones in `game.badges` (a merge write that leaves `lastActiveAt` alone), so they stay earned when content changes.
 - All of it is computed in the browser and not cheat-proof (the profile says so). Students can hide streaks, XP and badges (`ph.gamification`, per device). Instructors see streaks (overview column, student page) and last activity, never XP.
 
+## Reports
+
+- A flag button ("Report a problem", `src/sections/reports/ReportButton.tsx`) sits under every quiz question once it's answered (player, review, attempt page, revealed live questions; the quiz pages set the content key through the `ReportTarget` context), under a flashcard once it's flipped (study and browse), and under every warmup task. It shows only for content in the catalog (not the student's own quizzes and packs) and only when signed in. The dialog asks for a category (wrong answer, unclear, typo, broken code or dataset, other) and an optional message (required for "other").
+- `createReport` (`src/data/reports.ts`) writes the report and the reporter's counter in one transaction; the rules accept a report only when the counter names it, and move the counter only for a report that is new in the same write, so 10 reports per rolling 24 hours can't be bypassed. The report keeps the question's text (`excerpt`) and the catalog version, so the inbox reads well after edits and can say "content changed since".
+- **Inbox** (`/reports`, instructors): open reports (or the last 100 answered), grouped by content item, newest first; status and an optional reply per report. "Open in editor" goes to the item's editor with `?item=<id>&reports=<ids>` (every open report on that question): the quiz and pack editors highlight and focus the item (`useRevealItem`), the warmup editor selects the task's heading in the Markdown (`selectInSource`), and `PublishDialog` names the reports in the pull request. The navigation entry counts open reports (`Section.nav.badge`, from `session.openReports`).
+- **Your reports** (`/reports/mine`): the reporter's reports with status and reply, from the session (`session.reports`). Answers since the last visit (`ph.reports.seenAt.<uid>`) are counted on the account menu.
+
 ## Storage in the browser
 
-Every `localStorage`/IndexedDB key starts with `ph.`, and stored data is zod-validated on load (corrupt data counts as missing). Used for: student-made quizzes, editor drafts, UI preferences, cached catalog. Progress itself goes to Firestore (with Firestore's own offline cache).
+Every `localStorage`/IndexedDB key starts with `ph.`, and stored data is zod-validated on load (corrupt data counts as missing). Used for: student-made quizzes, editor drafts, UI preferences, cached catalog, when the user last looked at their reports. Progress itself goes to Firestore (with Firestore's own offline cache).
 
 ## Rules that apply everywhere
 

@@ -74,6 +74,28 @@ service cloud.firestore {
           && request.resource.data.joinedAt == request.time;
         allow delete: if isSelf(uid) || isInstructor();
       }
+
+      // Rate limits. `reports`: at most 10 reports in 24 hours from the first one. Every report
+      // moves the counter in the same write (`last` names it), and every move needs a new report.
+      match /limits/{name} {
+        function validReportLimit() {
+          let d = request.resource.data;
+          let fresh = resource == null || request.time > resource.data.windowStart + duration.value(1, 'd');
+          return name == 'reports'
+            && d.keys().hasOnly(['windowStart', 'count', 'last'])
+            && d.keys().hasAll(['windowStart', 'count', 'last'])
+            && isText(d.last, 1, 100)
+            && !exists(docPath('reports', d.last))
+            && existsAfter(docPath('reports', d.last))
+            && (fresh
+              ? (d.windowStart == request.time && d.count == 1)
+              : (d.windowStart == resource.data.windowStart && d.count == resource.data.count + 1 && d.count <= 10));
+        }
+
+        allow get: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validReportLimit();
+        allow delete: if isSelf(uid);
+      }
     }
 
     match /batches/{batchId} {
@@ -520,6 +542,43 @@ service cloud.firestore {
       allow update: if isSelf(uid) && validSummary()
         && request.resource.data.totalTimeSec >= resource.data.totalTimeSec;
       allow delete: if isSelf(uid);
+    }
+
+    // Problems students report in questions, cards and tasks. Created open, together with the
+    // reporter's rate limit (users/{uid}/limits/reports); instructors set the status and reply,
+    // which the reporter reads.
+    match /reports/{reportId} {
+      function validReport() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['contentKey', 'itemId', 'excerpt', 'category', 'message', 'version', 'uid', 'displayName', 'createdAt', 'status', 'reply', 'updatedAt'])
+          && d.keys().hasAll(['contentKey', 'itemId', 'excerpt', 'category', 'message', 'version', 'uid', 'displayName', 'createdAt', 'status', 'reply', 'updatedAt'])
+          && isText(d.contentKey, 3, 200)
+          && isText(d.itemId, 1, 100)
+          && isText(d.excerpt, 0, 300)
+          && d.category in ['wrong', 'unclear', 'typo', 'broken', 'other']
+          && isText(d.message, 0, 1000)
+          && isText(d.version, 1, 100)
+          && d.uid == request.auth.uid
+          && isText(d.displayName, 1, 60)
+          && d.createdAt == request.time
+          && d.status == 'open'
+          && d.reply == null
+          && d.updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/limits/reports).data.last == reportId;
+      }
+
+      function validAnswer() {
+        let d = request.resource.data;
+        return d.diff(resource.data).affectedKeys().hasOnly(['status', 'reply', 'updatedAt'])
+          && d.status in ['open', 'fixed', 'wontfix']
+          && (d.reply == null || isText(d.reply, 1, 1000))
+          && d.updatedAt == request.time;
+      }
+
+      allow get, list: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && validReport();
+      allow update: if isInstructor() && validAnswer();
+      allow delete: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     // Instructors list every batch's assignments (e.g. where an item is shared).

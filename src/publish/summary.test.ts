@@ -27,6 +27,12 @@ describe('quizChanges', () => {
     expect(body).toContain('- `content/quizzes/a.md`');
     expect(body).toContain('After merging: https://x/#/quizzes/a');
     expect(body).toContain('Published from PracticeHub by @ines.');
+    expect(body).not.toContain('Problem reports');
+  });
+
+  it('names the problem reports a fix answers', () => {
+    const body = pullRequestBody({ changes: ['1 question(s) changed.'], author: 'ines', files: ['content/quizzes/a.md'], reports: ['r1', 'r2'] });
+    expect(body).toContain('### Problem reports\nAnswers `r1`, `r2`;');
   });
 });
 

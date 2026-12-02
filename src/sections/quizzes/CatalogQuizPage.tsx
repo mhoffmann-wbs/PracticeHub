@@ -23,6 +23,7 @@ import { QuizRunner, type Submission } from './player/QuizRunner';
 import type { LoadedQuiz } from './player/session';
 import { ItemSharing } from '../batches/ItemSharing';
 import { StartLiveButton } from '../live/StartLiveDialog';
+import { ReportTarget } from '../reports/ReportButton';
 import { QuizHeader } from './QuizHeader';
 import { TimedQuiz } from './TimedQuiz';
 import { catalogKeyLoader } from './sources';
@@ -88,7 +89,11 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
           {t('quiz.loadError')} <Button size="s" onClick={item.retry}>{t('catalog.retry')}</Button>
         </p>
       )}
-      {item.status === 'ready' && <QuizArea item={item.item} version={catalog.version} header={header} />}
+      {item.status === 'ready' && (
+        <ReportTarget.Provider value={entry.key}>
+          <QuizArea item={item.item} version={catalog.version} header={header} />
+        </ReportTarget.Provider>
+      )}
     </>
   );
 }

@@ -17,7 +17,7 @@ import type { Catalog, CatalogEntry } from '../../../content/schema';
 import type { Topic } from '../../../content/vocabSchema';
 import type { FileChange, GitHub } from '../../../publish/github';
 import { PublishDialog } from '../../../publish/PublishDialog';
-import { ConnectGitHub, NewTopicForm, useGitHubFile } from '../../../publish/editorParts';
+import { ConnectGitHub, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
 import { quizChanges } from '../../../publish/summary';
 import { useDraft } from '../../../publish/useDraft';
 import { topicsYamlAppend, validateContentFile } from '../../../publish/validate';
@@ -109,6 +109,9 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   const vocab = useVocabulary(catalog);
   const repo = target.kind === 'repo';
   const editing = repo ? target.path !== undefined : target.quizId !== undefined;
+  // From a problem report: the reported question is selected.
+  const reported = useReportLink().item;
+  useRevealItem(reported);
 
   const initial = useMemo(() => {
     if (!source) return { quiz: emptyQuiz(vocab.courses[0]?.id), text: '' };
@@ -391,6 +394,7 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
                 question={q}
                 index={i}
                 count={quiz.questions.length}
+                selected={q.id === reported}
                 onChange={(next) => setQuiz({ ...quiz, questions: quiz.questions.map((x) => (x.id === q.id ? next : x)) })}
                 onDelete={() => setQuiz({ ...quiz, questions: quiz.questions.filter((x) => x.id !== q.id) })}
                 onMove={(delta) => {

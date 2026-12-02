@@ -422,6 +422,11 @@
   border-color: var(--warn);
 }
 
+.editCards > li[data-selected] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
 .cardFields,
 .cardPreview {
   display: grid;

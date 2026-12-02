@@ -12,18 +12,20 @@ export interface QuestionEditorProps {
   question: Question;
   index: number;
   count: number;
+  /** Highlighted (the question a problem report is about). */
+  selected?: boolean;
   onChange: (q: Question) => void;
   onMove: (delta: number) => void;
   onDelete: () => void;
 }
 
-export function QuestionEditor({ question: q, index, count, onChange, onMove, onDelete }: QuestionEditorProps) {
+export function QuestionEditor({ question: q, index, count, selected, onChange, onMove, onDelete }: QuestionEditorProps) {
   const { t } = useTranslation();
   const set = (patch: Partial<Question>) => onChange({ ...q, ...patch } as Question);
   const hasExplanation = q.type !== 'info' && q.type !== 'scale' && q.type !== 'wordcloud';
 
   return (
-    <Card as="li" className={styles.question}>
+    <Card as="li" id={`edit-${q.id}`} className={styles.question} data-selected={selected || undefined}>
       <div className={styles.questionHead}>
         <strong>{t('editor.questionN', { n: index + 1 })}</strong>
         <Select

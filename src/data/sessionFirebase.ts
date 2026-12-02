@@ -6,6 +6,7 @@ import { firebase } from './firebase';
 import type { Assignment } from './assignmentModel';
 import type { LiveNotice } from './liveModel';
 import { parseSummary } from './progressSchemas';
+import { watchMyReports, watchOpenReports } from './reports';
 import { batchSchema, liveNoticeSchema, parseAssignment, profileSchema, type Batch } from './schemas';
 import { patchSession, setSession, type Role, type SessionUser } from './session';
 
@@ -109,11 +110,28 @@ function rosterSync(uid: string) {
   };
 }
 
+/** Instructors follow the number of open reports (the badge on "Reports"). */
+let stopOpenReports: Unsubscribe | undefined;
+
+function setRole(role: Role) {
+  patchSession({ role });
+  if (role === 'instructor' && !stopOpenReports) stopOpenReports = watchOpenReports((openReports) => patchSession({ openReports }));
+  if (role !== 'instructor' && stopOpenReports) {
+    stopOpenReports();
+    stopOpenReports = undefined;
+    patchSession({ openReports: undefined });
+  }
+}
+
 function watchUser(user: User) {
   const { db } = firebase();
   const roster = rosterSync(user.uid);
-  setSession({ status: 'signedIn', user: toSessionUser(user), role: readStored(roleKey(user.uid), roleSchema) ?? 'student', batches: [] });
-  void fetchRole(user.uid).then((role) => patchSession({ role }));
+  const role = readStored(roleKey(user.uid), roleSchema) ?? 'student';
+  setSession({ status: 'signedIn', user: toSessionUser(user), role, batches: [] });
+  // The cached role starts the instructor's listeners at once; the probe confirms it.
+  setRole(role);
+  void fetchRole(user.uid).then(setRole);
+  stopUserListeners.push(watchMyReports(user.uid, (reports) => patchSession({ reports })));
 
   stopUserListeners.push(
     onSnapshot(doc(db, 'users', user.uid), (snap) => {
@@ -202,6 +220,8 @@ async function createMissingProfile(user: User) {
 function stopWatching() {
   stopUserListeners.forEach((u) => u());
   stopUserListeners = [];
+  stopOpenReports?.();
+  stopOpenReports = undefined;
 }
 
 export function startSession() {
@@ -235,5 +255,6 @@ export async function refreshSessionUser(): Promise<void> {
   await user.reload();
   // A new token carries the email_verified claim the rules check.
   await user.getIdToken(true);
-  patchSession({ user: toSessionUser(user), role: await fetchRole(user.uid) });
+  patchSession({ user: toSessionUser(user) });
+  setRole(await fetchRole(user.uid));
 }

@@ -1,9 +1,11 @@
-import { LogIn, LogOut, UserRound, Users } from 'lucide-react';
+import { Flag, LogIn, LogOut, UserRound, Users } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { signOut } from '../data/actions';
 import type { Session } from '../data/session';
+import { useUnseenAnswers } from '../sections/reports/seen';
+import { CountBadge } from '../ui/CountBadge';
 import styles from './AccountMenu.module.css';
 
 const initials = (name: string) =>
@@ -36,6 +38,8 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const name = session.profile?.displayName || session.user.displayName || session.user.email;
+  const unseen = useUnseenAnswers();
+  const answersLabel = t('reports.newAnswers', { count: unseen });
 
   useEffect(() => {
     if (!open) return;
@@ -77,12 +81,17 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={t('account.menu', { name })}
+        aria-label={unseen > 0 ? `${t('account.menu', { name })} (${answersLabel})` : t('account.menu', { name })}
         title={name}
         onClick={() => setOpen((o) => !o)}
       >
         {initials(name)}
       </button>
+      {unseen > 0 && (
+        <span className={styles.avatarBadge} aria-hidden="true">
+          <CountBadge count={unseen} label={answersLabel} />
+        </span>
+      )}
       {open && (
         <div id={menuId} role="menu" className={styles.menu} onKeyDown={onMenuKey}>
           <div className={styles.who}>
@@ -94,6 +103,13 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
             <UserRound size={18} aria-hidden="true" />
             {t('account.profile')}
           </button>
+          {(session.reports?.length ?? 0) > 0 && (
+            <button type="button" role="menuitem" onClick={() => go('/reports/mine')}>
+              <Flag size={18} aria-hidden="true" />
+              {t('reports.mineTitle')}
+              <CountBadge count={unseen} label={answersLabel} />
+            </button>
+          )}
           {session.role === 'instructor' && (
             <button type="button" role="menuitem" onClick={() => go('/batches')}>
               <Users size={18} aria-hidden="true" />
