@@ -62,7 +62,7 @@
     "code": "Batch-Passwort",
     "alias": "Dein Alias",
     "aliasHint": "Sichtbar für deine Lehrkraft und in Live-Quizzen in der Rangliste. Bis zu 30 Zeichen; er muss im Batch eindeutig sein.",
-    "localWarning": "Dein Lernfortschritt wird nur in diesem Browser gespeichert. Er geht verloren, wenn du die Browserdaten löschst oder ein anderes Gerät nutzt. Auf unserem Server werden nur dein Alias, Antworten in Live-Quizzen und abgegebene Quizze mit Zeitlimit gespeichert.",
+    "localWarning": "Dein Lernfortschritt wird nur in diesem Browser gespeichert. Er geht verloren, wenn du die Browserdaten löschst oder ein anderes Gerät nutzt. Du kannst später ein Konto erstellen und ihn behalten. Auf unserem Server werden nur dein Alias, Antworten in Live-Quizzen und abgegebene Quizze mit Zeitlimit gespeichert.",
     "join": "Teilnehmen",
     "haveAccount": "Du hast ein Konto? Anmelden",
     "privacy": "Datenschutz",
@@ -78,7 +78,16 @@
     "column": "Gast",
     "yes": "ja",
     "notShared": "Gast: Lernfortschritt nur in seinem Browser",
-    "studentNote": "Gast ohne Konto: Der Lernfortschritt bleibt in seinem Browser; Quizze mit Zeitlimit und Live-Sitzungen werden angezeigt."
+    "studentNote": "Gast ohne Konto: Der Lernfortschritt bleibt in seinem Browser; Quizze mit Zeitlimit und Live-Sitzungen werden angezeigt.",
+    "upgrade": "Konto erstellen",
+    "upgradeIntro": "Behalte, was du geübt hast: Mit einem Konto wird dein Fortschritt auf unserem Server gespeichert und begleitet dich auf andere Geräte. Du bleibst in deinem Batch, und deine bisherigen Quiz-Ergebnisse ziehen mit um.",
+    "existsTitle": "Du hast schon ein Konto",
+    "existsText": "Für {{email}} gibt es bereits ein Konto. Mit dem eingegebenen Passwort anmelden und deinen Fortschritt dorthin übertragen? Dein Gastzugang endet; deine Live-Antworten und abgegebenen Quizze mit Zeitlimit als Gast bleiben bei deinem Alias.",
+    "moveToAccount": "Anmelden und Fortschritt übertragen",
+    "otherEmail": "Andere E-Mail verwenden",
+    "upgraded": "Dein Konto ist eingerichtet und dein Fortschritt übertragen. Bitte bestätige deine E-Mail-Adresse.",
+    "moved": "Angemeldet. Dein Fortschritt ist in deinem Konto.",
+    "movedNotJoined": "Angemeldet und Fortschritt übertragen, aber der Beitritt zum Batch ist fehlgeschlagen (vielleicht ist das Batch-Passwort abgelaufen). Frag deine Lehrkraft nach einem neuen und gib es in deinem Profil ein."
   },
   "home": {
     "title": "Willkommen bei PracticeHub",

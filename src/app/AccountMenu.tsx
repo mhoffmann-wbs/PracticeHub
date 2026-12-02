@@ -1,4 +1,4 @@
-import { Flag, LogIn, LogOut, UserRound, Users } from 'lucide-react';
+import { Flag, LogIn, LogOut, UserPlus, UserRound, Users } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -106,6 +106,12 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
             )}
             {session.role === 'instructor' && <span className={styles.badge}>{t('account.instructor')}</span>}
           </div>
+          {session.guest && (
+            <button type="button" role="menuitem" onClick={() => go('/account/upgrade')}>
+              <UserPlus size={18} aria-hidden="true" />
+              {t('guest.upgrade')}
+            </button>
+          )}
           {!session.guest && (
             <button type="button" role="menuitem" onClick={() => go('/account/profile')}>
               <UserRound size={18} aria-hidden="true" />

@@ -58,15 +58,13 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | done ✅ |
 | 16 | [Installable app with offline flashcards](plan/16-pwa.md) | done ✅ |
 | 17 | [Guest mode: join a batch with an alias](plan/17-guest-mode.md) | done ✅ |
-| 18 | [Guest to account](plan/18-guest-upgrade.md) | |
+| 18 | [Guest to account](plan/18-guest-upgrade.md) | done ✅ |
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 
 ## Needed from you
 
-- Before step 17 is deployed: enable the **Anonymous** sign-in provider (Firebase console → Authentication → Sign-in method), and approve the guest section of the privacy page.
-
-Done: the Firebase project (step 3; the site is deployed with accounts from `main` by the deploy workflow, checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)) and the GitHub OAuth app for instructor sign-in and publishing (step 6).
+Nothing at the moment. Done: the Anonymous sign-in provider and the guest section of the privacy page (step 17), the Firebase project (step 3; the site is deployed with accounts from `main` by the deploy workflow, checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)) and the GitHub OAuth app for instructor sign-in and publishing (step 6).
 
 ## Known limits
 

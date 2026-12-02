@@ -138,6 +138,28 @@ describe('joining as a guest', () => {
     await assertFails(updateDoc(doc(db, 'batches/ds/guests/g1'), { alias: 'Other' }));
   });
 
+  it('a guest who creates an account becomes a member with their guest code, even once it has expired', async () => {
+    await admin(async (db) => {
+      await setDoc(doc(db, 'batches/ds/guests/g1'), { alias: 'Pixel', code: 'expired999', joinedAt: Timestamp.now() });
+      await setDoc(doc(db, 'batches/ds/aliases/pixel'), { uid: 'g1' });
+    });
+    // Still anonymous: not yet.
+    await assertFails(setDoc(doc(guest('g1'), 'batches/ds/members/g1'), { uid: 'g1', displayName: 'Pixel', code: 'expired999', joinedAt: serverTimestamp() }));
+    // Linked to an email account (same uid): the guest document lets them in and goes in the same batch.
+    const db = as('g1');
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'batches/ds/members/g1'), { uid: 'g1', displayName: 'Pixel', code: 'expired999', joinedAt: serverTimestamp() });
+    batch.set(doc(db, 'users/g1/batches/ds'), { joinedAt: serverTimestamp() });
+    batch.delete(doc(db, 'batches/ds/guests/g1'));
+    batch.delete(doc(db, 'batches/ds/aliases/pixel'));
+    await assertSucceeds(batch.commit());
+    // Others can't use an expired code that way.
+    await assertFails(setDoc(doc(as('bob'), 'batches/ds/members/bob'), { uid: 'bob', displayName: 'Bob', code: 'expired999', joinedAt: serverTimestamp() }));
+    await admin((a) => updateDoc(doc(a, 'batches/ds'), { archived: true }));
+    await admin((a) => setDoc(doc(a, 'batches/ds/guests/g2'), { alias: 'Two', code: 'abcde12345', joinedAt: Timestamp.now() }));
+    await assertFails(setDoc(doc(as('g2'), 'batches/ds/members/g2'), { uid: 'g2', displayName: 'Two', code: 'abcde12345', joinedAt: serverTimestamp() }));
+  });
+
   it('instructors list and remove guests; guests and students cannot list them', async () => {
     await seedGuest('g1', 'Pixel');
     await assertSucceeds(getDocs(collection(teacher(), 'batches/ds/guests')));

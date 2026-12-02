@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { XP } from './gameModel';
-import { applyLocal, EMPTY_LOCAL, readLocalDetails, readLocalSummary, saveLocalBadges, writeLocal } from './guestProgress';
+import { EMPTY_GAME, XP } from './gameModel';
+import { applyLocal, EMPTY_LOCAL, mergeGame, mergeItem, readLocalDetails, readLocalSummary, saveLocalBadges, writeLocal } from './guestProgress';
 
 const NOW = new Date(2026, 11, 2, 12).getTime();
 
@@ -38,5 +38,33 @@ describe('guest progress', () => {
     const first = readLocalSummary('g1').game.badges['first-steps'];
     saveLocalBadges('g1', ['first-steps']);
     expect(readLocalSummary('g1').game.badges['first-steps']).toBe(first);
+  });
+});
+
+describe('moving guest progress to an account', () => {
+  const local = { type: 'cards', percent: 30, completed: false, score: 2, maxScore: 4, timeSpentSec: 120, lastActiveAt: NOW, nextDueAt: 99 };
+
+  it('takes everything into an account that has nothing yet', () => {
+    expect(mergeItem(undefined, local, { c1: { u: 1 } })).toEqual({
+      percent: 30,
+      completed: false,
+      score: { score: 2, maxScore: 4 },
+      nextDueAt: 99,
+      details: { c1: { u: 1 } },
+      addTimeSec: 120,
+    });
+  });
+
+  it('keeps the higher percentage and done, the newer score, and the newer entry per card', () => {
+    const account = { percent: 80, completed: true, score: 3, maxScore: 4, lastActiveAt: NOW + 1, details: { c1: { u: 5 }, c2: { u: 1 }, t1: { solved: true } } };
+    const merged = mergeItem(account, local, { c1: { u: 2 }, c2: { u: 9 }, c3: { u: 1 }, t1: { solved: false } });
+    expect(merged).toEqual({ percent: 80, completed: true, details: { c2: { u: 9 }, c3: { u: 1 } }, addTimeSec: 120 });
+  });
+
+  it('adds up XP and topics, joins days and keeps a badge’s first time', () => {
+    const account = { ...EMPTY_GAME, xp: 10, days: ['2026-11-30'], best: 1, topics: { sql: { c: 1, n: 2 } }, badges: { a: 5 } };
+    const guest = { ...EMPTY_GAME, xp: 7, days: ['2026-12-01', '2026-12-02'], best: 2, topics: { sql: { c: 2, n: 2 }, ml: { c: 0, n: 1 } }, badges: { a: 3, b: 4 }, live: { s1: '2026-12-01' } };
+    const merged = mergeGame(account, guest);
+    expect(merged).toMatchObject({ xp: 17, days: ['2026-11-30', '2026-12-01', '2026-12-02'], best: 3, topics: { sql: { c: 3, n: 4 }, ml: { c: 0, n: 1 } }, badges: { a: 3, b: 4 }, live: { s1: '2026-12-01' } });
   });
 });

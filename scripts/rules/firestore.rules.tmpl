@@ -147,19 +147,23 @@ service cloud.firestore {
       // Batches are archived, never deleted, so their history stays.
 
       // Joining needs a valid, unexpired join code for this batch, and the batch must be active.
+      // A guest who creates an account (step 18) joins with the code they joined with as a guest,
+      // even if it has expired since.
       match /members/{uid} {
         function validJoin() {
           let d = request.resource.data;
           let code = docPath('joinCodes', d.code);
+          let guest = /databases/$(database)/documents/batches/$(batchId)/guests/$(uid);
           return d.keys().hasOnly(['uid', 'displayName', 'code', 'joinedAt'])
             && d.keys().hasAll(['uid', 'displayName', 'code', 'joinedAt'])
             && d.uid == uid
             && d.joinedAt == request.time
             && isText(d.displayName, 1, 60)
             && isText(d.code, 8, 40)
-            && exists(code)
-            && get(code).data.batchId == batchId
-            && get(code).data.expiresAt > request.time
+            && ((exists(code)
+                && get(code).data.batchId == batchId
+                && get(code).data.expiresAt > request.time)
+              || (exists(guest) && get(guest).data.code == d.code))
             && get(docPath('batches', batchId)).data.archived == false;
         }
 

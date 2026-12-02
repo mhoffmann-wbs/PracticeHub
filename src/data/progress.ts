@@ -222,6 +222,11 @@ function queueFor(uid: string): ProgressQueue {
   return queue.queue;
 }
 
+/** Writes every pending change now (before a guest's progress moves to an account). */
+export const flushProgress = async () => {
+  await queue?.queue.flushAll();
+};
+
 // Leaving or hiding the page writes what is pending (Firestore keeps it locally if offline).
 if (typeof document !== 'undefined') {
   const flushAll = () => void queue?.queue.flushAll();

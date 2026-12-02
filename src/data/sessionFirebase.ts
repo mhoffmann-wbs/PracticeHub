@@ -318,6 +318,13 @@ export async function withoutSessionListeners<T>(fn: () => Promise<T>): Promise<
   }
 }
 
+/** A guest's anonymous user now has an account (step 18): the session becomes an ordinary one. */
+export function restartSession() {
+  const user = firebase().auth.currentUser;
+  stopWatching();
+  if (user) watchUser(user);
+}
+
 /** After verifying the email or editing the profile, refresh what the session knows. */
 export async function refreshSessionUser(): Promise<void> {
   const user = firebase().auth.currentUser;

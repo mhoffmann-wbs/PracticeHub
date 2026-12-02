@@ -62,7 +62,7 @@
     "code": "Batch password",
     "alias": "Your alias",
     "aliasHint": "Shown to your instructor and, in live quizzes, on the leaderboard. Up to 30 characters; it must be unique in the batch.",
-    "localWarning": "Your practice progress is kept only in this browser. It is lost when you clear the browser's data or switch to another device. Only your alias, live quiz answers and submitted timed quizzes are stored on our server.",
+    "localWarning": "Your practice progress is kept only in this browser. It is lost when you clear the browser's data or switch to another device. You can create an account later and keep it. Only your alias, live quiz answers and submitted timed quizzes are stored on our server.",
     "join": "Join",
     "haveAccount": "Have an account? Sign in",
     "privacy": "Privacy",
@@ -78,7 +78,16 @@
     "column": "Guest",
     "yes": "yes",
     "notShared": "Guest: practice is kept in their browser only",
-    "studentNote": "Guest without an account: their practice is kept in their browser only; timed quizzes and live sessions are shown."
+    "studentNote": "Guest without an account: their practice is kept in their browser only; timed quizzes and live sessions are shown.",
+    "upgrade": "Create an account",
+    "upgradeIntro": "Keep what you practised: with an account, your progress is saved on our server and follows you to other devices. You stay in your batch, and your quiz results so far move with you.",
+    "existsTitle": "You already have an account",
+    "existsText": "There is already an account for {{email}}. Sign in to it with the password you entered and move your progress there? Your guest access ends; your live answers and timed quiz submissions as a guest stay with your alias.",
+    "moveToAccount": "Sign in and move my progress",
+    "otherEmail": "Use another email",
+    "upgraded": "Your account is set up and your progress moved over. Please confirm your email address.",
+    "moved": "Signed in. Your progress moved to your account.",
+    "movedNotJoined": "Signed in and your progress moved, but joining the batch failed (the batch password may have expired). Ask your instructor for a new one and enter it in your profile."
   },
   "home": {
     "title": "Welcome to PracticeHub",

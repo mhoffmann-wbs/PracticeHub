@@ -65,6 +65,9 @@ function readLocalAttempts(uid: string): Attempt[] {
   return (readStored(localKey(uid), z.array(localAttemptSchema)) ?? []).map((a) => ({ ...a, startedAt: Timestamp.fromMillis(a.startedAt), submittedAt: Timestamp.fromMillis(a.submittedAt) }));
 }
 
+/** A guest's self-paced attempts as stored (times in ms), for moving them to an account. */
+export const readStoredGuestAttempts = (uid: string) => readStored(localKey(uid), z.array(localAttemptSchema)) ?? [];
+
 const localListeners = new Set<() => void>();
 
 function saveLocalAttempt(uid: string, attempt: NewAttempt): string {

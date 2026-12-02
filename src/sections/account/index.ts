@@ -9,6 +9,7 @@ export const accountSection: Section = {
     { path: 'signup', handle: PUBLIC_ROUTE, lazy: async () => ({ Component: (await import('./SignUpPage')).SignUpPage }) },
     { path: 'guest', handle: PUBLIC_ROUTE, lazy: async () => ({ Component: (await import('./GuestJoinPage')).GuestJoinPage }) },
     { path: 'reset', handle: PUBLIC_ROUTE, lazy: async () => ({ Component: (await import('./ResetPasswordPage')).ResetPasswordPage }) },
+    { path: 'upgrade', lazy: async () => ({ Component: (await import('./GuestUpgradePage')).GuestUpgradePage }) },
     { path: 'profile', lazy: async () => ({ Component: (await import('./ProfilePage')).ProfilePage }) },
   ],
 };
