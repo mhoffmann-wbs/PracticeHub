@@ -62,8 +62,7 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 
 ## Needed from you
 
-- ~~**Firebase project** (step 3)~~: set up; the site is deployed with accounts from `main` by the deploy workflow (checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)).
-- **GitHub OAuth app** for the instructor sign-in (step 6), registered under the repository owner.
+Nothing at the moment. Done: the Firebase project (step 3; the site is deployed with accounts from `main` by the deploy workflow, checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)) and the GitHub OAuth app for instructor sign-in and publishing (step 6).
 
 ## Known limits
 
