@@ -312,8 +312,9 @@ service cloud.firestore {
           && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game', 'bets'])
           && (!('bets' in st) || st.bets is bool)
           // Game modes (step 27 on); fixed at the start like all settings.
-          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode', 'look']) && st.game.mode in ['classic', 'teams', 'board', 'race']
-            && (!('look' in st.game) || st.game.look in ['track', 'tug'])))
+          && (!('game' in st) || (st.game is map && st.game.keys().hasOnly(['mode', 'look', 'monster']) && st.game.mode in ['classic', 'teams', 'board', 'race', 'boss']
+            && (!('look' in st.game) || st.game.look in ['track', 'tug'])
+            && (!('monster' in st.game) || st.game.monster in ['hydra', 'gremlin', 'kraken', 'golem'])))
           && st.keys().hasAll(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions'])
           && st.resultsMode in ['each', 'end']
           && st.leaderboard is bool && st.speedPoints is bool && st.qna is bool && st.reactions is bool
@@ -330,7 +331,7 @@ service cloud.firestore {
           // Teams, who is in which and the game's state (step 27); the host's browser is trusted with their meaning.
           && (!('teams' in d) || (d.teams is list && d.teams.size() <= 4))
           && (!('teamOf' in d) || (d.teamOf is map && d.teamOf.size() <= 300))
-          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds', 'board', 'race'])));
+          && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds', 'board', 'race', 'boss'])));
       }
 
       allow get: if isInstructor() || isParticipant();

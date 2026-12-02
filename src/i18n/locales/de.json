@@ -1003,13 +1003,15 @@
       "classic": "Klassisch",
       "teams": "Teams",
       "board": "Quizboard",
-      "race": "Teamrennen"
+      "race": "Teamrennen",
+      "boss": "Bosskampf"
     },
     "modeHints": {
       "classic": "alle für sich, wie gewohnt",
       "teams": "in Teams; jedes Team antwortet mit seiner Mehrheit",
       "board": "Teams wählen abwechselnd Felder, die mehr wert sind, je schwerer sie sind; mit Klauen und Einsätzen",
-      "race": "Teams kommen voran, je mehr ihrer Mitglieder richtig antworten"
+      "race": "Teams kommen voran, je mehr ihrer Mitglieder richtig antworten",
+      "boss": "die ganze Klasse gemeinsam gegen ein Monster; ohne Rangliste"
     },
     "teamScores": "Teampunkte",
     "teams": "Teams",
@@ -1709,5 +1711,24 @@
     "pulledOver": "{{team}} hat den Knoten herübergezogen!",
     "knotTowards": "Der Knoten ist {{distance}} Richtung {{team}} ({{length}} gewinnt).",
     "knotMiddle": "Der Knoten ist in der Mitte ({{length}} zu einer Seite gewinnt)."
+  },
+  "boss": {
+    "monster": "Monster",
+    "monsters": {
+      "hydra": "Die Overfitting-Hydra",
+      "gremlin": "Der Null-Gremlin",
+      "kraken": "Der Kosten-Krake",
+      "golem": "Der Bug-Golem"
+    },
+    "hp": "Lebenspunkte",
+    "hpOf": "{{hp}} von {{max}} Lebenspunkten",
+    "hearts_one": "{{count}} von {{max}} Herzen übrig",
+    "hearts_other": "{{count}} von {{max}} Herzen übrig",
+    "roundDamage": "{{damage}} Schaden ({{right}} von {{answered}} richtig)",
+    "healed": "er hat sich um {{heal}} geheilt",
+    "heartLost": "die Klasse hat ein Herz verloren",
+    "won": "{{name}} ist besiegt!",
+    "lost": "{{name}} hat diesmal überlebt.",
+    "yourHits": "Deine Treffer: {{damage}} Schaden"
   }
 }

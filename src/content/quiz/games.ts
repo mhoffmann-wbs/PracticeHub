@@ -1,4 +1,5 @@
 import type { BoardState } from './board.ts';
+import type { BossState } from './boss.ts';
 import type { RaceState } from './race.ts';
 import { scoreTeams, type Team, type TeamRound } from './teams.ts';
 import type { Answer, ItemQuestion, KeyEntry } from './model.ts';
@@ -7,7 +8,7 @@ import type { Answer, ItemQuestion, KeyEntry } from './model.ts';
 // mode says whether it uses teams and how a question's answers change the game; the host's
 // browser applies it when it leaves a question. Pure.
 
-export const GAME_MODES = ['classic', 'teams', 'board', 'race'] as const;
+export const GAME_MODES = ['classic', 'teams', 'board', 'race', 'boss'] as const;
 export type GameMode = (typeof GAME_MODES)[number];
 
 export interface GameModeDef {
@@ -22,6 +23,7 @@ export const GAME_MODE_DEFS: Record<GameMode, GameModeDef> = {
   teams: { id: 'teams', teams: true, teamPoints: true },
   board: { id: 'board', teams: true, teamPoints: false },
   race: { id: 'race', teams: true, teamPoints: false },
+  boss: { id: 'boss', teams: false, teamPoints: false },
 };
 
 export const usesTeams = (mode: GameMode | undefined) => !!mode && GAME_MODE_DEFS[mode].teams;
@@ -36,6 +38,8 @@ export interface GameState {
   board?: BoardState;
   /** The team race (step 30). */
   race?: RaceState;
+  /** The boss fight (step 31). */
+  boss?: BossState;
 }
 
 export const EMPTY_GAME: GameState = { scores: {}, rounds: {} };

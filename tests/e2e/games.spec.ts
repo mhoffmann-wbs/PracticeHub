@@ -290,3 +290,53 @@ test('a tug of war: teams pull by their share of right answers, and a side that 
 
   await Promise.all([ada, bob, controls].map((page) => page.close()));
 });
+
+test('a boss fight: right answers hit the monster, and the class wins before the last question', async ({ page: host, browser }) => {
+  const batch = await newBatch('boss');
+  const stamp = Date.now() % 1e6;
+  const ada = await browser.newPage();
+  const bob = await browser.newPage();
+  await signUp(ada, uniqueEmail('boss-ada'), `Ada ${stamp}`, batch.code);
+  await signUp(bob, uniqueEmail('boss-bob'), `Bob ${stamp}`, batch.code);
+
+  await signIn(host, SEED.instructor.email, `./#/quizzes/${QUIZ.id}`);
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('radio', { name: /^Boss fight/ }).check();
+  // The quiz is about SQL: the Null Gremlin. No leaderboard in this mode.
+  await expect(dialog.getByLabel('Monster', { exact: true })).toHaveValue('gremlin');
+  await expect(dialog.getByRole('checkbox', { name: /Leaderboard/ })).toHaveCount(0);
+  await dialog.getByRole('checkbox', { name: /Speed points/ }).uncheck();
+  await dialog.getByLabel('Seconds per question').fill('120');
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+  for (const student of [ada, bob]) {
+    await student.goto('./#/');
+    await student.getByRole('status').filter({ hasText: 'Live now:' }).getByRole('link', { name: 'Join' }).click();
+    await expect(student.getByText("You're in!")).toBeVisible();
+  }
+
+  const next = (label: string) => host.getByRole('button', { name: label }).click();
+  await next('Start the quiz');
+  // Tuned for 2 players and 3 questions: 380 hit points; two right answers deal 200.
+  await answer(ada, 'WHERE');
+  await answer(bob, 'WHERE');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('200 damage (2 of 2 right)')).toBeVisible();
+  await expect(host.getByText('180 of 380 hit points')).toBeVisible();
+  await expect(ada.getByText('Your hits: 100 damage')).toBeVisible();
+  await next('Next question');
+  await answer(ada, 'HAVING');
+  await answer(bob, 'HAVING');
+  await next('Close answers');
+  await next('Show results');
+  await expect(host.getByText('The Null Gremlin is defeated!').first()).toBeVisible();
+  await expect(bob.getByText('The Null Gremlin is defeated!')).toBeVisible();
+  await next('Final results');
+  await expect(ada.getByText('Your hits: 200 damage')).toBeVisible();
+
+  await ada.close();
+  await bob.close();
+});

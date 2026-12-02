@@ -68,3 +68,8 @@
   name: { en: Winning team, de: Siegerteam }
   description: { en: Win a live game with your team., de: Gewinne ein Live-Spiel mit deinem Team. }
   rule: { type: game, result: won, count: 1 }
+- id: monster-slayer
+  icon: medal
+  name: { en: Monster slayer, de: Monster besiegt }
+  description: { en: Defeat a boss in a live boss fight with your class., de: Besiege mit deiner Klasse einen Boss im Live-Bosskampf. }
+  rule: { type: game, mode: boss, result: won, count: 1 }

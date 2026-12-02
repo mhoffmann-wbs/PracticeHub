@@ -35,6 +35,7 @@ import { LiveChart } from './LiveChart';
 import { Leaderboard, QnaPanel, QuizMissing } from './parts';
 import { LiveAv } from './av/LiveAv';
 import { showsBoard, StudentBoard, TileResult } from './board';
+import { BossView } from './boss';
 import { RaceView } from './race';
 import { TeamTag } from './teams';
 import styles from './Live.module.css';
@@ -111,15 +112,16 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
   const counted = s.id in summary.game.live;
   const mode = s.settings.game?.mode;
   const team = usesTeams(mode) ? s.teams.find((x) => x.id === s.teamOf[uid]) : undefined;
-  const won = !!team && s.phase !== 'lobby' && teamRanks(s.game.scores, s.teams)[team.id] === 1;
+  const boss = s.game.boss;
+  const won = boss ? boss.result === 'won' : !!team && s.phase !== 'lobby' && teamRanks(s.game.scores, s.teams)[team.id] === 1;
   useEffect(() => {
     if (!finished || !summaryLoaded || answeredCount === undefined) return;
     // XP per answer, once per session (the host scores correctness, so there's no bonus for it),
     // and in a team game a bonus for the winning team and the game in the student's record.
-    const game = { xp: answeredCount * XP.answer + (won ? XP.win : 0), live: [s.id], ...(team && mode ? { games: { [s.id]: { m: mode, w: won } } } : {}) };
+    const game = { xp: answeredCount * XP.answer + (won ? XP.win : 0), live: [s.id], ...((team || boss) && mode ? { games: { [s.id]: { m: mode, w: won } } } : {}) };
     report({ completed: true, percent: 100, ...(counted ? {} : { game }) });
     flush();
-  }, [finished, summaryLoaded, answeredCount, counted, s.id, report, flush, team, mode, won]);
+  }, [finished, summaryLoaded, answeredCount, counted, s.id, report, flush, team, boss, mode, won]);
 
   if (item.status === 'error') return <p role="alert">{t('live.loadError')}</p>;
   if (item.status !== 'ready' || mine.status === 'loading') return <Skeleton lines={6} height={24} />;
@@ -148,7 +150,7 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
         <StudentBoard session={s} team={team} />
       ) : (
         (s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') &&
-        q && <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} />
+        q && <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} uid={uid} />
       )}
       {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} team={team} />}
       {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}
@@ -173,6 +175,7 @@ function StudentQuestion({
   result,
   score,
   team,
+  uid,
 }: {
   session: LiveSession;
   question: ItemQuestion;
@@ -180,6 +183,7 @@ function StudentQuestion({
   result?: LiveResult;
   score: LiveScore | null;
   team?: Team;
+  uid: string;
 }) {
   const { t, i18n } = useTranslation();
   const now = useNow(250);
@@ -214,7 +218,15 @@ function StudentQuestion({
             {t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}
           </p>
         )}
-        {s.game.board ? <TileResult session={s} /> : s.game.race ? <RaceView session={s} highlight={team?.id} /> : team && <TeamRoundNote session={s} question={question} team={team} />}
+        {s.game.board ? (
+          <TileResult session={s} />
+        ) : s.game.race ? (
+          <RaceView session={s} highlight={team?.id} />
+        ) : s.game.boss ? (
+          <BossView session={s} uid={uid} />
+        ) : (
+          team && <TeamRoundNote session={s} question={question} team={team} />
+        )}
         <h2 className={styles.groupTitle}>{t('live.groupAnswers')}</h2>
         <LiveChart question={question} result={result} />
       </>
@@ -375,6 +387,7 @@ function StudentFinal({
     <Card as="section" aria-labelledby="final-title" className={styles.waiting}>
       <h2 id="final-title">{s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}</h2>
       {s.game.race && <RaceView session={s} highlight={team?.id} />}
+      {s.game.boss && <BossView session={s} uid={uid} />}
       {team && teamRank !== undefined && (
         <p className={styles.bigText}>
           {teamRank === 1 ? t('live.yourTeamWon', { team: team.name }) : t('live.yourTeamRank', { team: team.name, rank: teamRank, points: (s.game.scores[team.id] ?? 0).toLocaleString(i18n.language) })}

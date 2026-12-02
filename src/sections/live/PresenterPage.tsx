@@ -22,6 +22,7 @@ import { PresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import { useSoundOn, useSoundSetting } from './sounds';
 import { PresenterBoard, showsBoard, TileResult } from './board';
+import { BossView } from './boss';
 import { RaceView } from './race';
 import { CalibrationLine } from '../quizzes/Calibration';
 import { TeamScores, TeamTag } from './teams';
@@ -201,6 +202,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
       )}
       <TileResult session={s} />
       {revealed && <RaceView session={s} large />}
+      {s.game.boss && <BossView session={s} large={!!revealed} />}
       {revealed && s.game.rounds[question.id] && (
         <ul className={styles.teamRounds} aria-label={t('live.teamAnswers')}>
           {s.teams.map((team) => {
@@ -270,6 +272,7 @@ function Final({ ctx }: { ctx: HostContext }) {
           {s.game.race ? <RaceView session={s} large /> : <TeamScores session={s} large />}
         </>
       )}
+      {s.game.boss && <BossView session={s} large />}
       {s.settings.leaderboard ? (
         <Leaderboard entries={leaderboard(totals, players)} podium />
       ) : (

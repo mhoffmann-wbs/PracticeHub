@@ -133,3 +133,14 @@ describe('team race', () => {
     expect(game.scores).toEqual({ t1: 100, t2: 0 });
   });
 });
+
+describe('boss fight', () => {
+  it("hits the boss with every right answer and keeps each player's damage for their attempt", () => {
+    const s = session({ settings: { ...session().settings, leaderboard: false, game: { mode: 'boss', monster: 'gremlin' } } });
+    const game = gameAfterQuestion(item, key, s, responses, 3)!;
+    // Ada and Bob right (100 each), Cleo wrong; tuned for 3 players and 1 scorable question.
+    expect(game.boss).toMatchObject({ monster: 'gremlin', maxHp: 190, hp: 0, result: 'won', dealt: { ada: 100, bob: 100 } });
+    const attempt = liveAttempts(item, key, s, participants, responses, {}, game).find((a) => a.uid === 'ada');
+    expect(attempt?.game).toEqual({ mode: 'boss', team: 'class', teamName: '', teamRank: 1, teamPoints: 100, won: true });
+  });
+});

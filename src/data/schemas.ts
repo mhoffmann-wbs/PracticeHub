@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 import { z } from 'zod';
 import { GAME_MODES } from '../content/quiz/games';
+import { MONSTERS } from '../content/quiz/boss';
 import { RACE_LOOKS } from '../content/quiz/race';
 import { TEAM_COLORS } from '../content/quiz/teams';
 import { keyEntrySchema } from '../content/quiz/model';
@@ -118,7 +119,7 @@ const liveSettingsSchema = z.object({
   qna: z.boolean(),
   reactions: z.boolean(),
   /** Game mode (step 27); missing in sessions started before. */
-  game: z.object({ mode: z.enum(GAME_MODES), look: z.enum(RACE_LOOKS).optional() }).optional(),
+  game: z.object({ mode: z.enum(GAME_MODES), look: z.enum(RACE_LOOKS).optional(), monster: z.enum(MONSTERS).optional() }).optional(),
   bets: z.boolean().optional(),
 });
 
@@ -156,6 +157,18 @@ const gameStateSchema = z.object({
       positions: z.record(z.string(), z.number()),
       gains: z.record(z.string(), z.record(z.string(), z.number())),
       winner: z.string().nullable(),
+    })
+    .optional(),
+  boss: z
+    .object({
+      monster: z.enum(MONSTERS),
+      hp: z.number(),
+      maxHp: z.number(),
+      hearts: z.number(),
+      maxHearts: z.number(),
+      rounds: z.record(z.string(), z.object({ damage: z.number(), heal: z.number(), heart: z.boolean(), right: z.number(), answered: z.number() })),
+      dealt: z.record(z.string(), z.number()),
+      result: z.enum(['won', 'lost']).nullable(),
     })
     .optional(),
 });

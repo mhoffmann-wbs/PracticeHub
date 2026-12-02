@@ -2,6 +2,7 @@ import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { monsterFor, MONSTERS, type Monster } from '../../content/quiz/boss';
 import { GAME_MODES, type GameMode } from '../../content/quiz/games';
 import type { QuizItem } from '../../content/quiz/model';
 import { RACE_LOOKS, type RaceLook } from '../../content/quiz/race';
@@ -10,7 +11,7 @@ import type { LiveSettings } from '../../data/liveModel';
 import { startLiveSession } from '../../data/liveSessions';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
-import { Checkbox, Field, FormError, FormStack, Input } from '../../ui/Field';
+import { Checkbox, Field, FormError, FormStack, Input, Select } from '../../ui/Field';
 import { useAction } from '../../ui/useAction';
 import styles from './Live.module.css';
 
@@ -39,6 +40,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const [time, setTime] = useState(String(item.timePerQuestion));
   const [mode, setMode] = useState<GameMode>('classic');
   const [look, setLook] = useState<RaceLook>('track');
+  const [monster, setMonster] = useState<Monster>(() => monsterFor(item.topics));
   const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion' | 'game'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
   // Bets don't fit the board (its own bets are on tiles and the final).
   const withBets = mode !== 'board' && settings.bets ? { bets: true } : {};
@@ -64,7 +66,9 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
           ...withBets,
           ...(mode === 'board' || mode === 'race' ? { resultsMode: 'each' as const } : {}),
           timePerQuestion,
-          ...(mode === 'classic' ? {} : { game: mode === 'race' ? { mode, look } : { mode } }),
+          // The boss fight ranks nobody against classmates.
+          ...(mode === 'boss' ? { leaderboard: false } : {}),
+          ...(mode === 'classic' ? {} : { game: mode === 'race' ? { mode, look } : mode === 'boss' ? { mode, monster } : { mode } }),
         },
       }),
     ).then((r) => r.ok && navigate(`/live/${r.value}/present`));
@@ -134,6 +138,19 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
               ))}
             </fieldset>
           )}
+          {mode === 'boss' && (
+            <Field label={t('boss.monster')}>
+              {(p) => (
+                <Select {...p} value={monster} onChange={(e) => setMonster(e.target.value as Monster)}>
+                  {MONSTERS.map((m) => (
+                    <option key={m} value={m}>
+                      {t(`boss.monsters.${m}`)}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          )}
           <fieldset className={styles.fieldset} hidden={mode === 'board' || mode === 'race'}>
             <legend>{t('live.resultsMode')}</legend>
             {(['each', 'end'] as const).map((mode) => (
@@ -146,7 +163,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
           <Field label={t('live.timePerQuestion')} hint={t('live.timePerQuestionHint')}>
             {(p) => <Input {...p} type="number" min={5} max={600} step={1} inputMode="numeric" value={time} onChange={(e) => setTime(e.target.value)} />}
           </Field>
-          <Checkbox label={t('live.settings.leaderboard')} checked={settings.leaderboard} onChange={(e) => set({ leaderboard: e.target.checked })} />
+          {mode !== 'boss' && <Checkbox label={t('live.settings.leaderboard')} checked={settings.leaderboard} onChange={(e) => set({ leaderboard: e.target.checked })} />}
           <Checkbox label={t('live.settings.speedPoints')} checked={settings.speedPoints} onChange={(e) => set({ speedPoints: e.target.checked })} />
           {mode !== 'board' && (
             <Checkbox label={t('live.settings.bets')} checked={!!settings.bets} onChange={(e) => set({ bets: e.target.checked || undefined })} />

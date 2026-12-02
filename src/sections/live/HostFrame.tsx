@@ -7,6 +7,7 @@ import { RequireInstructor } from '../../app/RequireInstructor';
 import { useContentItem, useFreshEntry } from '../../catalog/useCatalog';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { afterResult, boardQuestion, endBoard, openTile, pick, resolveFinal, resolveSteal, resolveTile, skipTurn, startBoard, STEAL_SECONDS, undo as undoBoard } from '../../content/quiz/board';
+import { finishBoss } from '../../content/quiz/boss';
 import { usesTeams, type GameState } from '../../content/quiz/games';
 import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { defaultTeams, placeLatecomers, shuffleTeams } from '../../content/quiz/teams';
@@ -155,9 +156,9 @@ function useHostActions(ctx: HostContext): HostActions {
   const { pending, error, run } = useAction();
   const boardGame = s.settings.game?.mode === 'board';
   const board = s.game.board;
-  // A race won before the last question goes straight to the final results.
-  const raceWon = !!s.game.race?.winner && s.phase === 'revealed';
-  const next = boardGame ? boardNextAction(s) : raceWon ? ({ kind: 'final' } as const) : nextAction(s, (id) => questionOf(item, id)?.type === 'info');
+  // A race won (or a boss fight decided) before the last question goes straight to the final results.
+  const decided = (!!s.game.race?.winner || !!s.game.boss?.result) && s.phase === 'revealed';
+  const next = boardGame ? boardNextAction(s) : decided ? ({ kind: 'final' } as const) : nextAction(s, (id) => questionOf(item, id)?.type === 'info');
   /** Opens the question a board stage plays. */
   const openOf = (q: string | null) => {
     const index = q ? s.questionIds.indexOf(q) : -1;
@@ -169,7 +170,7 @@ function useHostActions(ctx: HostContext): HostActions {
   // Answers to a question are scored when the host leaves it (not at the close), so answers the
   // server accepted just before the close have reached this browser by then.
   const scoreLeaving = () => (s.phase === 'closed' ? scoreCurrentQuestion(item, key, s, participants, responses, scores) : { results: {}, scores: {} });
-  const gameLeaving = () => (s.phase === 'closed' ? gameAfterQuestion(item, key, s, responses) : undefined);
+  const gameLeaving = () => (s.phase === 'closed' ? gameAfterQuestion(item, key, s, responses, participants.length) : undefined);
 
   const perform = (action: HostAction) =>
     void run(async () => {
@@ -227,10 +228,12 @@ function useHostActions(ctx: HostContext): HostActions {
         }
         case 'final': {
           const writes = scoreLeaving();
-          const game = gameLeaving();
+          const left = gameLeaving() ?? s.game;
+          // A boss still standing at the end has won.
+          const game = left.boss ? { ...left, boss: finishBoss(left.boss) } : left;
           await publishLive(s, writes.results, writes.scores, 'final', game);
           const all = await fetchAllResponses(s.id);
-          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }, game ?? s.game));
+          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }, game));
           break;
         }
         case 'end':

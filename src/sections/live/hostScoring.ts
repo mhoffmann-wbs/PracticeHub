@@ -1,3 +1,4 @@
+import { bossStep, monsterFor, startBoss } from '../../content/quiz/boss';
 import { applyQuestion, usesTeams, type GameState } from '../../content/quiz/games';
 import { leaderboard, rankings, scoreLiveQuestion, totalOf } from '../../content/quiz/live';
 import { raceScores, raceStep, startRace, teamGain } from '../../content/quiz/race';
@@ -64,23 +65,34 @@ export function scoreCurrentQuestion(
 }
 
 /** The game after the current question (team modes), or undefined when it doesn't change. */
-export function gameAfterQuestion(item: QuizItem, key: QuizKey, s: LiveSession, responses: readonly LiveResponseDoc[]): GameState | undefined {
+export function gameAfterQuestion(item: QuizItem, key: QuizKey, s: LiveSession, responses: readonly LiveResponseDoc[], participants = 0): GameState | undefined {
   const mode = s.settings.game?.mode;
   const q = questionOf(item, s.questionId);
+  const timeSec = s.questionTimeSec ?? s.settings.timePerQuestion;
+  const openedAt = s.questionOpenedAt ?? 0;
+  const speedOf = (r: LiveResponseDoc) => 1 - ((r.answeredAt ?? openedAt + timeSec * 1000) - openedAt) / (timeSec * 1000);
+  const scorableCount = () => s.questionIds.filter((id) => questionOf(item, id) && isScorable(questionOf(item, id)!)).length;
+  // The boss fight: every right answer hits the boss.
+  if (mode === 'boss') {
+    if (!q || !isScorable(q) || !key.questions[q.id]) return undefined;
+    const before = s.game.boss ?? startBoss(s.settings.game?.monster ?? monsterFor(item.topics), participants, scorableCount(), s.settings.speedPoints);
+    const answers = responses
+      .filter((r) => r.questionId === q.id)
+      .map((r) => ({ uid: r.uid, correct: scoreQuestion(q, key.questions[q.id], r.answer).correct === true, speed: speedOf(r) }));
+    return { ...s.game, boss: bossStep(before, q.id, answers, s.settings.speedPoints) };
+  }
   if (!usesTeams(mode) || !q || !s.teams.length) return undefined;
   const own = responses.filter((r) => r.questionId === q.id);
   const game = applyQuestion(mode!, s.game, q, key.questions[q.id], own, s.teams, s.teamOf);
   if (mode !== 'race' || !isScorable(q) || !key.questions[q.id]) return game;
   // The race: each team moves by the share of its members who were right (and how fast).
-  const before = s.game.race ?? startRace(s.settings.game?.look ?? 'track', s.questionIds.filter((id) => questionOf(item, id) && isScorable(questionOf(item, id)!)).length);
-  const timeSec = s.questionTimeSec ?? s.settings.timePerQuestion;
-  const openedAt = s.questionOpenedAt ?? 0;
+  const before = s.game.race ?? startRace(s.settings.game?.look ?? 'track', scorableCount());
   const gains = Object.fromEntries(
     s.teams.map((team) => {
       const members = Object.keys(s.teamOf).filter((uid) => s.teamOf[uid] === team.id);
       const results = own
         .filter((r) => members.includes(r.uid))
-        .map((r) => ({ correct: scoreQuestion(q, key.questions[q.id], r.answer).correct === true, speed: 1 - ((r.answeredAt ?? openedAt + timeSec * 1000) - openedAt) / (timeSec * 1000) }));
+        .map((r) => ({ correct: scoreQuestion(q, key.questions[q.id], r.answer).correct === true, speed: speedOf(r) }));
       return [team.id, teamGain(results, members.length, s.settings.speedPoints)];
     }),
   );
@@ -111,7 +123,10 @@ export function liveAttempts(
   const ranks = rankings(totals);
   const mode = s.settings.game?.mode;
   const teamRank = usesTeams(mode) ? teamRanks(game.scores, s.teams) : {};
+  const boss = game.boss;
   const teamGame = (uid: string) => {
+    // The boss fight: the whole class is one side; a player's points are the damage they dealt.
+    if (mode === 'boss' && boss) return { game: { mode, team: 'class', teamName: '', teamRank: 1, teamPoints: boss.dealt[uid] ?? 0, won: boss.result === 'won' } };
     const team = s.teams.find((t) => t.id === s.teamOf[uid]);
     if (!mode || !team) return {};
     return { game: { mode, team: team.id, teamName: team.name, teamRank: teamRank[team.id]!, teamPoints: game.scores[team.id] ?? 0, won: teamRank[team.id] === 1 } };

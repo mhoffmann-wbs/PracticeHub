@@ -18,6 +18,7 @@ import { questionOf } from './hostScoring';
 import { phaseKey, useActionLabel } from './labels';
 import { Leaderboard, QnaPanel } from './parts';
 import { BoardHostPanel, BoardSetup } from './board';
+import { BossView } from './boss';
 import { RaceView } from './race';
 import { TeamScores, TeamSetup } from './teams';
 import { LiveAv } from './av/LiveAv';
@@ -163,6 +164,12 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
         <Card as="section" aria-labelledby="host-team-standings" className={styles.hostCard}>
           <h2 id="host-team-standings">{t('live.teamStandings')}</h2>
           {s.game.race ? <RaceView session={s} /> : <TeamScores session={s} />}
+        </Card>
+      )}
+
+      {s.game.boss && (
+        <Card className={styles.hostCard}>
+          <BossView session={s} />
         </Card>
       )}
 

@@ -25,6 +25,7 @@ import { downloadCsv, preferredSeparator } from '../../lib/csv';
 import { LiveChart } from './LiveChart';
 import { QuizMissing } from './parts';
 import { usesTeams } from '../../content/quiz/games';
+import { BossView } from './boss';
 import { RaceView } from './race';
 import { TeamScores } from './teams';
 import { BETS, calibration } from '../../content/quiz/live';
@@ -147,6 +148,11 @@ function ResultsView({
         <Card as="section" aria-labelledby="live-teams" className={styles.hostCard}>
           <h2 id="live-teams">{t('live.teamStandings')}</h2>
           {s.game.race ? <RaceView session={s} /> : <TeamScores session={s} large />}
+        </Card>
+      )}
+      {s.game.boss && (
+        <Card className={styles.hostCard}>
+          <BossView session={s} />
         </Card>
       )}
       {s.settings.bets && (

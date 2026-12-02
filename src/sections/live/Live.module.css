@@ -1195,3 +1195,129 @@ button.tile:hover {
   transform: translate(-50%, -50%);
   transition: left 1s ease-out;
 }
+
+/* ---- Boss fight (step 31) ---- */
+
+.boss {
+  margin: 0 0 var(--space-4);
+}
+
+.bossTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.monster {
+  width: 160px;
+  height: auto;
+  fill: var(--monster);
+  animation: monster-idle 3s ease-in-out infinite;
+}
+
+.boss[data-large] .monster {
+  width: 260px;
+}
+
+.monsterEye {
+  fill: var(--surface);
+}
+
+.monsterPupil {
+  fill: var(--ink);
+}
+
+.monster[data-state='hit'] .monsterBody {
+  animation: monster-hit 0.6s ease-out;
+}
+
+.monster[data-state='heal'] {
+  filter: drop-shadow(0 0 12px var(--good));
+}
+
+.monster[data-state='defeated'] {
+  animation: monster-defeated 1.2s ease-in forwards;
+}
+
+.monster[data-state='victory'] {
+  animation: monster-victory 0.8s ease-in-out 3;
+}
+
+@keyframes monster-idle {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes monster-hit {
+  20% {
+    transform: translateX(-10px);
+    opacity: 0.6;
+  }
+  40% {
+    transform: translateX(8px);
+  }
+  60% {
+    transform: translateX(-5px);
+    opacity: 0.8;
+  }
+}
+
+@keyframes monster-defeated {
+  to {
+    opacity: 0.15;
+    transform: translateY(30px) rotate(-12deg) scale(0.85);
+  }
+}
+
+@keyframes monster-victory {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+.bossStats {
+  display: grid;
+  flex: 1;
+  min-width: 200px;
+  gap: var(--space-1);
+}
+
+.hpBar {
+  height: 18px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+}
+
+.hpBar span {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--bad);
+  transition: width 1s ease-out;
+}
+
+.hearts {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.heartFull {
+  color: var(--bad);
+  fill: var(--bad);
+}
+
+.heartLost {
+  color: var(--muted);
+}
+
+.bossRound {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+}
