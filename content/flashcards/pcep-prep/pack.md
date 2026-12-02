@@ -1,11 +1,12 @@
 ---
 id: pcep-prep
-title: PCEP prep (broken)
+title: PCEP prep
 courses: [data-science, data-analytics, cloud-computing, cloud-engineering]
 topics: [python, certification]
 visibility: hidden
 authors: [mhoffmann-wbs]
 newPerDay: 25
+importedFrom: { url: https://github.com/mhoffmann-wbs/PCEP_prep/tree/main/src/content/flashcards, grouping: task }
 subtopics:
   - { id: 1-1-1, title: 1.1.1, group: "1.1" }
   - { id: 1-2-1, title: 1.2.1, group: "1.2" }
