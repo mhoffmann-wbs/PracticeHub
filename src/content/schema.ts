@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { badgeSchema } from './badgeSchema.ts';
 import { LANGUAGES } from './frontMatter.ts';
 import { courseSchema, topicSchema } from './vocabSchema.ts';
 import { datasetRefSchema } from './warmups/model.ts';
@@ -39,6 +40,8 @@ export const catalogSchema = z.object({
   topics: z.array(topicSchema),
   /** Datasets warmups can use. */
   datasets: z.array(datasetRefSchema).default([]),
+  /** Badges students can earn (content/badges.yml). */
+  badges: z.array(badgeSchema).default([]),
   entries: z.array(catalogEntrySchema),
 });
 

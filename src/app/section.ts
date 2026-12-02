@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import type { ContentDashboard } from './dashboard';
+import type { TodayPart } from './today';
 
 /** Who is using the app; 'guest' is signed out (only when accounts are enabled). */
 export type Role = 'guest' | 'student' | 'instructor';
@@ -19,7 +20,7 @@ export interface SectionNav {
 /**
  * A top-level area of the app. Sections register themselves in sections.ts; the shell builds
  * navigation and routes from that list, so adding a section never changes the layout.
- * Later steps extend this interface (dashboard parts per content type, Today contributions).
+ * Later steps extend this interface when they need a new hook.
  */
 export interface Section {
   id: string;
@@ -34,6 +35,8 @@ export interface Section {
    * Part of the initial bundle, so it must stay light (no Firebase).
    */
   banner?: ComponentType;
+  /** Its items on the Today page (due, continue, new, ...), loaded when the page opens. */
+  today?: () => Promise<TodayPart>;
 }
 
 /** How a section's content type appears in catalog lists, search and topic pages. */

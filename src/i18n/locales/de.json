@@ -64,6 +64,55 @@
       "progress": "Was du geöffnet und abgeschlossen hast und wie lange du geübt hast."
     }
   },
+  "today": {
+    "title": "Heute",
+    "lead": "Hallo {{name}}, das kannst du jetzt üben.",
+    "leadNoName": "Das kannst du jetzt üben.",
+    "explore": "Entdecken",
+    "groups": {
+      "due": "Fällig",
+      "cards": "Heute fällige Karten",
+      "continue": "Weitermachen",
+      "new": "Neu für dich",
+      "suggested": "Übungsvorschläge"
+    },
+    "allClear": "Nichts wartet auf dich",
+    "allClearHint": "Nichts ist fällig und nichts halb fertig. Such dir unten etwas zum Üben aus.",
+    "percentDone": "{{percent}} % erledigt",
+    "tasksDone": "{{percent}} % der Aufgaben gelöst",
+    "percentRead": "{{percent}} % gelesen",
+    "attemptOpen": "Versuch läuft: {{answered}} von {{total}} beantwortet",
+    "sharedWithYou": "Mit deinem Batch geteilt",
+    "added": "Neu in der Bibliothek",
+    "weakTopic": "Übe {{topic}}: bisher {{percent}} % deiner Antworten richtig",
+    "studyAllDue_one": "Alle fälligen lernen: {{count}} Karte",
+    "studyAllDue_other": "Alle fälligen lernen: {{count}} Karten",
+    "cardsDue_one": "{{count}} Karte fällig",
+    "cardsDue_other": "{{count}} Karten fällig"
+  },
+  "game": {
+    "title": "Serien, XP und Abzeichen",
+    "streak": "Serie",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "bestStreak_one": "Beste: {{count}} Tag.",
+    "bestStreak_other": "Beste: {{count}} Tage.",
+    "xpToday": "XP heute",
+    "xpTotal": "XP insgesamt",
+    "badges": "Abzeichen",
+    "practisedToday": "Du hast heute geübt.",
+    "keepStreak": "Übe heute, um deine Serie zu halten.",
+    "startStreak": "Übe heute, um eine Serie zu starten.",
+    "frozen": "Ein Joker hat deine Serie am {{date}} gerettet (ein ausgelassener Tag pro Woche ist erlaubt).",
+    "newBadge": "Neues Abzeichen: {{names}}",
+    "noBadges": "Noch keine Abzeichen festgelegt.",
+    "earnedOn": "Erhalten {{date}}",
+    "locked": "Noch nicht erhalten",
+    "show": "Serien, XP und Abzeichen anzeigen",
+    "showHint": "Nur auf diesem Gerät. Dein Üben zählt auch, wenn sie ausgeblendet sind.",
+    "rules": "Deine Serie hältst du, indem du jeden Tag übst: eine Frage beantworten, eine Karte bewerten oder eine Warmup-Aufgabe ausführen. XP gibt es pro Antwort (mehr, wenn sie stimmt), pro Karte, pro gelöster Aufgabe und pro abgeschlossenem Inhalt, höchstens {{cap}} XP pro Inhalt und Tag.",
+    "honesty": "All das wird in deinem Browser berechnet, kann also niemanden vom Schummeln abhalten; es soll dich motivieren. Lehrkräfte sehen deine Serie und letzte Aktivität, nicht deine XP."
+  },
   "notFound": {
     "title": "Seite nicht gefunden",
     "body": "Diese Seite gibt es nicht, oder sie ist umgezogen.",
@@ -901,7 +950,11 @@
       "failed": "Die Dateien in diesem Ordner konnten nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
     },
     "sourceKept": "Der Link wird mit dem Stapel gespeichert, sodass du ihn später im Editor auf Änderungen prüfen kannst.",
-    "importedFrom": "Quelle"
+    "importedFrom": "Quelle",
+    "allDue": "Alle fälligen Karten",
+    "backToToday": "Zurück zu Heute",
+    "nothingDueAnywhere": "Keine Karten fällig",
+    "nothingDueAnywhereHint": "In keinem deiner Kartenstapel sind gerade Karten fällig."
   },
   "cardEditor": {
     "newTitle": "Neuer Bibliotheksstapel",

@@ -64,6 +64,55 @@
       "progress": "What you have opened and finished, and how much time you practised."
     }
   },
+  "today": {
+    "title": "Today",
+    "lead": "Hi {{name}}, here is what to practise now.",
+    "leadNoName": "Here is what to practise now.",
+    "explore": "Explore",
+    "groups": {
+      "due": "Due",
+      "cards": "Flashcards due today",
+      "continue": "Continue",
+      "new": "New for you",
+      "suggested": "Suggested practice"
+    },
+    "allClear": "Nothing waiting for you",
+    "allClearHint": "Nothing is due and nothing is half done. Pick something below to practise.",
+    "percentDone": "{{percent}} % done",
+    "tasksDone": "{{percent}} % of the tasks solved",
+    "percentRead": "{{percent}} % read",
+    "attemptOpen": "Attempt under way: {{answered}} of {{total}} answered",
+    "sharedWithYou": "Shared with your batch",
+    "added": "New in the library",
+    "weakTopic": "Practise {{topic}}: {{percent}} % of your answers right so far",
+    "studyAllDue_one": "Study all due: {{count}} card",
+    "studyAllDue_other": "Study all due: {{count}} cards",
+    "cardsDue_one": "{{count}} card due",
+    "cardsDue_other": "{{count}} cards due"
+  },
+  "game": {
+    "title": "Streaks, XP and badges",
+    "streak": "Streak",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "bestStreak_one": "Best: {{count}} day.",
+    "bestStreak_other": "Best: {{count}} days.",
+    "xpToday": "XP today",
+    "xpTotal": "XP in total",
+    "badges": "Badges",
+    "practisedToday": "You practised today.",
+    "keepStreak": "Practise today to keep your streak.",
+    "startStreak": "Practise today to start a streak.",
+    "frozen": "A freeze kept your streak on {{date}} (one missed day per week is allowed).",
+    "newBadge": "New badge: {{names}}",
+    "noBadges": "No badges defined yet.",
+    "earnedOn": "Earned {{date}}",
+    "locked": "Not earned yet",
+    "show": "Show streaks, XP and badges",
+    "showHint": "Only on this device. Your practice still counts while they're hidden.",
+    "rules": "You keep a streak by practising every day: answering a question, rating a card or running a warmup task. XP comes per answer (more when it's right), per card, per solved task and per finished item, at most {{cap}} XP per item and day.",
+    "honesty": "All of this is worked out in your browser, so it can't stop anyone from cheating; it's here to keep you going. Instructors see your streak and last activity, not your XP."
+  },
   "notFound": {
     "title": "Page not found",
     "body": "This page doesn't exist, or it moved.",
@@ -901,7 +950,11 @@
       "failed": "The files in that folder couldn't be loaded. Check your connection and try again."
     },
     "sourceKept": "The link is kept with the pack, so you can check it for changes later in the editor.",
-    "importedFrom": "Source"
+    "importedFrom": "Source",
+    "allDue": "All due cards",
+    "backToToday": "Back to Today",
+    "nothingDueAnywhere": "No cards due",
+    "nothingDueAnywhereHint": "None of your flashcard packs has cards due right now."
   },
   "cardEditor": {
     "newTitle": "New library pack",

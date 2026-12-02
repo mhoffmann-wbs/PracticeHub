@@ -28,7 +28,7 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
   const { t } = useTranslation();
   const session = useSession();
   const role = roleOf(session);
-  const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections) }), [sections, role]);
+  const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections), today: sections.flatMap((s) => s.today ?? []) }), [sections, role]);
   const entries = info.nav;
   const isPublic = useMatches().some((m) => (m.handle as { public?: boolean } | undefined)?.public);
 

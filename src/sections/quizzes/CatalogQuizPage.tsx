@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Pencil } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
@@ -12,6 +12,7 @@ import { quizItemSchema, type QuizItem } from '../../content/quiz/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { primaryAssignment, TIMED_GRACE_MS } from '../../data/assignmentModel';
 import { saveAttempt, useMyAttempts } from '../../data/attempts';
+import { quizPractice } from '../../data/gameModel';
 import { useActiveTime, useItemProgress } from '../../data/progress';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
@@ -131,10 +132,14 @@ function TrackedQuiz({ item, version, header, progress }: { item: QuizItem; vers
   const { report, flush } = progress;
   const { attempts } = useMyAttempts(item.key);
 
+  // Answers given on this page count as practice (not those of an attempt resumed from before).
+  const lastAnswered = useRef<number>(undefined);
   const onProgress = useCallback(
     (answered: number, answerable: number) => {
+      const practised = lastAnswered.current !== undefined && answered > lastAnswered.current;
+      lastAnswered.current = answered;
       // Up to 99 % while answering; 100 % and "done" come with the submission.
-      if (answered > 0) report({ percent: Math.min(99, Math.round((answered / Math.max(1, answerable)) * 100)) });
+      if (answered > 0) report({ percent: Math.min(99, Math.round((answered / Math.max(1, answerable)) * 100)), ...(practised ? { game: { practice: true } } : {}) });
     },
     [report],
   );
@@ -160,6 +165,7 @@ function TrackedQuiz({ item, version, header, progress }: { item: QuizItem; vers
       percent: 100,
       ...(full ? { score: result.points, maxScore: result.maxPoints } : {}),
       details: Object.fromEntries(Object.entries(result.results).filter(([, r]) => r.scorable).map(([id, r]) => [id, { correct: r.correct ?? false }])),
+      game: quizPractice(played.questions, item.topics, result.results),
     });
     flush();
   };

@@ -12,7 +12,8 @@ import type { Catalog, CatalogEntry } from '../../content/schema';
 import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
 import { closesAt, REACTIONS, resultsVisible, type LiveSession } from '../../data/liveModel';
 import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore } from '../../data/liveSessions';
-import { useActiveTime, useItemProgress } from '../../data/progress';
+import { XP } from '../../data/gameModel';
+import { useActiveTime, useItemProgress, useProgressSummary } from '../../data/progress';
 import type { LiveResponseDoc, LiveResult, LiveScore } from '../../data/schemas';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
@@ -91,11 +92,15 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
   const { report, flush } = useItemProgress(s.contentKey, 'quiz');
   useActiveTime((seconds) => report({ addTimeSec: seconds }));
   const finished = s.phase === 'final' || s.phase === 'ended';
+  const { loaded: summaryLoaded, summary } = useProgressSummary();
+  const answeredCount = mine.status === 'ready' ? Object.keys(mine.data).length : undefined;
+  const counted = s.id in summary.game.live;
   useEffect(() => {
-    if (!finished) return;
-    report({ completed: true, percent: 100 });
+    if (!finished || !summaryLoaded || answeredCount === undefined) return;
+    // XP per answer, once per session (the host scores correctness, so there's no bonus for it).
+    report({ completed: true, percent: 100, ...(counted ? {} : { game: { xp: answeredCount * XP.answer, live: [s.id] } }) });
     flush();
-  }, [finished, report, flush]);
+  }, [finished, summaryLoaded, answeredCount, counted, s.id, report, flush]);
 
   if (item.status === 'error') return <p role="alert">{t('live.loadError')}</p>;
   if (item.status !== 'ready' || mine.status === 'loading') return <Skeleton lines={6} height={24} />;

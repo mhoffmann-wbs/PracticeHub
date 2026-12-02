@@ -39,3 +39,8 @@
   font-size: var(--text-s);
   margin: 0;
 }
+
+.explore {
+  font-size: var(--text-l);
+  margin-top: var(--space-7);
+}

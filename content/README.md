@@ -5,6 +5,7 @@ Everything students practise lives here as files. Instructors can also create an
 - `site.yml`: site title and default content language.
 - `courses.yml`: course tags. A new course also needs a colour token `--course-<id>` in `src/ui/tokens.css`.
 - `topics.yml`: topic tags, each belonging to one or more courses. Content may only use listed tags; add new ones together with the content that needs them.
+- `badges.yml`: badges students can earn (see [Badges](#badges)).
 - `instructors.yml`: the instructor allowlist as GitHub accounts (login, numeric id, name). Add one with `npm run instructors:add -- <github login>`, which also regenerates `firestore.rules`; commit both. Instructors link that GitHub account in their profile to be recognised.
 - `materials/<id>.md`: learning material pages.
 - `quizzes/<id>.md`: quizzes.
@@ -262,3 +263,26 @@ assert list(scores_df["k"]) == list(range(2, 8)), "scores_df should have one row
 - Reading data from URLs works only where the server allows it (CORS); snapshot the data into a dataset instead.
 
 Jupyter and Colab notebooks (`.ipynb`, or Jupytext `.py` files with `# %%` cells) can be imported too: Markdown headings like `Exercise 1: …`, `Task`, `Aufgabe` or `Bonus: …` start tasks (a missing space after the `#` is fine), cells after a `Hint` heading become the hint, code cells in a task the starter, code before the first task the setup. A second notebook with solutions is matched by task order. When the setup reads a URL, the importer offers to snapshot it into a new dataset in the same pull request.
+
+## Badges
+
+`badges.yml` lists the badges students can earn. Each has an `id` (never change it: earned badges are stored by id), an `icon`, an English and German `name` and `description`, and one `rule` from a fixed set, so a new badge needs no code:
+
+```yaml
+- id: sql-warmups
+  icon: medal
+  name: { en: SQL series, de: SQL-Reihe }
+  description: { en: Finish every SQL warmup of the series., de: Schließe alle SQL-Warmups der Reihe ab. }
+  rule: { type: series, series: sql-warmups }
+```
+
+| Rule | Fields | Earned when |
+|---|---|---|
+| `completed` | `contentType` (optional: `quiz`, `cards`, `warmup`, `material`), `count` | that many items are done (a pack is done when every card is learned) |
+| `live` | `count` | the student took part in that many live quizzes to the end |
+| `streak` | `days` | they practised on that many days in a row (their best streak counts) |
+| `series` | `series` (optional: any series) | every item of the series is done (warmups' `series`) |
+| `topic` | `topic` (optional: any topic), `percent`, `questions` | at least `questions` quiz questions in the topic were answered, `percent` % or more of them correctly |
+| `xp` | `xp` | the student has collected that much XP |
+
+Icons: `award`, `trophy`, `medal`, `star`, `flame`, `zap`, `radio`, `layers`, `code`, `target`, `book-open`, `graduation-cap`. `npm run content:check` reports unknown topics, duplicate ids and series without items.

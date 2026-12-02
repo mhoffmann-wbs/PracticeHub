@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { attemptSchema, type Attempt } from './attempts';
 import { firebase } from './firebase';
 import { useLive, type Live } from './live';
-import { parseSummary, type Summary } from './progressSchemas';
+import type { Game } from './gameModel';
+import { EMPTY_SUMMARY, parseSummary, type Summary } from './progressSchemas';
 import { memberSchema, profileSchema, type Profile } from './schemas';
 
 // Reads for the instructor dashboard (docs/plan/12-instructor-dashboard.md). The overview costs
@@ -24,7 +25,7 @@ export interface BatchStudents {
   reads: number;
 }
 
-const EMPTY: Summary = { items: {}, totalTimeSec: 0, batches: [] };
+const EMPTY: Summary = EMPTY_SUMMARY;
 
 async function loadBatchStudents(db: Firestore, batchId: string): Promise<BatchStudents> {
   const [summaries, count] = await Promise.all([
@@ -114,24 +115,28 @@ export interface StudentDetail {
   profile?: Profile;
   progress: ProgressDoc[];
   attempts: Attempt[];
+  /** Streak days and best streak (XP isn't shown to instructors). */
+  game: Game;
 }
 
 async function loadStudent(uid: string): Promise<StudentDetail> {
   const { db } = firebase();
-  const [profile, progress, attempts] = await Promise.all([
+  const [profile, progress, attempts, summary] = await Promise.all([
     getDoc(doc(db, 'users', uid)),
     getDocs(collection(db, 'progress', uid, 'items')),
     getDocs(query(collection(db, 'attempts'), where('uid', '==', uid))),
+    getDoc(doc(db, 'summaries', uid)),
   ]);
   const parsedProfile = profileSchema.safeParse(profile.data());
   return {
     ...(parsedProfile.success ? { profile: parsedProfile.data } : {}),
     progress: progress.docs.flatMap((d) => parseProgress(d.data()) ?? []),
     attempts: parseAttempts(attempts.docs).sort((a, b) => (b.submittedAt?.toMillis() ?? 0) - (a.submittedAt?.toMillis() ?? 0)),
+    game: parseSummary(summary.data()).game,
   };
 }
 
-/** One student's profile, item documents (with details) and quiz attempts. */
+/** One student's profile, item documents (with details), quiz attempts and streak. */
 export const useStudentDetail = (uid: string) => useLoad(() => loadStudent(uid), [uid]);
 
 export interface ItemDetail {

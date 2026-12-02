@@ -114,6 +114,23 @@ export function studyQueue(ids: readonly string[], states: CardStates, now: numb
   return [...due, ...fresh, ...soon];
 }
 
+/** A card in a queue over several packs. */
+export interface QueuedCard {
+  pack: number;
+  id: string;
+}
+
+/**
+ * The study queue over several packs (e.g. every card due today): each pack's queue, merged by
+ * due time, new cards (if `newPerDay` allows them) after the due ones. One pack keeps its own order.
+ */
+export function mixedQueue(packs: readonly { ids: readonly string[]; states: CardStates; newPerDay: number }[], now: number): QueuedCard[] {
+  const queues = packs.map((p, pack) => studyQueue(p.ids, p.states, now, p.newPerDay).map((id) => ({ pack, id, due: p.states[id]?.v?.due ?? now })));
+  const all = queues.flat();
+  if (packs.length > 1) all.sort((a, b) => a.due - b.due);
+  return all.map(({ pack, id }) => ({ pack, id }));
+}
+
 export interface PackStats {
   total: number;
   learned: number;
@@ -135,6 +152,17 @@ export function packStats(ids: readonly string[], states: CardStates, now: numbe
     unseen: ids.length - reviewed.length,
     nextDue: later.length ? Math.min(...later) : null,
   };
+}
+
+/** When the first reviewed card of the pack is due (past or future); null when none is reviewed. For the Today page. */
+export function nextDue(ids: readonly string[], states: CardStates): number | null {
+  const dues = ids.flatMap((id) => states[id]?.v?.due ?? []);
+  return dues.length ? Math.min(...dues) : null;
+}
+
+/** Reviewed cards due by `until`. */
+export function dueBy(ids: readonly string[], states: CardStates, until: number): number {
+  return ids.filter((id) => (states[id]?.v?.due ?? Infinity) <= until).length;
 }
 
 /** Pack progress for the summary: learned of all cards. */

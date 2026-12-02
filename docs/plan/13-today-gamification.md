@@ -20,7 +20,20 @@ Goal: a home page that tells each student what to practise now, and light gamifi
 - Stored in `summaries/{uid}`; computed in the student's browser, so not cheat-proof (stated on the page). Students can turn gamification display off.
 - Instructor overview shows streaks and last activity but not XP rankings, to keep it about learning.
 
+## As built
+
+- **Contributions**: `Section.today` lazily loads a `TodayPart` whose `useItems(ctx)` hook returns items (title, link, note, group, rank); the page shows the groups in a fixed order, an item only in the first group that lists it. Home contributes Due, New for you and Suggested; quizzes, warmups and material Continue; flashcards the cards due today.
+- **Live now** stays the section banner above every page (step 8), so it's on Today without extra code.
+- **New for you** needs no dates in the catalog: the browser remembers when the student first saw each entry and assignment on Today (`ph.today.firstSeen.<uid>`); entries seen in the last 7 days count as new. On the first visit the catalog counts as seen; shares are new all the same.
+- **Flashcards due**: the summary entry of a pack now carries `nextDueAt`, so Today reads the details only of packs with cards due by tonight (packs studied before this step are read once until their next review). "Study all due" (`/flashcards/due`) studies the due cards of every pack in one queue (no new cards), merged by due time.
+- **Suggested practice** uses the student's own answers per topic (`game.topics`, counted at each quiz submission) rather than step 12's batch aggregation: topics with at least 5 answers and under 70 % correct, weakest first, two items each.
+- **Streak**: local days with a practice action (answering a question, rating a card, running a warmup check, finishing an item); one freeze per Monday–Sunday week bridges a single missed day. Today counts as open until midnight.
+- **XP**: 2 per answer (+3 when right), 1 per card rating, 10 per solved warmup task, 20 per completed item, 2 per live answer; at most 150 per item and day. Own quizzes and packs (kept in the browser) don't earn XP or streak days.
+- **Badges** in `content/badges.yml` with six rule types (completed, live, streak, series, topic, xp), validated by `content:check` and shipped in the catalog. The page that shows them stores newly earned ones with the time; they stay earned.
+- **Hiding**: a per-device setting on the profile (`ph.gamification`); practice still counts while hidden. Instructors don't see the stats on their own Today page.
+- **Instructors** see each student's current streak in the overview (and its CSV) and on the student page with the best streak; XP is never shown to them.
+
 ## Acceptance
 
-- Today shows the right items for a seeded student (unit tests for each contributor).
-- Streak and XP rules covered by unit tests with fake dates (time zones: the student's local day).
+- Today shows the right items for a seeded student (unit tests for each contributor): `src/sections/home/today.test.ts` (due, new, suggested), `src/catalog/today.test.ts` (continue for quizzes, warmups, material), `src/sections/flashcards/today.test.ts` (cards due), on the fixture in `src/test/today.ts`.
+- Streak and XP rules covered by unit tests with fake dates (time zones: the student's local day): `src/data/gameModel.test.ts`, including Berlin vs New York and a daylight-saving change.

@@ -47,6 +47,20 @@ describe('buildContent', () => {
     expect(catalog?.entries).toEqual([]);
   });
 
+  it('puts badges.yml into the catalog and checks its rules', () => {
+    const badge = (id: string, rule: string) => `- id: ${id}\n  icon: trophy\n  name: { en: N, de: N }\n  description: { en: D, de: D }\n  rule: ${rule}\n`;
+    const ok = build({ path: 'badges.yml', text: badge('first-quiz', '{ type: completed, contentType: quiz, count: 1 }') });
+    expect(ok.messages).toEqual([]);
+    expect(ok.catalog?.badges).toEqual([{ id: 'first-quiz', icon: 'trophy', name: { en: 'N', de: 'N' }, description: { en: 'D', de: 'D' }, rule: { type: 'completed', contentType: 'quiz', count: 1 } }]);
+
+    const bad = build({ path: 'badges.yml', text: badge('a', '{ type: topic, topic: tarot, percent: 80, questions: 20 }') + badge('a', '{ type: series, series: nowhere }') });
+    expect(bad.messages).toEqual(['badges.yml:5: unknown topic "tarot" (see topics.yml)', 'badges.yml:6: duplicate id "a"']);
+    expect(bad.catalog?.badges).toEqual([]);
+    expect(build({ path: 'badges.yml', text: badge('c', '{ type: series, series: nowhere }') }).messages).toEqual(['badges.yml: warning: badge "c": no items in series "nowhere"']);
+    expect(build({ path: 'badges.yml', text: badge('b', '{ type: magic }') }).messages).toEqual([expect.stringMatching(/^badges\.yml:5: "0\.rule\.type": Invalid discriminator/)]);
+    expect(build().catalog?.badges).toEqual([]);
+  });
+
   it('rejects duplicate ids and reports missing front matter and YAML errors', () => {
     const { messages } = build(
       material('a.md', 'id: same\ntitle: A\ncourses: [data-science]'),

@@ -1,0 +1,59 @@
+# Badges students can earn. Each has an id (never change it: earned badges are stored by id),
+# an icon, an English and German name and description, and one rule:
+#   completed  contentType (optional: quiz, cards, warmup, material), count   items done
+#   live       count                                                          live quizzes taken part in to the end
+#   streak     days                                                           practice on this many days in a row
+#   series     series (optional: any series)                                  every item of a series done
+#   topic      topic (optional: any topic), percent, questions                quiz questions in a topic answered correctly
+#   xp         xp                                                             total XP
+# Icons: award, trophy, medal, star, flame, zap, radio, layers, code, target, book-open, graduation-cap.
+- id: first-quiz
+  icon: trophy
+  name: { en: First quiz, de: Erstes Quiz }
+  description: { en: Finish your first quiz., de: Schließe dein erstes Quiz ab. }
+  rule: { type: completed, contentType: quiz, count: 1 }
+- id: first-live-quiz
+  icon: radio
+  name: { en: Live and kicking, de: Live dabei }
+  description: { en: Take part in a live quiz to the end., de: Nimm bis zum Ende an einem Live-Quiz teil. }
+  rule: { type: live, count: 1 }
+- id: streak-3
+  icon: flame
+  name: { en: 3-day streak, de: 3 Tage in Folge }
+  description: { en: Practise on 3 days in a row., de: Übe an 3 Tagen hintereinander. }
+  rule: { type: streak, days: 3 }
+- id: streak-7
+  icon: flame
+  name: { en: 7-day streak, de: 7 Tage in Folge }
+  description: { en: Practise on 7 days in a row., de: Übe an 7 Tagen hintereinander. }
+  rule: { type: streak, days: 7 }
+- id: streak-30
+  icon: flame
+  name: { en: 30-day streak, de: 30 Tage in Folge }
+  description: { en: Practise on 30 days in a row., de: Übe an 30 Tagen hintereinander. }
+  rule: { type: streak, days: 30 }
+- id: pack-learned
+  icon: layers
+  name: { en: Pack learned, de: Stapel gelernt }
+  description: { en: Learn every card of a flashcard pack., de: Lerne alle Karten eines Kartenstapels. }
+  rule: { type: completed, contentType: cards, count: 1 }
+- id: first-warmup
+  icon: code
+  name: { en: Warmed up, de: Aufgewärmt }
+  description: { en: Solve every task of a warmup., de: Löse alle Aufgaben eines Warmups. }
+  rule: { type: completed, contentType: warmup, count: 1 }
+- id: sql-warmups
+  icon: medal
+  name: { en: SQL series, de: SQL-Reihe }
+  description: { en: Finish every SQL warmup of the series., de: Schließe alle SQL-Warmups der Reihe ab. }
+  rule: { type: series, series: sql-warmups }
+- id: topic-master
+  icon: target
+  name: { en: Topic master, de: Themen-Profi }
+  description: { en: Answer at least 80 % of 20 or more quiz questions in one topic correctly., de: Beantworte mindestens 80 % von 20 oder mehr Quizfragen eines Themas richtig. }
+  rule: { type: topic, percent: 80, questions: 20 }
+- id: xp-1000
+  icon: zap
+  name: { en: 1000 XP, de: 1000 XP }
+  description: { en: Collect 1000 XP., de: Sammle 1000 XP. }
+  rule: { type: xp, xp: 1000 }

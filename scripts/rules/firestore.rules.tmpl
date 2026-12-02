@@ -488,15 +488,30 @@ service cloud.firestore {
     // document per student instead of every item. `batches` and `name` are the student's own
     // claim (their session keeps them up to date); the dashboard queries summaries by batch and
     // checks the result against the member count, so a false claim costs reads but shows nothing.
+    // `game` holds streak days, XP and badges, computed in the student's browser (not cheat-proof);
+    // saving a badge leaves lastActiveAt as it is.
     match /summaries/{uid} {
+      function validGame(g) {
+        return g is map
+          && g.keys().hasOnly(['xp', 'days', 'best', 'cap', 'topics', 'live', 'badges'])
+          && (!('xp' in g) || (g.xp is int && g.xp >= 0))
+          && (!('days' in g) || (g.days is list && g.days.size() <= 400))
+          && (!('best' in g) || (g.best is int && g.best >= 0))
+          && (!('cap' in g) || (g.cap is map && g.cap.size() <= 500))
+          && (!('topics' in g) || (g.topics is map && g.topics.size() <= 500))
+          && (!('live' in g) || (g.live is map && g.live.size() <= 2000))
+          && (!('badges' in g) || (g.badges is map && g.badges.size() <= 500));
+      }
+
       function validSummary() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['items', 'lastActiveAt', 'totalTimeSec', 'batches', 'name'])
+        return d.keys().hasOnly(['items', 'lastActiveAt', 'totalTimeSec', 'batches', 'name', 'game'])
           && d.items is map && d.items.size() <= 5000
-          && d.lastActiveAt == request.time
+          && (d.lastActiveAt == request.time || (resource != null && d.lastActiveAt == resource.data.lastActiveAt))
           && d.totalTimeSec is int && d.totalTimeSec >= 0
           && (!('batches' in d) || (d.batches is list && d.batches.size() <= 20))
-          && (!('name' in d) || isText(d.name, 1, 60));
+          && (!('name' in d) || isText(d.name, 1, 60))
+          && (!('game' in d) || validGame(d.game));
       }
 
       allow get: if isSelf(uid) || isInstructor();

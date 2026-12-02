@@ -47,9 +47,9 @@ test('a hidden quiz is invisible until shared, then visible to that batch only',
 
   // Now the batch sees it: on Home, in the library and at its link.
   await ada.goto('./#/');
-  const assigned = ada.getByRole('region', { name: 'Assigned to you' });
+  const assigned = ada.getByRole('region', { name: 'New for you' });
   await expect(assigned.getByRole('link', { name: QUIZ.title })).toBeVisible();
-  await expect(assigned.getByText(new RegExp(`Assigned · ${shared.name}`))).toBeVisible();
+  await expect(assigned.getByText('Shared with your batch')).toBeVisible();
   await ada.goto('./#/quizzes');
   await expect(ada.getByRole('main').getByRole('link', { name: QUIZ.title }).first()).toBeVisible();
   await ada.goto(`./#/quizzes/${QUIZ.id}`);
@@ -106,7 +106,7 @@ test('a timed quiz: one attempt inside the window, results re-scored for the ins
   const student = await studentIn(browser, batch.code, name);
 
   await student.goto('./#/');
-  const assigned = student.getByRole('region', { name: 'Assigned to you' });
+  const assigned = student.getByRole('region', { name: 'Due' });
   await expect(assigned.getByText(/Timed quiz · open until/)).toBeVisible();
   await assigned.getByRole('link', { name: QUIZ.title }).click();
   await expect(student.getByRole('heading', { name: `Timed quiz for ${batch.name}` })).toBeVisible();

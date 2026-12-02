@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '../../../content/schema';
+import { EMPTY_GAME } from '../../../data/gameModel';
 import type { SummaryEntry } from '../../../data/progressSchemas';
 import { filterColumns, inactiveStudents, itemTotals, sortRows, studentTotals, weakTopics, type Column, type StudentRow } from './model';
 
@@ -19,7 +20,7 @@ const columns: Column[] = [
   { entry: entry('cards', 'c1', ['python']), assigned: false },
 ];
 const cell = (percent: number, daysAgo: number, extra: Partial<SummaryEntry> = {}): SummaryEntry => ({ type: 'x', percent, completed: percent === 100, timeSpentSec: 60, lastActiveAt: at(daysAgo), ...extra });
-const row = (uid: string, name: string, items: Record<string, SummaryEntry>): StudentRow => ({ uid, name, summary: { items, totalTimeSec: 0, batches: ['b'] } });
+const row = (uid: string, name: string, items: Record<string, SummaryEntry>): StudentRow => ({ uid, name, summary: { items, totalTimeSec: 0, batches: ['b'], game: EMPTY_GAME } });
 
 const ada = row('a', 'Ada', { 'quiz:q1': cell(100, 1, { score: 8, maxScore: 10 }), 'material:m1': cell(50, 3) });
 const bob = row('b', 'Bob', { 'quiz:q1': cell(100, 10, { score: 4, maxScore: 10 }), 'material:m1': cell(100, 10), 'cards:c1': cell(20, 9) });
@@ -43,8 +44,8 @@ describe('dashboard numbers', () => {
   });
 
   it('totals per student and per item, with the period filter', () => {
-    expect(studentTotals(ada, columns)).toEqual({ completion: 50, done: 1, score: 80, timeSec: 120, lastActive: at(1).toDate() });
-    expect(studentTotals(cem, columns)).toEqual({ completion: 0, done: 0, score: undefined, timeSec: 0, lastActive: undefined });
+    expect(studentTotals(ada, columns)).toEqual({ completion: 50, done: 1, score: 80, timeSec: 120, lastActive: at(1).toDate(), streak: 0 });
+    expect(studentTotals(cem, columns)).toEqual({ completion: 0, done: 0, score: undefined, timeSec: 0, lastActive: undefined, streak: 0 });
     expect(itemTotals(columns[0]!, [ada, bob, cem])).toEqual({ opened: 2, completed: 2, score: 60 });
     // Only the last week: Bob's work is older.
     const week = { types: [], assignedOnly: false, from: new Date(NOW - 7 * DAY) };

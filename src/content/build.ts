@@ -1,3 +1,4 @@
+import { BADGES_FILE, parseBadges } from './badges.ts';
 import type { BuiltItem, SourceFile } from './contentType.ts';
 import { datasetRef, DATASETS_DIR, parseDatasets } from './datasets.ts';
 import { hash } from './hash.ts';
@@ -28,7 +29,10 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
     topics: byPath.get(VOCAB_FILES.topics),
   });
 
-  const known = new Set<string>([...Object.values(VOCAB_FILES), ...IGNORED]);
+  const badges = parseBadges(byPath.get(BADGES_FILE), vocab);
+  issues.push(...badges.issues);
+
+  const known = new Set<string>([...Object.values(VOCAB_FILES), BADGES_FILE, ...IGNORED]);
   files.filter((f) => f.path.startsWith(`${DATASETS_DIR}/`)).forEach((f) => known.add(f.path));
   const datasets = new Map([...parseDatasets(files, issues)].map(([id, d]) => [id, datasetRef(d)]));
   const built: BuiltItem[] = [];
@@ -39,6 +43,11 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
     const result = def.build(own, { vocab, datasets });
     issues.push(...result.issues);
     built.push(...result.items);
+  }
+  for (const { id, rule } of badges.badges) {
+    if (rule.type === 'series' && rule.series && !built.some((b) => b.entry.series === rule.series)) {
+      issues.push({ severity: 'warning', file: BADGES_FILE, message: `badge "${id}": no items in series "${rule.series}"` });
+    }
   }
   for (const f of files) {
     if (!known.has(f.path)) issues.push({ severity: 'warning', file: f.path, message: 'ignored: not part of any content type' });
@@ -64,11 +73,12 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   }
   const entries = unique.map((b) => b.entry).sort((a, b) => a.key.localeCompare(b.key));
   const catalog: Catalog = catalogSchema.parse({
-    version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab), JSON.stringify([...datasets.values()])].join('\n')),
+    version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab), JSON.stringify([...datasets.values()]), JSON.stringify(badges.badges)].join('\n')),
     defaultLanguage: vocab.site.defaultLanguage,
     courses: vocab.courses,
     topics: vocab.topics,
     datasets: [...datasets.values()],
+    badges: badges.badges,
     entries,
   });
   outputs.set('catalog.json', JSON.stringify(catalog));

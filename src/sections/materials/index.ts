@@ -13,4 +13,5 @@ export const materialsSection: Section = {
   ],
   nav: { icon: BookOpen, labelKey: 'nav.materials', order: 40 },
   contentTypes: [{ type: 'material', icon: BookOpen, labelKey: 'types.material', href: (id) => `/material/${id}`, listHref: '/material' }],
+  today: async () => (await import('./today')).materialsToday,
 };

@@ -13,4 +13,5 @@ export const warmupsSection: Section = {
   ],
   nav: { icon: SquareTerminal, labelKey: 'nav.warmups', order: 30 },
   contentTypes: [{ type: 'warmup', icon: SquareTerminal, labelKey: 'types.warmup', href: (id) => `/warmups/${id}`, listHref: '/warmups', dashboard: async () => (await import('./Dashboard')).warmupDashboard }],
+  today: async () => (await import('./today')).warmupsToday,
 };

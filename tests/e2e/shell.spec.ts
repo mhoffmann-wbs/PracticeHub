@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test('navigates between sections', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { name: 'Welcome to PracticeHub' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: 'Main navigation' }).filter({ visible: true });
   for (const [label, hash] of [
@@ -24,13 +24,13 @@ test('navigates between sections', async ({ page }) => {
   }
 
   await nav.getByRole('link', { name: 'Home' }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome to PracticeHub' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
 });
 
 test('language and theme persist across reloads', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Switch language to Deutsch' }).click();
-  await expect(page.getByRole('heading', { name: 'Willkommen bei PracticeHub' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 
   // system → light → dark
@@ -39,7 +39,7 @@ test('language and theme persist across reloads', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Willkommen bei PracticeHub' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Heute', level: 1 })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 

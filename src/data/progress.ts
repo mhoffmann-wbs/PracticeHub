@@ -1,10 +1,11 @@
-import { doc, getDoc, increment, onSnapshot, serverTimestamp, writeBatch, type Unsubscribe } from 'firebase/firestore';
+import { deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { z } from 'zod';
 import { createActiveTimer } from './activeTime';
 import { mergeNewest, parseEntries, readCache, writeCache, type Stamped } from './detailsCache';
 import { firebase } from './firebase';
-import { parseSummary, type Summary, type SummaryEntry } from './progressSchemas';
+import { applyPractice } from './gameModel';
+import { EMPTY_SUMMARY, parseSummary, type Summary, type SummaryEntry } from './progressSchemas';
 import { createProgressQueue, type ProgressChange, type ProgressQueue } from './progressQueue';
 import { useSession } from './session';
 
@@ -23,16 +24,36 @@ const emit = () => listeners.forEach((l) => l());
 function watchSummary(uid: string) {
   if (state?.uid === uid) return;
   stopSummary?.();
-  state = { uid, summary: { items: {}, totalTimeSec: 0, batches: [] }, loaded: false };
+  state = { uid, summary: EMPTY_SUMMARY, loaded: false };
   stopSummary = onSnapshot(
     doc(firebase().db, 'summaries', uid),
     (snap) => {
       state = { uid, summary: parseSummary(snap.data()), loaded: true };
       emit();
     },
-    () => undefined,
+    () => {
+      summaryFailed = uid;
+      emit();
+    },
   );
   emit();
+}
+
+let summaryFailed: string | undefined;
+
+/** The student's summary once it has loaded (from Firestore or its local copy); undefined if it can't be read. */
+function loadedSummary(uid: string): Promise<Summary | undefined> {
+  watchSummary(uid);
+  return new Promise((resolve) => {
+    const check = () => {
+      if (state?.uid === uid && state.loaded) resolve(state.summary);
+      else if (summaryFailed === uid || state?.uid !== uid) resolve(undefined);
+      else return false;
+      listeners.delete(check);
+      return true;
+    };
+    if (!check()) listeners.add(check);
+  });
 }
 
 /** The signed-in student's progress per item; empty when signed out or without accounts. */
@@ -50,7 +71,7 @@ export function useProgressSummary(): { loaded: boolean; summary: Summary } {
     () => state,
   );
   return useMemo(
-    () => (snapshot && snapshot.uid === uid ? { loaded: snapshot.loaded, summary: snapshot.summary } : { loaded: !uid, summary: { items: {}, totalTimeSec: 0, batches: [] } }),
+    () => (snapshot && snapshot.uid === uid ? { loaded: snapshot.loaded, summary: snapshot.summary } : { loaded: !uid, summary: EMPTY_SUMMARY }),
     [snapshot, uid],
   );
 }
@@ -72,6 +93,8 @@ async function writeProgress(uid: string, key: string, type: string, change: Pro
   const wasCompleted = summaryEntry?.completed ?? false;
   // completedAt is set once when an item is first completed, and cleared when it is undone.
   const completedAt = change.completed === true ? (wasCompleted ? undefined : serverTimestamp()) : change.completed === false ? null : undefined;
+
+  const game = change.game || completedAt ? await gameFields(uid, key, change, completedAt !== undefined && completedAt !== null) : undefined;
 
   const fields = {
     ...(change.percent !== undefined ? { percent: Math.max(0, Math.min(100, Math.round(change.percent))) } : {}),
@@ -114,17 +137,46 @@ async function writeProgress(uid: string, key: string, type: string, change: Pro
           ...fields,
           ...(change.completed !== undefined ? { completed: change.completed } : {}),
           ...(!exists && change.completed === undefined ? { completed: false, percent: fields.percent ?? 0 } : {}),
+          ...(change.nextDueAt !== undefined ? { nextDueAt: change.nextDueAt } : {}),
           timeSpentSec: increment(addTime),
           lastActiveAt: serverTimestamp(),
         },
       },
       lastActiveAt: serverTimestamp(),
       totalTimeSec: increment(addTime),
+      ...(game ? { game } : {}),
     },
     { merge: true },
   );
   await batch.commit();
   knownItems.add(`${uid}/${key}`);
+}
+
+/**
+ * The summary's game fields after a practice action (merged into summaries/{uid}.game): streak
+ * days, XP (capped per item and day), topic tallies and live sessions. Computed from the loaded
+ * summary, so a write before it has loaded can't reset the streak.
+ */
+async function gameFields(uid: string, key: string, change: ProgressChange, completedNow: boolean) {
+  const summary = await loadedSummary(uid);
+  if (!summary) return undefined;
+  const before = summary.game;
+  const { game: after, gained } = applyPractice(before, key, change.game ?? {}, completedNow, Date.now());
+  const dropped = Object.keys(before.cap).filter((k) => !(k in after.cap));
+  return {
+    ...(gained ? { xp: increment(gained) } : {}),
+    ...(after.days !== before.days ? { days: after.days, best: after.best } : {}),
+    cap: { ...Object.fromEntries(dropped.map((k) => [k, deleteField()])), ...(gained ? { [key]: after.cap[key] } : {}) },
+    ...(change.game?.topics ? { topics: Object.fromEntries(Object.keys(change.game.topics).map((t) => [t, after.topics[t]])) } : {}),
+    ...(change.game?.live ? { live: Object.fromEntries(change.game.live.map((id) => [id, after.live[id]])) } : {}),
+  };
+}
+
+/** Stores badges as earned (summaries/{uid}.game.badges), with the time they were first seen. */
+export async function saveBadges(uid: string, ids: readonly string[]) {
+  if (!ids.length) return;
+  const now = Date.now();
+  await setDoc(doc(firebase().db, 'summaries', uid), { game: { badges: Object.fromEntries(ids.map((id) => [id, now])) } }, { merge: true });
 }
 
 let queue: { uid: string; queue: ProgressQueue } | undefined;
@@ -226,6 +278,35 @@ export function useCachedDetails<T extends Stamped>(key: string, schema: z.ZodTy
     [uid, key, schema],
   );
   return { loaded: stored.loaded, values, save };
+}
+
+/**
+ * Several items' details, entry by entry, from the account and this browser's copy (read only,
+ * like useCachedDetails); undefined while loading. For overviews such as the Today page.
+ */
+export function useCachedDetailsOf<T extends Stamped>(keys: readonly string[], schema: z.ZodType<T>): Record<string, Record<string, T>> | undefined {
+  const session = useSession();
+  const uid = session.status === 'signedIn' ? session.user.uid : undefined;
+  const id = `${uid}|${keys.join(',')}`;
+  const [state, setState] = useState<{ id: string; values: Record<string, Record<string, T>> }>();
+  useEffect(() => {
+    if (!uid) return;
+    let cancelled = false;
+    const list = id.slice(id.indexOf('|') + 1).split(',').filter(Boolean);
+    void Promise.all(
+      list.map((key) =>
+        getDoc(doc(firebase().db, 'progress', uid, 'items', key))
+          .then((snap) => snap.data()?.details as Record<string, unknown> | undefined)
+          .catch(() => undefined)
+          .then((details) => [key, mergeNewest(parseEntries(details, schema), readCache(uid, key, schema))] as const),
+      ),
+    ).then((entries) => !cancelled && setState({ id, values: Object.fromEntries(entries) }));
+    return () => {
+      cancelled = true;
+    };
+  }, [uid, id, schema]);
+  if (!uid) return {};
+  return state?.id === id ? state.values : undefined;
 }
 
 const INTERACTIONS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'] as const;

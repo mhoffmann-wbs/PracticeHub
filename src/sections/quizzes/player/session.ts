@@ -31,6 +31,9 @@ export type Feedback = AttemptState['feedback'];
 
 const storageKey = (contentKey: string) => `attempt.${contentKey}`;
 
+/** The attempt under way in this browser, unchecked against the quiz (for the Today page). */
+export const savedAttempt = (contentKey: string) => readStored(storageKey(contentKey), attemptStateSchema);
+
 export function loadAttemptState(quiz: LoadedQuiz): AttemptState | undefined {
   const state = readStored(storageKey(quiz.contentKey), attemptStateSchema);
   // Drop saved attempts whose questions no longer exist (the quiz was edited).

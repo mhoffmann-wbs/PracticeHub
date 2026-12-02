@@ -14,6 +14,7 @@ import { useBatchAssignments } from '../../../data/assignments';
 import type { Attempt } from '../../../data/attempts';
 import { useBatch } from '../../../data/batches';
 import { useStudentDetail, type ProgressDoc, type StudentDetail } from '../../../data/dashboard';
+import type { Game } from '../../../data/gameModel';
 import type { Batch } from '../../../data/schemas';
 import { Card } from '../../../ui/Card';
 import { Skeleton } from '../../../ui/Skeleton';
@@ -46,14 +47,14 @@ function Loader({ catalog, batchId, uid }: { catalog: Catalog; batchId: string; 
 }
 
 /** The student's item documents as a summary-like row, for the dashboard's numbers. */
-function rowOf(uid: string, name: string, progress: readonly ProgressDoc[]): StudentRow {
+function rowOf(uid: string, name: string, progress: readonly ProgressDoc[], game: Game): StudentRow {
   const items = Object.fromEntries(
     progress.map((p) => [
       p.contentKey,
       { type: p.type, percent: p.percent, completed: p.completedAt !== null, ...(p.score !== undefined ? { score: p.score } : {}), ...(p.maxScore !== undefined ? { maxScore: p.maxScore } : {}), timeSpentSec: p.timeSpentSec, lastActiveAt: p.lastActiveAt },
     ]),
   );
-  return { uid, name, summary: { items, totalTimeSec: progress.reduce((n, p) => n + p.timeSpentSec, 0), batches: [] } };
+  return { uid, name, summary: { items, totalTimeSec: progress.reduce((n, p) => n + p.timeSpentSec, 0), batches: [], game } };
 }
 
 type Event = { at: number; kind: 'opened' | 'completed' | 'attempt'; title: string; detail?: string };
@@ -66,7 +67,7 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
   const columns = useColumns(catalog, assignments);
   const name = detail.profile?.displayName ?? uid;
   usePageTitle(name);
-  const row = useMemo(() => rowOf(uid, name, detail.progress), [uid, name, detail.progress]);
+  const row = useMemo(() => rowOf(uid, name, detail.progress, detail.game), [uid, name, detail.progress, detail.game]);
   const totals = studentTotals(row, columns);
   const entries = new Map(catalog.entries.map((e) => [e.key, e]));
   const titleOf = (key: string, fallback?: string) => entries.get(key)?.title ?? fallback ?? key;
@@ -171,6 +172,13 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
         <div>
           <dt>{t('progress.lastActive')}</dt>
           <dd>{totals.lastActive ? date(totals.lastActive.getTime()) : t('batchProgress.never')}</dd>
+        </div>
+        <div>
+          <dt>{t('game.streak')}</dt>
+          <dd>
+            {t('game.days', { count: totals.streak })}
+            {detail.game.best > totals.streak && <span className={styles.muted}> · {t('game.bestStreak', { count: detail.game.best })}</span>}
+          </dd>
         </div>
       </dl>
 

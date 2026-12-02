@@ -1,0 +1,103 @@
+.stats {
+  margin-bottom: var(--space-6);
+}
+
+.statList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+
+.stat {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.stat dt {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.stat dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.flame {
+  color: var(--muted);
+}
+
+.stat[data-active] .flame {
+  color: var(--warn);
+}
+
+.zap {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-s);
+  margin: 0;
+}
+
+.newBadge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+  color: var(--good);
+}
+
+.badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.badge {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.badge:not([data-earned]) {
+  background: var(--surface-2);
+}
+
+.badgeIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.badge[data-earned] .badgeIcon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badgeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}

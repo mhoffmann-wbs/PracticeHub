@@ -1,4 +1,5 @@
 import type { CatalogEntry } from '../../../content/schema';
+import { localDay, streakOf } from '../../../data/gameModel';
 import type { Summary, SummaryEntry } from '../../../data/progressSchemas';
 
 // The instructor dashboard's numbers (docs/plan/12-instructor-dashboard.md), computed from the
@@ -76,9 +77,11 @@ export interface StudentTotals {
   score?: number;
   timeSec: number;
   lastActive?: Date;
+  /** Current streak in days. */
+  streak: number;
 }
 
-export function studentTotals(row: StudentRow, columns: readonly Column[], f: Filters = NO_FILTERS): StudentTotals {
+export function studentTotals(row: StudentRow, columns: readonly Column[], f: Filters = NO_FILTERS, today = localDay(Date.now())): StudentTotals {
   const cells = columns.map((c) => cellOf(row, c.entry.key, f));
   return {
     completion: round1(mean(cells.map((c) => c?.percent ?? 0))) ?? 0,
@@ -86,6 +89,7 @@ export function studentTotals(row: StudentRow, columns: readonly Column[], f: Fi
     score: round1(mean(cells.flatMap((c) => scorePercent(c) ?? []))),
     timeSec: cells.reduce((sum, c) => sum + (c?.timeSpentSec ?? 0), 0),
     lastActive: lastActivity(row),
+    streak: streakOf(row.summary.game.days, today).current,
   };
 }
 

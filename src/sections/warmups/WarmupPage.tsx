@@ -8,6 +8,7 @@ import { CatalogItem } from '../../catalog/CatalogItem';
 import { useContentItem, useVocabulary } from '../../catalog/useCatalog';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { warmupItemSchema, type DatasetRef, type WarmupItem } from '../../content/warmups/model';
+import { XP } from '../../data/gameModel';
 import { useActiveTime, useCachedDetails, useItemProgress } from '../../data/progress';
 import { repoUrl, REPO } from '../../publish/config';
 import { sqlRunner, type RunOutcome, type SqlTableInfo } from '../../runners';
@@ -152,9 +153,12 @@ function WarmupBody({ item, version }: { item: WarmupItem; version: string }) {
 
   const update = useCallback(
     (taskId: string, patch: Partial<TaskProgress>, explicit = false) => {
-      const next = stored.save(taskId, { solved: false, attempts: 0, viewed: false, ...progress[taskId], ...patch });
+      const before = progress[taskId];
+      const next = stored.save(taskId, { solved: false, attempts: 0, viewed: false, ...before, ...patch });
       const done = solvedIn(required, { ...progress, [taskId]: next });
-      report({ details: { [taskId]: next }, percent: required.length ? Math.round((done / required.length) * 100) : 100, completed: done === required.length });
+      // Running a check is practice; solving a task for the first time earns XP.
+      const game = next.solved && !before?.solved ? { xp: XP.task } : next.attempts > (before?.attempts ?? 0) ? { practice: true } : undefined;
+      report({ details: { [taskId]: next }, percent: required.length ? Math.round((done / required.length) * 100) : 100, completed: done === required.length, ...(game ? { game } : {}) });
       if (explicit) flush();
     },
     [progress, stored, required, report, flush],

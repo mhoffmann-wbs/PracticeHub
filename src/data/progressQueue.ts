@@ -1,3 +1,5 @@
+import { mergeGameChanges, type GameChange } from './gameModel';
+
 // Collects progress changes per item and writes them at most once per interval, so a student
 // generates few Firestore writes (docs/architecture.md, "Quotas"). Pure logic: the Firestore
 // writer is passed in, which keeps this testable with fake timers.
@@ -13,11 +15,17 @@ export interface ProgressChange {
   details?: Record<string, unknown>;
   /** Seconds of active time to add. */
   addTimeSec?: number;
+  /** Practice for streaks and XP (completing an item adds its XP by itself). */
+  game?: GameChange;
+  /** Flashcard packs: when the next card is due (ms), kept in the summary. */
+  nextDueAt?: number | null;
 }
 
 export function mergeChanges(a: ProgressChange, b: ProgressChange): ProgressChange {
   const merged: ProgressChange = { ...a, ...b, addTimeSec: (a.addTimeSec ?? 0) + (b.addTimeSec ?? 0) };
   if (a.details || b.details) merged.details = { ...a.details, ...b.details };
+  const game = mergeGameChanges(a.game, b.game);
+  if (game) merged.game = game;
   return merged;
 }
 

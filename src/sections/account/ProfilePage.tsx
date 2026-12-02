@@ -13,6 +13,7 @@ import { Card } from '../../ui/Card';
 import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { Checkbox, Field, FormError, FormStack, Input } from '../../ui/Field';
+import { GameCard } from '../home/game';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
 import styles from './ProfilePage.module.css';
@@ -29,6 +30,7 @@ export function ProfilePage() {
     <div className={styles.page}>
       <h1>{t('account.profile')}</h1>
       <ProfileCard session={session} />
+      {session.role === 'student' && <GameCard />}
       <BatchesCard session={session} />
       <GitHubCard session={session} />
       <PasswordCard />

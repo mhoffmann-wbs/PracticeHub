@@ -3,32 +3,40 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useNavEntries } from '../../app/SectionsContext';
 import { usePageTitle } from '../../app/usePageTitle';
+import { useSession } from '../../data/session';
 import { Card } from '../../ui/Card';
+import { Skeleton } from '../../ui/Skeleton';
 import styles from './HomePage.module.css';
 
-// Home is part of the initial bundle; the strip reads progress (Firebase), so it loads on demand.
-const AssignedStrip = lazy(async () => ({ default: (await import('../../catalog/AssignedStrip')).AssignedStrip }));
+// Home is part of the initial bundle; Today reads progress (Firebase), so it loads on demand.
+const Today = lazy(async () => ({ default: (await import('./TodayView')).Today }));
 
-// First version of Home: a welcome and one card per section. Step 13 turns it into the Today page.
+/** The Today page: what to practise now (for signed-in users), then one card per section. */
 export function HomePage() {
   const { t } = useTranslation();
   usePageTitle();
+  const session = useSession();
   const entries = useNavEntries().filter((entry) => entry.id !== 'home');
+  const signedIn = session.status === 'signedIn';
+  const name = signedIn ? session.profile?.displayName || session.user.displayName : '';
 
   return (
     <>
-      <h1>{t('home.title')}</h1>
-      <p className={styles.lead}>{t('home.lead')}</p>
-      <Suspense fallback={null}>
-        <AssignedStrip />
-      </Suspense>
+      <h1>{signedIn ? t('today.title') : t('home.title')}</h1>
+      <p className={styles.lead}>{!signedIn ? t('home.lead') : name ? t('today.lead', { name }) : t('today.leadNoName')}</p>
+      {signedIn && (
+        <Suspense fallback={<Skeleton lines={6} height={20} />}>
+          <Today />
+        </Suspense>
+      )}
+      <h2 className={signedIn ? styles.explore : 'visually-hidden'}>{t('today.explore')}</h2>
       <ul className={styles.grid}>
         {entries.map((entry) => (
           <Card as="li" interactive key={entry.id} className={styles.card}>
             <entry.icon size={28} className={styles.icon} aria-hidden="true" />
-            <h2 className={styles.cardTitle}>
+            <h3 className={styles.cardTitle}>
               <Link to={entry.to}>{t(entry.labelKey)}</Link>
-            </h2>
+            </h3>
             <p className={styles.cardText}>{t(`home.sections.${entry.id}`, { defaultValue: '' })}</p>
           </Card>
         ))}

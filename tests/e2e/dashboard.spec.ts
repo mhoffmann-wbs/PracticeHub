@@ -37,7 +37,7 @@ test('an instructor follows a class of 30: overview, students, items, weak topic
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).first().click()]);
   const csv = readFileSync((await download.path())!, 'utf8');
   expect(csv.charCodeAt(0)).toBe(0xfeff);
-  expect(csv.split('\r\n')[0]).toMatch(/^\uFEFFDisplay name;Completion;Done;Score;Minutes;Last active;Quiz: Unsupervised learning and clustering \(%\)/);
+  expect(csv.split('\r\n')[0]).toMatch(/^\uFEFFDisplay name;Completion;Done;Score;Minutes;Last active;Streak;Quiz: Unsupervised learning and clustering \(%\)/);
   expect(csv.split('\r\n')).toHaveLength(31);
 
   // An item across the batch: per-question results.

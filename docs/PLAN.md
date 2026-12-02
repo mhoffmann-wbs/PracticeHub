@@ -53,7 +53,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 10 | [Warmups: SQL](plan/10-warmups-sql.md) | done ✅ |
 | 11 | [Warmups: Python](plan/11-warmups-python.md) | done ✅ |
 | 12 | [Instructor dashboard](plan/12-instructor-dashboard.md) | done ✅ |
-| 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | open |
+| 13 | [Today page, streaks, XP and badges](plan/13-today-gamification.md) | done ✅ |
 | 14 | [Report a problem](plan/14-report-problem.md) | open |
 | 15 | [Live voice, video and chat](plan/15-live-av-chat.md) | open |
 
@@ -85,3 +85,5 @@ Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel
 - Instructor-promoted student quizzes (a student's shared quiz turned into a PR).
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
+- Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
+- A short celebration when a badge is earned while practising (today it shows on Today and the profile).

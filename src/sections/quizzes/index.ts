@@ -18,4 +18,5 @@ export const quizzesSection: Section = {
   ],
   nav: { icon: ListChecks, labelKey: 'nav.quizzes', order: 10 },
   contentTypes: [{ type: 'quiz', icon: ListChecks, labelKey: 'types.quiz', href: (id) => `/quizzes/${id}`, listHref: '/quizzes', dashboard: async () => (await import('./Dashboard')).quizDashboard }],
+  today: async () => (await import('./today')).quizzesToday,
 };

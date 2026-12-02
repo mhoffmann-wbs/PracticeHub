@@ -51,13 +51,13 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
 
   const csvRows = (): CsvCell[][] => {
     const scored = new Set(shown.filter((c) => rows.some((r) => scorePercent(cellOf(r, c.entry.key, filters)) !== undefined)).map((c) => c.entry.key));
-    const header = [t('account.displayName'), t('dashboard.completion'), t('dashboard.done'), t('dashboard.score'), t('dashboard.minutes'), t('progress.lastActive')];
+    const header = [t('account.displayName'), t('dashboard.completion'), t('dashboard.done'), t('dashboard.score'), t('dashboard.minutes'), t('progress.lastActive'), t('game.streak')];
     for (const c of shown) header.push(`${typeName(c.entry.type)}: ${c.entry.title} (%)`, ...(scored.has(c.entry.key) ? [`${c.entry.title} (${t('dashboard.score')} %)`] : []));
     return [
       header,
       ...rows.map((r) => {
         const tot = totals.get(r.uid)!;
-        const cells: CsvCell[] = [r.name, tot.completion, tot.done, tot.score, Math.round(tot.timeSec / 60), tot.lastActive?.toISOString().slice(0, 10)];
+        const cells: CsvCell[] = [r.name, tot.completion, tot.done, tot.score, Math.round(tot.timeSec / 60), tot.lastActive?.toISOString().slice(0, 10), tot.streak];
         for (const c of shown) {
           const cell = cellOf(r, c.entry.key, filters);
           cells.push(cell?.percent ?? 0, ...(scored.has(c.entry.key) ? [scorePercent(cell)] : []));
@@ -151,6 +151,9 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
                   <th scope="col" rowSpan={2}>
                     {t('progress.lastActive')}
                   </th>
+                  <th scope="col" rowSpan={2}>
+                    {t('game.streak')}
+                  </th>
                   {groups.map((g) => (
                     <th key={g.type} scope="colgroup" colSpan={g.count} className={styles.group}>
                       {typeName(g.type)}
@@ -180,6 +183,7 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
                       <td data-number>{percentOf(tot.score)}</td>
                       <td data-number>{formatDuration(tot.timeSec, t)}</td>
                       <td>{tot.lastActive ? formatRelative(tot.lastActive, i18n.language, now) : <span className={styles.muted}>{t('batchProgress.never')}</span>}</td>
+                      <td data-number>{tot.streak ? t('game.days', { count: tot.streak }) : <span className={styles.muted}>–</span>}</td>
                       {shown.map((c) => {
                         const cell = cellOf(r, c.entry.key, filters);
                         const score = scorePercent(cell);
@@ -214,6 +218,7 @@ export function Overview({ catalog, batchId, columns, data, reload }: { catalog:
                   <td data-number>{percentOf(average(rows.map((r) => totals.get(r.uid)!.completion)))}</td>
                   <td data-number>{percentOf(average(rows.flatMap((r) => totals.get(r.uid)!.score ?? [])))}</td>
                   <td data-number>{formatDuration(rows.reduce((n, r) => n + totals.get(r.uid)!.timeSec, 0), t)}</td>
+                  <td />
                   <td />
                   {shown.map((c) => {
                     const it = itemTotals(c, rows, filters);

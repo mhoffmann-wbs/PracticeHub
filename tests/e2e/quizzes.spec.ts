@@ -53,6 +53,19 @@ test('a library quiz: check, pause and continue, submit, review, history and pro
 
   const saved = await asAdmin(async (db) => (await getDocs(query(collection(db, 'attempts'), where('title', '==', QUIZ)))).docs.map((d) => d.data()));
   expect(saved.some((a) => a.points === 1 && a.maxPoints === 22 && a.answered === 1)).toBe(true);
+
+  // Today: the practice started a streak, earned XP (one right answer: 5, the finished quiz: 20) and the first badge.
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+  await expect(page.getByText('You practised today.')).toBeVisible();
+  await expect(page.getByText('XP today').locator('..')).toContainText('25');
+  await expect(page.getByText('New badge: First quiz')).toBeVisible();
+  await page.goto('./#/account/profile');
+  const game = page.getByRole('region', { name: 'Streaks, XP and badges' });
+  await expect(game.getByRole('listitem').filter({ hasText: 'First quiz' })).toContainText('Earned');
+  await game.getByRole('checkbox', { name: 'Show streaks, XP and badges' }).uncheck();
+  await page.goto('./#/');
+  await expect(page.getByText('XP today')).toBeHidden();
 });
 
 test('own quizzes: build in the editor, play, share as a link', async ({ page, context }) => {
