@@ -38,6 +38,9 @@ export const warmupType: ContentTypeDef = {
       meta.topics.forEach((t, i) => {
         if (!topicIds.has(t)) issues.push({ severity: 'error', file: file.path, line: lineOf(['topics', i]), message: `unknown topic "${t}" (add it to topics.yml)` });
       });
+      if (meta.set && !ctx.vocab.sets.some((st) => st.id === meta.set)) {
+        issues.push({ severity: 'error', file: file.path, line: lineOf(['set']), message: `unknown set "${meta.set}" (add it to sets.yml)` });
+      }
       const dataset = meta.dataset ? ctx.datasets.get(meta.dataset) : undefined;
       if (meta.dataset && !dataset) issues.push({ severity: 'error', file: file.path, line: lineOf(['dataset']), message: `unknown dataset "${meta.dataset}" (content/datasets/)` });
       if (meta.language === 'sql' && dataset?.kind === 'files') issues.push({ severity: 'error', file: file.path, line: lineOf(['dataset']), message: `dataset "${dataset.id}" has data files, not a database: only Python warmups can use it` });
@@ -65,6 +68,7 @@ export const warmupType: ContentTypeDef = {
           count: warmup.tasks.length,
           minutes: Math.max(5, warmup.tasks.length * 5),
           source: file.path,
+          ...(meta.set ? { set: meta.set } : {}),
           ...(meta.series ? { series: meta.series } : {}),
           ...(meta.dataset ? { dataset: meta.dataset } : {}),
           ...(meta.order !== undefined ? { order: meta.order } : {}),

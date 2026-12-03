@@ -14,8 +14,9 @@ import styles from './Warmups.module.css';
 
 const WARMUP_TYPES = ['warmup'];
 
-/** Warmups of a series in their order, then everything else as usual. */
+/** Grouped by set, then warmups of a series in their order, then everything else as usual. */
 const bySeries = (a: CatalogEntry, b: CatalogEntry) =>
+  (a.set ?? '￿').localeCompare(b.set ?? '￿') ||
   (a.series ?? '￿').localeCompare(b.series ?? '￿') || (a.order ?? 0) - (b.order ?? 0) || compareEntries(a, b);
 
 export function WarmupsPage() {

@@ -54,6 +54,7 @@ function WarmupView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry 
           {entry.topics.map((topic) => (
             <Tag key={topic}>{vocab.topicName(topic)}</Tag>
           ))}
+          {entry.set && <Tag color="var(--accent)">{vocab.setName(entry.set)}</Tag>}
         </>
       }
       actions={

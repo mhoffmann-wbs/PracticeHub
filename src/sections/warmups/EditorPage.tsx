@@ -11,16 +11,16 @@ import { WithCatalog } from '../../catalog/WithCatalog';
 import { addMissingHeadingIds } from '../../content/ids';
 import { slugify, splitFrontMatter } from '../../content/markdown';
 import type { Catalog, CatalogEntry } from '../../content/schema';
-import type { Topic } from '../../content/vocabSchema';
+import type { ContentSet, Topic } from '../../content/vocabSchema';
 import { DEFAULT_TIMEOUT, newTaskId, type CodeLanguage, type WarmupMeta } from '../../content/warmups/model';
 import { parseWarmup } from '../../content/warmups/parse';
 import { serializeWarmupFrontMatter } from '../../content/warmups/serialize';
 import { readStored, writeStored } from '../../lib/storage';
-import { ConnectGitHub, GitHubLoadError, NewTopicForm, selectInSource, useGitHubFile, useReportLink } from '../../publish/editorParts';
+import { ConnectGitHub, GitHubLoadError, NewSetForm, NewTopicForm, selectInSource, useGitHubFile, useReportLink } from '../../publish/editorParts';
 import type { FileChange, GitHub } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
-import { topicsYamlAppend, validateContentFile } from '../../publish/validate';
+import { setsYamlAppend, topicsYamlAppend, validateContentFile } from '../../publish/validate';
 import { pythonRunner, RunTimeout, sqlRunner } from '../../runners';
 import { verifyPythonSolutions } from '../../runners/pythonCore';
 import { Button } from '../../ui/Button';
@@ -160,6 +160,8 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
   }, [reported]);
   const [customId, setCustomId] = useState<string | undefined>(editing || initial.meta.id ? initial.meta.id : undefined);
   const [newTopics, setNewTopics] = useState<Topic[]>([]);
+  // A set added in this pull request; it goes into sets.yml only while the warmup still uses it.
+  const [newSet, setNewSet] = useState<ContentSet>();
   const [problems, setProblems] = useState<string[]>([]);
   const [checks, setChecks] = useState<SolutionCheck[]>();
   const [checking, setChecking] = useState(false);
@@ -178,6 +180,7 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
   const setMeta = (patch: Partial<WarmupMeta>) => setMetaState((m) => ({ ...m, ...patch }));
   const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((x) => x !== value));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
+  const allSets = newSet ? [...vocab.sets, { id: newSet.id, name: newSet.name.en }] : vocab.sets;
   const dataset = catalog.datasets.find((d) => d.id === meta.dataset) ?? null;
   // SQL needs a database; Python reads any dataset's files.
   const datasets = catalog.datasets.filter((d) => meta.language === 'python' || d.kind === 'sqlite');
@@ -255,7 +258,7 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
     if (!meta.courses.length) found.push(t('editor.needsCourse'));
     if (!found.length) {
       found.push(
-        ...validateContentFile(filePath, withIds(text), catalog, newTopics)
+        ...validateContentFile(filePath, withIds(text), catalog, newTopics, newSet ? [newSet] : [])
           .filter((i) => i.severity === 'error')
           .map((i) => (i.line ? t('editor.lineIssue', { line: i.line, message: i.message }) : i.message)),
       );
@@ -273,6 +276,11 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
       const topics = await github.getFile('content/topics.yml');
       files.push({ path: 'content/topics.yml', content: topicsYamlAppend(topics?.text ?? '', newTopics) });
       changes.push(`New topic(s): ${newTopics.map((tp) => tp.id).join(', ')}.`);
+    }
+    if (newSet && meta.set === newSet.id) {
+      const sets = await github.getFile('content/sets.yml');
+      files.push({ path: 'content/sets.yml', content: setsYamlAppend(sets?.text ?? '', [newSet]) });
+      changes.push(`New set: ${newSet.id}.`);
     }
     return { files, changes };
   };
@@ -397,6 +405,18 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
               </Select>
             )}
           </Field>
+          <Field label={t('catalog.filter.set')} hint={t('editor.setHint')}>
+            {(p) => (
+              <Select {...p} value={meta.set ?? ''} onChange={(e) => setMeta({ set: e.target.value || undefined })}>
+                <option value="">{t('editor.noSet')}</option>
+                {allSets.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           <Field label={t('warmupEditor.series')} hint={t('warmupEditor.seriesHint')}>
             {(p) => <Input {...p} value={meta.series ?? ''} onChange={(e) => setMeta({ series: slugify(e.target.value) || undefined })} />}
           </Field>
@@ -412,6 +432,25 @@ function WarmupEditor({ catalog, path, sha, source }: { catalog: Catalog; path?:
             )}
           </Field>
         </div>
+        {newSet ? (
+          <p className={styles.muted}>
+            {t('editor.newSetPending', { name: newSet.name.en, id: newSet.id })}{' '}
+            <Button size="s" variant="ghost" icon={<X size={14} />} onClick={() => {
+              setNewSet(undefined);
+              if (meta.set === newSet.id) setMeta({ set: undefined });
+            }}>
+              {t('editor.removeTopic')}
+            </Button>
+          </p>
+        ) : (
+          <NewSetForm
+            taken={vocab.sets.map((st) => st.id)}
+            onAdd={(set) => {
+              setNewSet(set);
+              setMeta({ set: set.id });
+            }}
+          />
+        )}
       </Card>
 
       <Field label={t('warmupEditor.tasks')} hint={t('warmupEditor.tasksHint')}>

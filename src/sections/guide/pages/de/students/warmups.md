@@ -1,6 +1,6 @@
 # Warm-ups
 
-Warm-ups sind kurze SQL- oder Python-Übungen, die direkt in deinem Browser auf echten Daten laufen. Du schreibst Code, führst ihn aus und vergleichst ihn mit der Musterlösung. Öffne [Warm-ups](#/warmups), um die Liste zu sehen.
+Warm-ups sind kurze SQL- oder Python-Übungen, die direkt in deinem Browser auf echten Daten laufen. Du schreibst Code, führst ihn aus und vergleichst ihn mit der Musterlösung. Öffne [Warm-ups](#/warmups), um die Liste zu sehen. Gehören Warm-ups zu einem **Set**, etwa die Warm-ups eines Kurses, kannst du die Liste danach filtern.
 
 ## So sieht ein Warm-up aus
 

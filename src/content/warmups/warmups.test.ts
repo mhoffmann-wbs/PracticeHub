@@ -125,6 +125,18 @@ describe('warmups', () => {
     const unknown = buildContent([...vocab, { path: 'warmups/x.md', text: WARMUP.replace('dataset: museum', 'dataset: zoo') }]);
     expect(unknown.issues.map(formatIssue)).toEqual(['warmups/x.md:6: unknown dataset "zoo" (content/datasets/)']);
   });
+
+  it('joins a set from sets.yml, round-trips it and reports unknown sets', () => {
+    const inSet = WARMUP.replace('series: sql-warmups', 'set: drills\nseries: sql-warmups');
+    const { warmup } = parseWarmup(inSet, 'warmups/sql-2.md');
+    expect(warmup?.meta.set).toBe('drills');
+    expect(serializeWarmup(warmup!)).toBe(inSet);
+    const sets = { path: 'sets.yml', text: '- id: drills\n  name: { en: Drills, de: Übungen }\n' };
+    const result = buildContent([...vocab, sets, { path: 'warmups/sql-2.md', text: inSet }]);
+    expect(result.issues.map(formatIssue)).toEqual([]);
+    expect(result.catalog?.entries).toEqual([expect.objectContaining({ set: 'drills', series: 'sql-warmups', order: 2 })]);
+    expect(buildContent([...vocab, { path: 'warmups/sql-2.md', text: inSet }]).issues.map(formatIssue)).toEqual(['warmups/sql-2.md:7: unknown set "drills" (add it to sets.yml)']);
+  });
 });
 
 const PYTHON = `---

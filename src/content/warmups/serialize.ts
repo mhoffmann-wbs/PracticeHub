@@ -17,6 +17,7 @@ export function serializeWarmupFrontMatter(meta: WarmupMeta): string {
   if (meta.authors.length) lines.push(`authors: ${list(meta.authors)}`);
   if (meta.language !== 'sql') lines.push(`language: ${meta.language}`);
   if (meta.dataset) lines.push(`dataset: ${meta.dataset}`);
+  if (meta.set) lines.push(`set: ${meta.set}`);
   if (meta.series) lines.push(`series: ${meta.series}`);
   if (meta.order !== undefined) lines.push(`order: ${meta.order}`);
   if (meta.packages.length) lines.push(`packages: ${list(meta.packages)}`);
