@@ -74,12 +74,12 @@ async function addInstructor(login: string) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [command, arg] = process.argv.slice(2);
+  const [command, arg, value] = process.argv.slice(2);
   if (command === 'build' && arg === '--test') {
     writeFileSync('firestore.test.rules', header + renderRules(readFileSync('scripts/rules/firestore.rules.tmpl', 'utf8'), TEST_INSTRUCTOR_GITHUB_IDS));
     console.log('wrote firestore.test.rules');
   } else if (command === 'build' && arg === '--org') {
-    const org = process.argv[5] ?? '';
+    const org = value ?? '';
     const ids = await orgMemberIds(org);
     writeFileSync('firestore.rules', productionRules(ids));
     console.log(`wrote firestore.rules with ${ids.length} members of ${org}`);
