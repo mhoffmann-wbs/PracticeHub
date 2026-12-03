@@ -14,7 +14,8 @@
     "progress": "Progress",
     "publishing": "Publishing",
     "live": "Live",
-    "reports": "Reports"
+    "reports": "Reports",
+    "guide": "Guide"
   },
   "topbar": {
     "search": "Search",
@@ -1754,5 +1755,17 @@
     "winners": "Bingo! {{names}}",
     "withLines_one": "{{name}} ({{count}} line)",
     "withLines_other": "{{name}} ({{count}} lines)"
+  },
+  "guide": {
+    "title": "Guide",
+    "lead": "How PracticeHub works, one page per feature, with examples of what you will see.",
+    "students": "For students",
+    "studentsLead": "Practise with quizzes, flashcards and warmups, join live sessions and follow your progress.",
+    "instructors": "For instructors",
+    "instructorsLead": "Run batches, share and write content, host live quizzes and games, and follow your students.",
+    "contents": "Contents",
+    "pager": "Previous and next page",
+    "example": "Example",
+    "exampleMissing": "This example is not available."
   }
 }

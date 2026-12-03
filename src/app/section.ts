@@ -20,6 +20,8 @@ export interface SectionNav {
    * Part of the initial bundle, so it must stay light (no Firebase).
    */
   badge?: ComponentType;
+  /** 'top' shows the entry as an icon button in the top bar instead of the side and bottom navigation. */
+  placement?: 'top';
 }
 
 /**

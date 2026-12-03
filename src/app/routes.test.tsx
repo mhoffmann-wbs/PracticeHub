@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FlaskConical } from 'lucide-react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -40,8 +40,16 @@ describe('section registry', () => {
   it('orders entries and hides those for other roles', () => {
     const instructorOnly: Section = { ...labSection, id: 'staff', nav: { ...labSection.nav!, order: 1, roles: ['instructor'] } };
     const all = [...sections, labSection, instructorOnly];
-    expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials', 'progress']);
+    expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials', 'progress', 'guide']);
     expect(navEntries(all, 'instructor').map((e) => e.id)).toContain('staff');
+  });
+
+  it('shows top-bar entries in the top bar only', () => {
+    cleanup();
+    renderApp([...sections, { ...labSection, nav: { ...labSection.nav!, placement: 'top' } }]);
+    const [sideNav] = screen.getAllByRole('navigation', { name: 'Main navigation' });
+    expect(within(sideNav!).queryByRole('link', { name: 'nav.lab' })).toBeNull();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'nav.lab' })).toBeInTheDocument();
   });
 
   it('shows the not-found page for unknown paths', () => {

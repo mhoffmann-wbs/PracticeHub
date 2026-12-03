@@ -1,0 +1,56 @@
+import { GraduationCap, Presentation } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { roleOf } from '../../app/Shell';
+import { usePageTitle } from '../../app/usePageTitle';
+import { useSession } from '../../data/session';
+import { Card } from '../../ui/Card';
+import { Skeleton } from '../../ui/Skeleton';
+import { AUDIENCES, type Audience } from './pages';
+import { useTutorial } from './useGuide';
+import styles from './Guide.module.css';
+
+const ICONS = { students: GraduationCap, instructors: Presentation };
+
+export function GuideIndexPage() {
+  const { t } = useTranslation();
+  usePageTitle(t('guide.title'));
+  // Instructors see their tutorial first.
+  const audiences = roleOf(useSession()) === 'instructor' ? [...AUDIENCES].reverse() : AUDIENCES;
+  return (
+    <>
+      <h1>{t('guide.title')}</h1>
+      <p className="lead">{t('guide.lead')}</p>
+      <div className={styles.tutorials}>
+        {audiences.map((audience) => (
+          <Tutorial key={audience} audience={audience} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Tutorial({ audience }: { audience: Audience }) {
+  const { t } = useTranslation();
+  const pages = useTutorial(audience);
+  const Icon = ICONS[audience];
+  return (
+    <Card as="section" className={styles.tutorial}>
+      <h2>
+        <Icon size={22} aria-hidden="true" /> {t(`guide.${audience}`)}
+      </h2>
+      <p className={styles.muted}>{t(`guide.${audience}Lead`)}</p>
+      {pages ? (
+        <ol>
+          {pages.map((p) => (
+            <li key={p.id}>
+              <Link to={`/guide/${audience}/${p.id}`}>{p.title}</Link>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <Skeleton lines={6} />
+      )}
+    </Card>
+  );
+}

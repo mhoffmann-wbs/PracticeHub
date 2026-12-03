@@ -14,7 +14,8 @@
     "progress": "Fortschritt",
     "publishing": "Veröffentlichen",
     "live": "Live",
-    "reports": "Meldungen"
+    "reports": "Meldungen",
+    "guide": "Anleitung"
   },
   "topbar": {
     "search": "Suche",
@@ -1754,5 +1755,17 @@
     "winners": "Bingo! {{names}}",
     "withLines_one": "{{name}} ({{count}} Reihe)",
     "withLines_other": "{{name}} ({{count}} Reihen)"
+  },
+  "guide": {
+    "title": "Anleitung",
+    "lead": "So funktioniert PracticeHub: eine Seite pro Funktion, mit Beispielen dafür, was du sehen wirst.",
+    "students": "Für Studierende",
+    "studentsLead": "Übe mit Quizzen, Karteikarten und Warmups, nimm an Live-Sessions teil und verfolge deinen Fortschritt.",
+    "instructors": "Für Lehrkräfte",
+    "instructorsLead": "Verwalte Batches, teile und schreibe Inhalte, leite Live-Quizze und Spiele und behalte deine Studierenden im Blick.",
+    "contents": "Inhalt",
+    "pager": "Vorherige und nächste Seite",
+    "example": "Beispiel",
+    "exampleMissing": "Dieses Beispiel ist nicht verfügbar."
   }
 }

@@ -1,0 +1,48 @@
+# Creating and publishing content
+
+All practice content lives as files in the `content/` folder of the project's GitHub repository: Markdown with a small YAML header for quizzes, material and warmups, and a folder per flashcard pack or dataset. You can create and edit everything in the app. Publishing then opens a pull request on GitHub with the same files, so nothing changes for students until it is merged.
+
+## Creating in the app
+
+Open [Publishing](#/publishing). Under **Create** you find the editors for library content:
+
+- **New library quiz**: a form (**Form**) or the quiz file itself (**Markdown**), with question types such as single choice, multiple choice, word cloud, scale, ranking, text and number. Set title, courses, topics, **Visibility** and where the quiz can be used (self-paced, timed, live).
+- **New material page**: Markdown text; headings make the table of contents, and a link alone in a paragraph becomes a link card. There is a **Preview**.
+- **New library pack** (in [Flashcards](#/flashcards)): subtopics with cards, an introduction and **New cards per day**. The **Images** panel adds pictures, and **Add images** uploads them; show one on a card with `![description](images/name.png)`.
+- **New warmup** (in [Warmups](#/warmups)): details as a form, tasks as Markdown, and **Check solutions**, which runs every solution on the dataset in your browser.
+- **New dataset** (in the **Datasets** page of Warmups): see [Importing](#/guide/instructors/importing).
+
+To change existing content, open it and use its edit button.
+
+## Drafts
+
+While you edit, your unpublished changes are kept in this browser. If you close the tab, the editor offers **Restore** or **Discard** next time. Drafts never leave your browser.
+
+## Publishing as a pull request
+
+Press **Publish…**. The first time, **Connect GitHub** asks you to allow write access with the GitHub account linked to your profile. The dialog then shows the title of the pull request and an optional note for reviewers; **Create pull request** opens it.
+
+The pull request is checked automatically by CI. Once a reviewer merges it, the change goes live after the next deployment, usually a few minutes later. Your recent pull requests and their state (open, merged, closed) are listed on the Publishing page.
+
+If someone changed the same file on GitHub while you were editing, you see both versions. You can **Load the GitHub version into the editor** or **Publish mine anyway**, which replaces theirs.
+
+Here is a quiz file next to how the app shows it:
+
+::example quiz-source
+
+## Writing files directly
+
+You can also edit the files in the repository yourself. The formats are described in `content/README.md`. Before you push, run:
+
+```bash
+npm run content:check
+```
+
+It validates every file and reports errors as file and line. Leave out ids when writing a new question and run `npm run content:ids` to add them.
+
+## Good to know
+
+- Ids never change. Progress, history and reports are stored by id, so a published id stays, even when you rename the item.
+- Correct answers are kept out of what students download: they live in separate key files and are only used when an answer is checked.
+- Hidden content is shown only to batches it is shared with; see [Sharing](#/guide/instructors/sharing).
+- Cards, questions and tasks that students report show up in the [reports inbox](#/guide/instructors/reports) with a link to the right editor.

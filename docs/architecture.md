@@ -253,6 +253,14 @@ Ported from the escape rooms: one Web Worker per engine, loaded lazily on first 
 - **Inbox** (`/reports`, instructors): open reports (or the last 100 answered), grouped by content item, newest first; status and an optional reply per report. "Open in editor" goes to the item's editor with `?item=<id>&reports=<ids>` (every open report on that question): the quiz and pack editors highlight and focus the item (`useRevealItem`), the warmup editor selects the task's heading in the Markdown (`selectInSource`), and `PublishDialog` names the reports in the pull request. The navigation entry counts open reports (`Section.nav.badge`, from `session.openReports`).
 - **Your reports** (`/reports/mine`): the reporter's reports with status and reply, from the session (`session.reports`). Answers since the last visit (`ph.reports.seenAt.<uid>`) are counted on the account menu.
 
+## Tutorials
+
+The guide ([step 33](plan/33-tutorials.md), `src/sections/guide/`, `/guide`, open without an account, reached from the help button in the top bar through `nav.placement: 'top'`) has a tutorial for students and one for instructors.
+
+- **Pages** are Markdown per language, `pages/<lang>/<audience>/<page>.md`, starting with `# Title`; `pages.ts` (`GUIDE`) lists them in order with the sections each covers. They are loaded lazily per tutorial (`import.meta.glob` with `?raw`) and rendered through `Markdown`, so raw HTML stays off.
+- **Examples**: a line `::example <id>` (`parse.ts`) shows a real component of the app with demo data instead of a screenshot (`Example.tsx`: an `inert` frame, so nothing in it can be clicked or focused; examples are loaded per module, `examples/index.ts`). Demo data is typed against the app's types; the demo quiz is written in the quiz file format and parsed with `parseQuiz`/`splitQuiz` (`examples/demo.ts`), and texts come in both languages, so examples follow the language, the theme and changes to the components. Components that move focus or scroll skip it inside `[inert]` (the quiz feedback panel).
+- `guide.test.tsx` checks that every page exists in both languages (and no other files), that both languages use the same examples in the same order, that links to guide pages resolve, that every example is registered and renders in both languages, and that every section in the registry (except the dev gallery) is covered by a page. Keeping the text right is a rule in CLAUDE.md.
+
 ## Installable app and offline use
 
 The site is a PWA ([step 16](plan/16-pwa.md)):

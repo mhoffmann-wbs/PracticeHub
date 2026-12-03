@@ -1,0 +1,38 @@
+# Freigeben und Zeitquizze
+
+Manche Inhalte der Bibliothek sind versteckt: Sie erscheinen nur bei Batches, für die du sie freigibst. Über Freigaben legst du auch Fristen fest und führst Zeitquizze durch. In beiden Fällen legst du eine Zuweisung für einen Batch an.
+
+## Versteckte Inhalte
+
+Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende nicht in der Bibliothek. Sobald du ihn für einen Batch freigibst, sehen ihn die Mitglieder dieses Batches, sonst niemand. Studierende finden freigegebene Inhalte unter **Für dich freigegeben**. Wer einen versteckten Inhalt öffnet, ohne in einem Batch zu sein, für den er geteilt ist, sieht **Nicht für dich freigegeben**.
+
+## Das Freigabe-Feld auf Inhaltsseiten
+
+Auf der Seite jedes Inhalts sehen Lehrkräfte oben ein Feld. Es zeigt, ob der Inhalt **Versteckt** ist, und listet die Batches auf, mit denen er geteilt ist, oder meldet **Noch mit keinem Batch geteilt.** Jeder Batch verlinkt auf seine Zuweisung oder die Ergebnisse. Mit **Mit Batch teilen…** öffnest du den Dialog.
+
+Du kannst auch vom Batch aus starten: Die Karte **Zugewiesene Inhalte** in seinem Überblick listet alles auf, was ihm zugewiesen ist, mit einem Link **Ergebnisse** bei Zeitquizzen und Buttons zum Bearbeiten und Entfernen. Mit **Inhalt zuweisen…** startest du eine neue Zuweisung.
+
+## Mit Frist teilen
+
+Wähle im Dialog den **Inhalt**, mindestens einen Batch unter **Batches** und unter **Wie** die Option **Teilen**. Optional setzt du ein **Fällig am**. Der Batch sieht den Inhalt, auch wenn er versteckt ist, und die Frist wird dabei angezeigt. Entfernst du die Zuweisung, ist ein versteckter Inhalt wieder verborgen; bereits abgegebene Versuche bleiben erhalten.
+
+## Zeitquizze
+
+Wähle **Zeitquiz**, damit Studierende ein Quiz in einem Zeitfenster bearbeiten. Du legst fest:
+
+- **Öffnet** und **Schließt**: das Zeitfenster. Das Quiz muss nach dem Öffnen schließen.
+- **Zeitlimit in Minuten (optional)**: ab dem Start jeder Person gezählt, höchstens bis zum Schluss. Leer lassen, um bis zum Schluss zu arbeiten.
+- **Ergebnisse für Studierende**: **Direkt nach dem Abgeben**, **Nachdem das Quiz geschlossen hat** oder **Wenn ich sie freigebe**.
+- **Nur ein Versuch**, wenn jede Person nur einen Versuch bekommt.
+
+Studierende sehen das Quiz als bevorstehend, offen oder geschlossen. Nach dem Start läuft die Zeit weiter, auch wenn sie die Seite verlassen, und ihre Antworten werden bei Ablauf automatisch abgegeben. Die Regeln nehmen eine Abgabe noch kurz nach dem Ende an, damit eine langsame Verbindung niemanden die Antworten kostet.
+
+## Die Ergebnisseite
+
+Wähle **Ergebnisse** bei einer Zeitquiz-Zuweisung, um ihre Seite zu öffnen. Sie zeigt, wie viele Studierende abgegeben haben, den Durchschnitt und eine Tabelle mit Abgabezeit, **Punkte (neu bewertet)** und Versuchen jeder Person. Die Punkte werden aus den gespeicherten Antworten mit dem Lösungsschlüssel neu berechnet, und das Etikett **korrigiert** zeigt, dass ein Wert vom im Browser gespeicherten abweicht. Bei mehreren Versuchen zählt der letzte. Auch wer nicht abgegeben hat, steht in der Liste.
+
+Du entscheidest, wann die Studierenden sehen, wie der Batch jede Frage beantwortet hat. **Ergebnisse veröffentlichen** zeigt die Verteilung der Antworten pro Frage, ohne Namen, und gibt die Ergebnisse frei, wenn du sie selbst freigeben wolltest. Mit **Zurückziehen** nimmst du sie zurück.
+
+::example question-stats
+
+Das Beispiel zeigt die Verteilung der Antworten bei einer Frage, so wie Studierende sie nach dem Veröffentlichen sehen. Den Überblick über die Inhalte eines Batches findest du im [Dashboard](#/guide/instructors/dashboard).

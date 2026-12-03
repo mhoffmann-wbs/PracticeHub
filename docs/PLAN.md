@@ -73,8 +73,9 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 30 | [Team race and tug of war](plan/30-team-race.md) | done ✅ |
 | 31 | [Boss fight](plan/31-boss-fight.md) | done ✅ |
 | 32 | [Bingo](plan/32-bingo.md) | done ✅ |
+| 33 | [Tutorials for students and instructors](plan/33-tutorials.md) | done ✅ |
 
-Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it.
+Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md).
 
 Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
 

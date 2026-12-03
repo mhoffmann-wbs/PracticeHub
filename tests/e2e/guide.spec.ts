@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+import { SEED } from '../../scripts/emulatorSeed';
+import { signIn } from './helpers';
+
+test('the guide is open without an account and shows rendered examples', async ({ page }) => {
+  await page.goto('./#/guide');
+  await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
+  await expect(page).toHaveTitle('Guide · PracticeHub');
+  await expect(page.getByRole('heading', { name: 'For students' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'For instructors' })).toBeVisible();
+
+  await page.goto('./#/guide/students/games');
+  const title = page.getByRole('heading', { level: 1 });
+  await expect(title).not.toBeEmpty();
+  const english = await title.textContent();
+  const board = page.locator('[data-example="quiz-board"]');
+  await expect(board.getByRole('table')).toBeVisible();
+  await expect(board.getByRole('columnheader', { name: 'SQL' })).toBeVisible();
+
+  // Next page, through the pager.
+  await page.getByRole('navigation', { name: 'Previous and next page' }).getByRole('link', { name: /flashcards/i }).click();
+  await expect(page).toHaveURL(/#\/guide\/students\/flashcards$/);
+  await expect(page.locator('[data-example="flashcard-back"]').getByRole('group')).toBeVisible();
+
+  // The text and the examples follow the language.
+  await page.goto('./#/guide/students/games');
+  await page.getByRole('button', { name: 'Switch language to Deutsch' }).click();
+  await expect(title).not.toHaveText(english ?? '');
+  await expect(board.getByRole('columnheader', { name: 'Statistik' })).toBeVisible();
+});
+
+test('signed-in users reach the guide from the top bar', async ({ page }) => {
+  await signIn(page, SEED.student.email);
+  await page.goto('./');
+  await page.getByRole('banner').getByRole('link', { name: 'Guide' }).click();
+  await expect(page).toHaveURL(/#\/guide$/);
+  await page.getByRole('link').filter({ hasText: /today/i }).first().click();
+  await expect(page).toHaveURL(/#\/guide\/students\/today$/);
+  await expect(page.locator('[data-example="today-stats"]')).toContainText('XP');
+});

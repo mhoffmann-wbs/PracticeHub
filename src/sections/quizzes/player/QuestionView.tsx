@@ -78,8 +78,8 @@ function FeedbackPanel({ question, feedback }: { question: ItemQuestion; feedbac
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // A block body: newer browsers return a promise from smooth scrolling, which must not
-    // become the effect's cleanup.
-    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // become the effect's cleanup. Not in the guide's examples (inert), which only show it.
+    if (!ref.current?.closest('[inert]')) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, []);
   const { key, result } = feedback;
   const scorable = isScorable(question);

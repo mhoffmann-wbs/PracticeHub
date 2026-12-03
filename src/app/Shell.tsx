@@ -11,7 +11,7 @@ import { THEMES, useTheme } from '../ui/theme';
 import { AccountMenu } from './AccountMenu';
 import { GuestEndedBanner } from './GuestEndedBanner';
 import { PageLoading } from './PageLoading';
-import { contentTypesOf, navEntries, type Role, type Section } from './section';
+import { contentTypesOf, navEntries, type NavEntry, type Role, type Section } from './section';
 import { SectionsContext } from './SectionsContext';
 import styles from './Shell.module.css';
 import { VerifyBanner } from './VerifyBanner';
@@ -31,7 +31,7 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
   const session = useSession();
   const role = roleOf(session);
   const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections), today: sections.flatMap((s) => s.today ?? []) }), [sections, role]);
-  const entries = info.nav;
+  const entries = info.nav.filter((e) => !e.placement);
   const isPublic = useMatches().some((m) => (m.handle as { public?: boolean } | undefined)?.public);
 
   // Without an account only public pages (sign-in, privacy, ...) are open. A signed-out visitor
@@ -46,7 +46,7 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
         {t('app.skipToContent')}
       </a>
       <div className={styles.layout} data-no-nav={entries.length === 0 || undefined}>
-        <TopBar session={session} />
+        <TopBar session={session} links={info.nav.filter((e) => e.placement === 'top')} />
         {entries.length > 0 && (
           <nav className={styles.sideNav} aria-label={t('nav.label')}>
             <ul>
@@ -109,7 +109,7 @@ function submitSearch(e: FormEvent<HTMLFormElement>, navigate: (to: string) => v
   input.blur();
 }
 
-function TopBar({ session }: { session: Session }) {
+function TopBar({ session, links }: { session: Session; links: readonly NavEntry[] }) {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useTheme();
   const navigate = useNavigate();
@@ -144,6 +144,11 @@ function TopBar({ session }: { session: Session }) {
             <Search size={20} />
           </Link>
         )}
+        {links.map((entry) => (
+          <NavLink key={entry.id} to={entry.to} className={styles.topLink} aria-label={t(entry.labelKey)} title={t(entry.labelKey)}>
+            <entry.icon size={20} />
+          </NavLink>
+        ))}
         <button
           type="button"
           className={styles.languageButton}

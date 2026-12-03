@@ -1,0 +1,48 @@
+# Inhalte erstellen und veröffentlichen
+
+Alle Übungsinhalte liegen als Dateien im Ordner `content/` des GitHub-Repositorys des Projekts: Markdown mit einem kleinen YAML-Kopf für Quizze, Material und Warm-ups, ein Ordner pro Kartenstapel oder Datensatz. Du kannst alles in der App erstellen und bearbeiten. Beim Veröffentlichen öffnet die App einen Pull Request auf GitHub mit denselben Dateien, für Teilnehmende ändert sich also erst etwas, wenn er gemergt ist.
+
+## In der App erstellen
+
+Öffne [Veröffentlichen](#/publishing). Unter **Erstellen** findest du die Editoren für Bibliotheksinhalte:
+
+- **Neues Bibliotheks-Quiz**: ein Formular (**Formular**) oder die Quiz-Datei selbst (**Markdown**), mit Fragetypen wie Einfachauswahl, Mehrfachauswahl, Wortwolke, Skala, Rangfolge, Text und Zahl. Du legst Titel, Kurse, Themen, **Sichtbarkeit** und die Verwendung fest (im eigenen Tempo, mit Zeitfenster, live).
+- **Neue Materialseite**: Markdown-Text; Überschriften ergeben das Inhaltsverzeichnis, ein Link allein in einem Absatz wird zur Link-Karte. Es gibt eine **Vorschau**.
+- **Neuer Bibliotheksstapel** (unter [Karteikarten](#/flashcards)): Unterthemen mit Karten, eine Einleitung und **Neue Karten pro Tag**. Das Feld **Bilder** fügt Bilder hinzu, **Bilder hinzufügen** lädt sie hoch; auf einer Karte zeigst du eines mit `![Beschreibung](images/name.png)`.
+- **Neues Warm-up** (unter [Warm-ups](#/warmups)): Angaben als Formular, Aufgaben als Markdown und **Lösungen prüfen**, was jede Lösung auf dem Datensatz in deinem Browser ausführt.
+- **Neuer Datensatz** (auf der Seite **Datensätze** der Warm-ups): siehe [Importieren](#/guide/instructors/importing).
+
+Um bestehende Inhalte zu ändern, öffne sie und nutze den Bearbeiten-Button.
+
+## Entwürfe
+
+Beim Bearbeiten werden deine unveröffentlichten Änderungen in diesem Browser gespeichert. Schließt du den Tab, bietet der Editor beim nächsten Mal **Wiederherstellen** oder **Verwerfen** an. Entwürfe verlassen deinen Browser nie.
+
+## Als Pull Request veröffentlichen
+
+Drück **Veröffentlichen…**. Beim ersten Mal bittet **GitHub verbinden** dich, Schreibzugriff mit dem GitHub-Konto zu erlauben, das mit deinem Profil verknüpft ist. Der Dialog zeigt dann den Titel des Pull Requests und eine optionale Notiz für Reviewer; **Pull Request erstellen** öffnet ihn.
+
+Der Pull Request wird automatisch von der CI geprüft. Sobald ihn jemand mergt, ist die Änderung nach dem nächsten Deployment live, meist nach wenigen Minuten. Deine letzten Pull Requests und ihr Stand (offen, gemergt, geschlossen) stehen auf der Seite Veröffentlichen.
+
+Hat jemand dieselbe Datei auf GitHub geändert, während du bearbeitet hast, siehst du beide Versionen. Du kannst **GitHub-Version in den Editor laden** oder **Meine trotzdem veröffentlichen**, was die andere ersetzt.
+
+Hier siehst du eine Quiz-Datei neben ihrer Darstellung in der App:
+
+::example quiz-source
+
+## Dateien direkt schreiben
+
+Du kannst die Dateien im Repository auch selbst bearbeiten. Die Formate stehen in `content/README.md`. Vor dem Push führst du aus:
+
+```bash
+npm run content:check
+```
+
+Das prüft jede Datei und meldet Fehler mit Datei und Zeile. Lass bei neuen Fragen die IDs weg und führ `npm run content:ids` aus, das ergänzt sie.
+
+## Gut zu wissen
+
+- IDs ändern sich nie. Fortschritt, Verlauf und Meldungen sind an der ID gespeichert, also bleibt eine veröffentlichte ID bestehen, auch wenn du den Inhalt umbenennst.
+- Richtige Antworten stehen nicht in dem, was Teilnehmende herunterladen: Sie liegen in getrennten Lösungsdateien und werden nur beim Prüfen einer Antwort verwendet.
+- Versteckte Inhalte sehen nur Batches, mit denen sie geteilt sind; siehe [Teilen](#/guide/instructors/sharing).
+- Von Teilnehmenden gemeldete Karten, Fragen und Aufgaben erscheinen im [Meldungseingang](#/guide/instructors/reports) mit einem Link zum passenden Editor.
