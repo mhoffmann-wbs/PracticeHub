@@ -34,7 +34,7 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
   const { t } = useTranslation();
   const session = useSession();
   const role = roleOf(session);
-  const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections), today: sections.flatMap((s) => s.today ?? []) }), [sections, role]);
+  const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections), today: sections.flatMap((s) => s.today ?? []), batchParts: sections.flatMap((s) => s.batchParts ?? []) }), [sections, role]);
   const entries = info.nav.filter((e) => !e.placement);
   const groups = (['main', 'instructor'] as const).map((group) => ({ group, items: entries.filter((e) => e.group === group) })).filter((g) => g.items.length > 0);
   const [collapsed, setCollapsed] = useState(() => readStored(COLLAPSED_KEY, z.boolean()) ?? false);

@@ -138,7 +138,7 @@ function Groups({ parts, ctx }: { parts: readonly TodayPart[]; ctx: TodayContext
             {items
               .filter((i) => !i.primary)
               .map((item) => (
-                <Row key={item.id} item={item} icon={contentTypes[item.type]?.icon} />
+                <Row key={item.id} item={item} icon={item.icon ?? contentTypes[item.type]?.icon} />
               ))}
           </ul>
         </section>

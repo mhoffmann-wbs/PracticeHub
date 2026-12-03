@@ -4,13 +4,13 @@ The dashboard shows how a batch is doing: who has practised what, where students
 
 ## The overview
 
-The **Overview** is a table of students × items. Each row is a student, each column an item the batch has used or been assigned. The first columns show each student's **Completion**, **Score**, time, last activity and streak. Items assigned to the batch are marked **assigned**.
+The **Overview** is a table of students × items. Each row is a student, each column an item the batch has used or that is shared with it. The first columns show each student's **Completion**, **Score**, time, last activity and streak. Items shared with the batch are marked **shared**.
 
 Each cell is coloured by how far the student has come with the item. The legend shows what the levels mean, and a small number in a cell is the score of a quiz; a tick means done. Cells of items a student has not started are empty. Hover a cell to see the details. The last row, **Batch**, shows for each item how many students opened it and how many finished.
 
 ::example dashboard-legend
 
-Use the filters above the table to narrow it down: by **Type**, course and topic, by **Active from** and **Active until** dates, or **Assigned only**. **Sort by** name, last activity, completion or score. The date range looks at each item's last activity, since the summaries keep no history. The page also tells you how many documents it loaded, and **Refresh** reloads it.
+Use the filters above the table to narrow it down: by **Type**, course and topic, by **Active from** and **Active until** dates, or **Shared only**. **Sort by** name, last activity, completion or score. The date range looks at each item's last activity, since the summaries keep no history. The page also tells you how many documents it loaded, and **Refresh** reloads it.
 
 ## Weak topics
 

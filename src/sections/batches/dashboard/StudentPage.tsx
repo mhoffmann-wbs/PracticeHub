@@ -1,3 +1,4 @@
+import { SectionPanels } from '../SectionPanels';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -188,6 +189,8 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
           </dd>
         </div>
       </dl>
+
+      <SectionPanels batchId={batch.id} uid={uid} />
 
       <Card as="section" aria-labelledby="time-title" className={styles.card}>
         <h2 id="time-title">{t('dashboard.student.timePerSection')}</h2>

@@ -8,6 +8,8 @@ import type { LiveNotice } from './liveModel';
 import { parseSummary } from './progressSchemas';
 import { watchMyReports, watchOpenReports } from './reports';
 import { batchSchema, liveNoticeSchema, parseAssignment, profileSchema, type Batch } from './schemas';
+import type { Task } from './taskModel';
+import { registerInstructor, watchBatchTasks, watchMyPeerAssignments, watchMyPeerWritten, watchMySubmissions, watchToReview } from './tasks';
 import { patchSession, setSession, type Role, type SessionUser } from './session';
 
 const roleSchema = z.enum(['student', 'instructor']);
@@ -110,16 +112,24 @@ function rosterSync(uid: string) {
   };
 }
 
-/** Instructors follow the number of open reports (the badge on "Reports"). */
-let stopOpenReports: Unsubscribe | undefined;
+/**
+ * Instructors follow the number of open reports (the badge on "Reports") and of submissions
+ * waiting for their review (the badge on "Assignments").
+ */
+let stopInstructorListeners: Unsubscribe[] | undefined;
 
 function setRole(role: Role) {
   patchSession({ role });
-  if (role === 'instructor' && !stopOpenReports) stopOpenReports = watchOpenReports((openReports) => patchSession({ openReports }));
-  if (role !== 'instructor' && stopOpenReports) {
-    stopOpenReports();
-    stopOpenReports = undefined;
-    patchSession({ openReports: undefined });
+  const user = firebase().auth.currentUser;
+  if (role === 'instructor' && !stopInstructorListeners && user) {
+    stopInstructorListeners = [watchOpenReports((openReports) => patchSession({ openReports })), watchToReview(user.uid, (toReview) => patchSession({ toReview }))];
+    // Listed by name, so other instructors can add them to an assignment.
+    void registerInstructor(user.uid, user.displayName || user.email?.split('@')[0] || '').catch(() => undefined);
+  }
+  if (role !== 'instructor' && stopInstructorListeners) {
+    stopInstructorListeners.forEach((u) => u());
+    stopInstructorListeners = undefined;
+    patchSession({ openReports: undefined, toReview: undefined });
   }
 }
 
@@ -132,6 +142,9 @@ function watchUser(user: User) {
   setRole(role);
   void fetchRole(user.uid).then(setRole);
   stopUserListeners.push(watchMyReports(user.uid, (reports) => patchSession({ reports })));
+  stopUserListeners.push(watchMySubmissions(user.uid, (submissions) => patchSession({ submissions })));
+  stopUserListeners.push(watchMyPeerAssignments(user.uid, (peerReviews) => patchSession({ peerReviews })));
+  stopUserListeners.push(watchMyPeerWritten(user.uid, (peerWritten) => patchSession({ peerWritten })));
 
   stopUserListeners.push(
     onSnapshot(doc(db, 'users', user.uid), (snap) => {
@@ -174,9 +187,13 @@ function listenToBatches(ids: string[]): Unsubscribe[] {
   const loaded = new Map<string, Batch>();
   const assignments = new Map<string, Assignment[]>();
   const live = new Map<string, LiveNotice>();
-  if (!ids.length) patchSession({ batches: [], assignments: [], live: [] });
+  const tasks = new Map<string, Task[]>();
+  if (!ids.length) patchSession({ batches: [], assignments: [], live: [], tasks: [] });
   const publishAssignments = () => {
     if (ids.every((i) => assignments.has(i))) patchSession({ assignments: ids.flatMap((i) => assignments.get(i)!) });
+  };
+  const publishTasks = () => {
+    if (ids.every((i) => tasks.has(i))) patchSession({ tasks: ids.flatMap((i) => tasks.get(i)!) });
   };
   return ids.flatMap((id) => [
         onSnapshot(
@@ -211,6 +228,10 @@ function listenToBatches(ids: string[]): Unsubscribe[] {
           },
           () => undefined,
         ),
+        watchBatchTasks(id, (batchTasks) => {
+          tasks.set(id, batchTasks);
+          publishTasks();
+        }),
       ]);
 }
 
@@ -237,7 +258,7 @@ export async function duringGuestJoin<T>(fn: () => Promise<T>): Promise<T> {
 export function watchGuest(user: User, guest: StoredGuest) {
   stopWatching();
   const { db } = firebase();
-  setSession({ status: 'signedIn', user: { ...toSessionUser(user), displayName: guest.alias }, guest, role: 'student', batches: [], reports: [] });
+  setSession({ status: 'signedIn', user: { ...toSessionUser(user), displayName: guest.alias }, guest, role: 'student', batches: [], reports: [], submissions: [], peerReviews: [] });
   let batchListeners: Unsubscribe[] = [];
   const stopBatch = () => {
     batchListeners.forEach((u) => u());
@@ -245,7 +266,7 @@ export function watchGuest(user: User, guest: StoredGuest) {
   };
   const end = () => {
     stopBatch();
-    patchSession({ guest: { ...guest, ended: true }, batches: [], assignments: [], live: [] });
+    patchSession({ guest: { ...guest, ended: true }, batches: [], assignments: [], live: [], tasks: [] });
   };
   stopUserListeners.push(stopBatch);
   stopUserListeners.push(
@@ -276,8 +297,8 @@ async function createMissingProfile(user: User) {
 function stopWatching() {
   stopUserListeners.forEach((u) => u());
   stopUserListeners = [];
-  stopOpenReports?.();
-  stopOpenReports = undefined;
+  stopInstructorListeners?.forEach((u) => u());
+  stopInstructorListeners = undefined;
 }
 
 export function startSession() {

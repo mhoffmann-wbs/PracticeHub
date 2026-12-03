@@ -264,6 +264,217 @@ service cloud.firestore {
         }
       }
 
+      // Assignments (step 35; "tasks" because assignments above are shared content). Owners
+      // (the creator and the instructors they add) edit and rate them; every instructor can read
+      // them. Students see published and archived ones and hand in while they are published.
+      match /tasks/{taskId} {
+        function taskPath() {
+          return /databases/$(database)/documents/batches/$(batchId)/tasks/$(taskId);
+        }
+
+        function task() {
+          return get(taskPath()).data;
+        }
+
+        function isOwner() {
+          return isInstructor() && request.auth.uid in task().owners;
+        }
+
+        function seesTask() {
+          return isInstructor() || (inBatch(batchId) && task().status in ['published', 'archived']);
+        }
+
+        function validTask() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['title', 'body', 'dueAt', 'optional', 'answer', 'accept', 'showRating', 'resources', 'starter', 'owners', 'groups', 'peerReview', 'peerStarted', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['title', 'body', 'dueAt', 'optional', 'answer', 'accept', 'showRating', 'resources', 'starter', 'owners', 'groups', 'peerReview', 'peerStarted', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+            && isText(d.title, 1, 120)
+            && isText(d.body, 0, 10000)
+            && (d.dueAt == null || d.dueAt is timestamp)
+            && d.optional is bool
+            && d.answer in ['text', 'files', 'both']
+            && d.accept is list && d.accept.size() <= 12
+            && d.showRating is bool
+            && d.resources is list && d.resources.size() <= 10
+            && (d.starter == null || (d.starter is map && d.starter.keys().hasOnly(['name', 'size'])))
+            && d.owners is list && d.owners.size() >= 1 && d.owners.size() <= 10
+            && (d.groups == null || (d.groups is map && d.groups.size() <= 60))
+            && d.peerReview is int && d.peerReview >= 0 && d.peerReview <= 3
+            && d.peerStarted is bool
+            && d.status in ['draft', 'published', 'archived']
+            && d.updatedAt == request.time;
+        }
+
+        allow read: if isInstructor() || (inBatch(batchId) && resource.data.status in ['published', 'archived']);
+        allow create: if isInstructor() && validTask()
+          && request.resource.data.createdBy == request.auth.uid
+          && request.auth.uid in request.resource.data.owners
+          && request.resource.data.createdAt == request.time;
+        allow update: if isInstructor() && validTask()
+          && request.auth.uid in resource.data.owners
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isInstructor() && request.auth.uid in resource.data.owners && resource.data.status == 'draft';
+
+        // The starter file (zipped).
+        match /files/{fileId} {
+          allow read: if seesTask();
+          allow create, update: if isOwner() && fileId == 'starter'
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is bytes && request.resource.data.data.size() <= 1000000;
+          allow delete: if isOwner();
+        }
+
+        // Ratings by submission, for instructors only: students see a rating only when the task
+        // shows ratings (then it is copied onto the submission).
+        match /private/{docId} {
+          allow read: if isInstructor();
+          allow create, update: if isOwner() && docId == 'ratings'
+            && request.resource.data.keys().hasOnly(['ratings'])
+            && request.resource.data.ratings is map;
+          allow delete: if isOwner();
+        }
+
+        // Peer reviews handed out by an owner: which submissions this student reviews.
+        match /peers/{uid} {
+          allow read: if isInstructor() || isSelf(uid);
+          allow create, update: if isOwner()
+            && request.resource.data.keys().hasOnly(['uid', 'targets'])
+            && request.resource.data.uid == uid
+            && request.resource.data.targets is list && request.resource.data.targets.size() <= 3;
+          allow delete: if isOwner() || isSelf(uid);
+        }
+
+        // One per student (keyed by uid) or per group (keyed by the group's id). Members hand in
+        // until it is rated; owners rate it and send it back.
+        match /submissions/{subId} {
+          function subPath() {
+            return /databases/$(database)/documents/batches/$(batchId)/tasks/$(taskId)/submissions/$(subId);
+          }
+
+          function membersFor(t) {
+            return t.groups == null ? [subId] : (subId in t.groups ? t.groups[subId].members : []);
+          }
+
+          // Members with an account (not guests) of a published task.
+          function canHandIn() {
+            let t = task();
+            return hasAccount() && isMember(batchId) && t.status == 'published' && request.auth.uid in membersFor(t);
+          }
+
+          function isPeerReviewer() {
+            let peer = /databases/$(database)/documents/batches/$(batchId)/tasks/$(taskId)/peers/$(request.auth.uid);
+            return signedIn() && exists(peer) && subId in get(peer).data.targets;
+          }
+
+          function isSubMember() {
+            return signedIn() && request.auth.uid in get(subPath()).data.members;
+          }
+
+          function isSoleMember() {
+            return signedIn() && get(subPath()).data.members == [request.auth.uid];
+          }
+
+          function validShape(d) {
+            return d.keys().hasOnly(['members', 'round', 'status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt'])
+              && d.keys().hasAll(['members', 'round', 'status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt'])
+              && d.members is list
+              && d.round is int && d.round >= 1 && d.round <= 50
+              && d.status in ['submitted', 'reviewed', 'reopened']
+              && isText(d.text, 0, 20000)
+              && d.files is list && d.files.size() <= 10
+              && (d.submittedAt == null || d.submittedAt is timestamp)
+              && isText(d.name, 0, 60)
+              && (d.dueAt == null || d.dueAt is timestamp)
+              && (d.feedback == null || isText(d.feedback, 1, 4000))
+              && (d.rating == null || d.rating in ['complete', 'partial', 'missing'])
+              && d.updatedAt == request.time;
+          }
+
+          function handsIn(d) {
+            return d.status == 'submitted'
+              && d.submittedAt == request.time
+              && d.submittedBy == request.auth.uid
+              && isText(d.name, 1, 60);
+          }
+
+          function reviews(d) {
+            return d.status in ['reviewed', 'reopened']
+              && d.reviewedAt == request.time
+              && (d.rating == null || task().showRating);
+          }
+
+          allow read: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members) || isPeerReviewer();
+          allow create: if validShape(request.resource.data) && (
+            (canHandIn() && handsIn(request.resource.data)
+              && request.resource.data.members == membersFor(task())
+              && request.resource.data.round == 1
+              && request.resource.data.dueAt == null && request.resource.data.feedback == null
+              && request.resource.data.rating == null && request.resource.data.reviewedAt == null)
+            || (isOwner() && reviews(request.resource.data)
+              && request.resource.data.members == membersFor(task())
+              && request.resource.data.submittedAt == null && request.resource.data.submittedBy == null
+              && request.resource.data.text == '' && request.resource.data.files.size() == 0));
+          allow update: if validShape(request.resource.data)
+            && request.resource.data.members == resource.data.members && (
+            (canHandIn() && request.auth.uid in resource.data.members
+              && resource.data.status in ['submitted', 'reopened']
+              && handsIn(request.resource.data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'updatedAt']))
+            || (isOwner() && reviews(request.resource.data)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'round', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt'])
+              && (request.resource.data.round == resource.data.round
+                || (request.resource.data.round == resource.data.round + 1 && request.resource.data.status == 'reopened'))));
+          // Students delete their own (individual) submission with their account.
+          allow delete: if isOwner() || (signedIn() && resource.data.members == [request.auth.uid]);
+
+          // The files of round n, zipped (fileId 'r<n>'), written with the submission.
+          match /files/{fileId} {
+            function handingIn() {
+              let after = getAfter(subPath()).data;
+              return canHandIn() && request.auth.uid in after.members
+                && after.status == 'submitted' && fileId == 'r' + string(after.round)
+                && after.submittedAt == request.time;
+            }
+
+            allow read: if isInstructor() || isSubMember() || isPeerReviewer();
+            allow create, update: if handingIn()
+              && request.resource.data.keys().hasOnly(['data'])
+              && request.resource.data.data is bytes && request.resource.data.data.size() <= 1000000;
+            allow delete: if isOwner() || handingIn() || isSoleMember();
+          }
+
+          // Earlier rounds, kept by the owner when sending a submission back.
+          match /rounds/{round} {
+            allow read: if isInstructor() || isSubMember();
+            allow create: if isOwner()
+              && request.resource.data.keys().hasOnly(['round', 'text', 'files', 'submittedAt', 'rating', 'feedback', 'reviewedAt'])
+              && request.resource.data.round is int && round == string(request.resource.data.round)
+              && request.resource.data.reviewedAt == request.time;
+            allow delete: if isOwner() || isSoleMember();
+          }
+
+          // Peer reviews, keyed by the reviewer. The submission's members read them.
+          match /peerReviews/{uid} {
+            function validPeerReview() {
+              let d = request.resource.data;
+              return d.keys().hasOnly(['uid', 'comment', 'createdAt', 'updatedAt'])
+                && d.keys().hasAll(['uid', 'comment', 'createdAt', 'updatedAt'])
+                && d.uid == uid
+                && isText(d.comment, 1, 2000)
+                && d.updatedAt == request.time;
+            }
+
+            allow read: if isInstructor() || isSelf(uid) || isSubMember();
+            allow create: if isSelf(uid) && hasAccount() && isPeerReviewer() && validPeerReview()
+              && request.resource.data.createdAt == request.time;
+            allow update: if isSelf(uid) && isPeerReviewer() && validPeerReview()
+              && request.resource.data.createdAt == resource.data.createdAt;
+            allow delete: if isSelf(uid) || isOwner() || isSoleMember();
+          }
+        }
+      }
+
       // The live session the batch is invited to. Students listen here: a query on liveSessions
       // by batch couldn't be checked by the rules.
       match /live/{docId} {
@@ -765,6 +976,34 @@ service cloud.firestore {
     // Instructors list every batch's assignments (e.g. where an item is shared).
     match /{path=**}/assignments/{assignmentId} {
       allow read: if isInstructor();
+    }
+
+    // Assignments (step 35): instructors find the tasks they own and the submissions waiting
+    // for review; students their own submissions, peer reviews to write and peer reviews they wrote.
+    match /{path=**}/tasks/{taskId} {
+      allow read: if isInstructor();
+    }
+
+    match /{path=**}/submissions/{subId} {
+      allow read: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members);
+    }
+
+    match /{path=**}/peers/{uid} {
+      allow read: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /{path=**}/peerReviews/{uid} {
+      allow read: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    // Instructors list themselves by name, so they can add each other to assignments.
+    match /instructors/{uid} {
+      allow read: if isInstructor();
+      allow create, update: if isInstructor() && isSelf(uid)
+        && request.resource.data.keys().hasOnly(['name', 'updatedAt'])
+        && isText(request.resource.data.name, 1, 60)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isSelf(uid);
     }
 
     // Students find the live sessions they joined (export and deletion of their data).

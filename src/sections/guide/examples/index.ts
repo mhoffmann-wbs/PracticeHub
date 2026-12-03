@@ -8,6 +8,7 @@ const MODULES = {
   live: () => import('./live'),
   practice: () => import('./practice'),
   instructors: () => import('./instructors'),
+  tasks: () => import('./tasks'),
 };
 export type ExampleModule = keyof typeof MODULES;
 
@@ -35,6 +36,8 @@ export const EXAMPLES: Record<string, ExampleModule> = {
   'weak-topics': 'instructors',
   'dashboard-legend': 'instructors',
   report: 'instructors',
+  'task-list': 'tasks',
+  'task-rating': 'tasks',
 };
 
 export const EXAMPLE_MODULES = Object.keys(MODULES) as ExampleModule[];

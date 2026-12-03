@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import type { LucideIcon } from 'lucide-react';
 import type { Catalog, CatalogEntry } from '../content/schema';
 import type { Assignment } from '../data/assignmentModel';
 import type { Summary } from '../data/progressSchemas';
@@ -36,6 +37,8 @@ export interface TodayItem {
   group: TodayGroup;
   /** Content type, for the icon. */
   type: string;
+  /** An icon for items that aren't catalog content (e.g. assignments); else the type's. */
+  icon?: LucideIcon;
   title: string;
   href: string;
   note?: string;

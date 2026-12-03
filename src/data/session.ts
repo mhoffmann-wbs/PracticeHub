@@ -3,6 +3,7 @@ import { firebaseEnabled } from './config';
 import type { Assignment } from './assignmentModel';
 import type { LiveNotice } from './liveModel';
 import type { Report } from './reportModel';
+import type { Submission, Task } from './taskModel';
 import type { Batch, Profile } from './schemas';
 
 // The signed-in user, their profile, role and batches. This module is light; the Firebase part
@@ -43,6 +44,16 @@ export type SignedInSession = {
   reports?: Report[];
   /** Instructors: how many reports are open. */
   openReports?: number;
+  /** Assignments (step 35) of the student's batches; undefined while loading. */
+  tasks?: Task[];
+  /** The student's submissions (their own and their groups'); undefined while loading. */
+  submissions?: Submission[];
+  /** Peer reviews the student was given, per task. */
+  peerReviews?: { batchId: string; taskId: string; targets: string[] }[];
+  /** Peer reviews the student has written, as "<batchId>/<taskId>/<submissionId>". */
+  peerWritten?: string[];
+  /** Instructors: submissions to the assignments they own that wait for review. */
+  toReview?: number;
 };
 
 export type Session =

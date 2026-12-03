@@ -4,13 +4,13 @@ Das Dashboard zeigt, wie es einem Batch geht: wer was geübt hat, wo Studierende
 
 ## Der Überblick
 
-Der **Überblick** ist eine Tabelle Studierende × Inhalte. Jede Zeile ist eine Person, jede Spalte ein Inhalt, den der Batch genutzt hat oder dem er zugewiesen ist. Die ersten Spalten zeigen **Fortschritt**, **Punkte**, Zeit, letzte Aktivität und Serie jeder Person. Dem Batch zugewiesene Inhalte tragen die Markierung **zugewiesen**.
+Der **Überblick** ist eine Tabelle Studierende × Inhalte. Jede Zeile ist eine Person, jede Spalte ein Inhalt, den der Batch genutzt hat oder der für ihn freigegeben ist. Die ersten Spalten zeigen **Fortschritt**, **Punkte**, Zeit, letzte Aktivität und Serie jeder Person. Für den Batch freigegebene Inhalte tragen die Markierung **freigegeben**.
 
 Jede Zelle ist danach eingefärbt, wie weit die Person mit dem Inhalt gekommen ist. Die Legende zeigt, was die Stufen bedeuten; eine kleine Zahl in der Zelle sind die Punkte eines Quiz, ein Haken bedeutet erledigt. Zellen von Inhalten, die noch nicht begonnen wurden, sind leer. Fahre über eine Zelle, um Details zu sehen. Die letzte Zeile, **Gruppe**, zeigt pro Inhalt, wie viele ihn geöffnet und wie viele ihn erledigt haben.
 
 ::example dashboard-legend
 
-Mit den Filtern über der Tabelle grenzt du ein: nach **Art**, Kurs und Thema, nach den Daten **Aktiv ab** und **Aktiv bis** oder mit **Nur zugewiesene**. **Sortieren nach** geht nach Name, letzter Aktivität, Fortschritt oder Punkten. Der Zeitraum bezieht sich auf die letzte Aktivität jedes Inhalts, denn die Zusammenfassungen speichern keinen Verlauf. Die Seite sagt dir auch, aus wie vielen Dokumenten sie geladen wurde, und mit **Aktualisieren** lädst du sie neu.
+Mit den Filtern über der Tabelle grenzt du ein: nach **Art**, Kurs und Thema, nach den Daten **Aktiv ab** und **Aktiv bis** oder mit **Nur freigegebene**. **Sortieren nach** geht nach Name, letzter Aktivität, Fortschritt oder Punkten. Der Zeitraum bezieht sich auf die letzte Aktivität jedes Inhalts, denn die Zusammenfassungen speichern keinen Verlauf. Die Seite sagt dir auch, aus wie vielen Dokumenten sie geladen wurde, und mit **Aktualisieren** lädst du sie neu.
 
 ## Schwache Themen
 

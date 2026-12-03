@@ -4,6 +4,7 @@ import { reauthenticate } from './auth';
 import { myBatchIds } from './batches';
 import { guarded } from './errors';
 import { firebase } from './firebase';
+import { mySubmissionData } from './tasks';
 import { stopProgressFor } from './progress';
 import { withoutSessionListeners } from './sessionFirebase';
 
@@ -72,6 +73,7 @@ export const exportMyData = () =>
       bingoCard: l.card.data(),
       team: l.team,
     }));
+    const submissions = await mySubmissionData(user.uid);
     const data = {
       exportedAt: new Date().toISOString(),
       account: { uid: user.uid, email: user.email, emailVerified: user.emailVerified, createdAt: user.metadata.creationTime },
@@ -82,6 +84,16 @@ export const exportMyData = () =>
       quizAttempts: attempts,
       liveSessions: live,
       reports,
+      assignments: await Promise.all(
+        submissions.submissions.map(async (s) => ({
+          path: s.doc.ref.path,
+          submission: s.doc.data(),
+          earlierRounds: s.rounds.map((d) => d.data()),
+          peerReviewsReceived: s.peerReviews.map((d) => ({ comment: d.data().comment, updatedAt: d.data().updatedAt })),
+          filesZipBase64: await s.zips(),
+        })),
+      ),
+      peerReviewsWritten: submissions.written.map((d) => ({ path: d.ref.path, ...d.data() })),
     };
     return JSON.stringify(plain(data), null, 2);
   });
@@ -103,6 +115,11 @@ export const deleteMyAccount = (password: string) =>
         refs.push(...l.responses.map((d) => d.ref), ...l.questions.map((d) => d.ref), l.score.ref, l.reaction.ref, l.move.ref, l.card.ref, l.participant.ref);
       }
       refs.push(...(await getDocs(query(collection(db, 'reports'), where('uid', '==', user.uid)))).docs.map((d) => d.ref));
+      // Assignments: own submissions with their files, rounds and peer reviews, the peer reviews
+      // written and handed out. Group submissions stay: they are the group's work.
+      const tasks = await mySubmissionData(user.uid);
+      for (const s of tasks.submissions.filter((s) => s.sole)) refs.push(...s.files, ...s.rounds.map((d) => d.ref), ...s.peerReviews.map((d) => d.ref), s.doc.ref);
+      refs.push(...tasks.written.map((d) => d.ref), ...tasks.peers.map((d) => d.ref));
       refs.push(doc(db, 'users', user.uid, 'limits', 'reports'), doc(db, 'summaries', user.uid), doc(db, 'users', user.uid));
       // A batch write holds at most 500 operations.
       for (let i = 0; i < refs.length; i += 450) {
