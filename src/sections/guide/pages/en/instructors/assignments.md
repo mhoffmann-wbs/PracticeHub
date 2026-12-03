@@ -39,6 +39,15 @@ The assignment page shows every student, or every group, with a status: **To do*
 
 The example shows how students see their list, with the same tags. In the batch, the overview has an **Assignments** card, and each student's page lists their assignments with status and rating. See [the dashboard](#/guide/instructors/dashboard).
 
+## Automatic checks
+
+For Python and SQL assignments you can let the app check every submission. Under **Automatic checks** in the form, choose **Python** or **SQL**, a **Dataset** and, for Python, the **Packages**, then add checks:
+
+- **Python:** the student's code runs first (their `.py` files, else the code cells of their notebook, else Python code blocks in their text, with the dataset's files under `/data/`). Each check's asserts then run on its variables, for example `assert len(df) == 120, "expected 120 rows"`.
+- **SQL:** the student's SQL (their `.sql` files, else SQL code blocks in their text) is split into statements. Each check names a **Statement** and compares its result with your solution query; tick **Row order matters** or **Match columns by name** where needed.
+
+The checks run in your browser, one submission after another, when a reviewer opens the assignment or a submission; they run again when a student hands in a new round or you change the checks. The assignment page shows a **Checks** column (for example 3/4), and the review page lists each check with the failing assert or the difference, and a **Run again** button. Students never see the checks or their results: they suggest a rating, and you decide.
+
 ## Rating
 
 The review page shows the answer: text is rendered, and files can be shown in the app (code highlighted, notebooks with their outputs, CSV as a table, Markdown, images) or downloaded. Choose a **Rating**, write **Feedback** and press **Save rating**.

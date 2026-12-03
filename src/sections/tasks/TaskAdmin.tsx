@@ -7,6 +7,7 @@ import { formatDateTime } from '../../catalog/assignmentText';
 import { useCatalog } from '../../catalog/useCatalog';
 import { useAllBatches, useMembers } from '../../data/batches';
 import { useSession } from '../../data/session';
+import { tally, type SubmissionChecks } from '../../data/taskCheckModel';
 import type { Task } from '../../data/taskModel';
 import { copyTask, deleteDraft, loadStarter, setTaskStatus, startPeerReview, useInstructors, useRatings, useSubmissions, useTask } from '../../data/tasks';
 import { Button } from '../../ui/Button';
@@ -22,9 +23,11 @@ import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
 import { useNow } from '../../ui/useNow';
 import { fromLocalInput, toLocalInput } from './dates';
+import { ChecksCell, ChecksSummary } from './checks';
 import { DueText, FileList, RatingTag, Resources, taskHref } from './parts';
 import { matches, taskRows, ungrouped, type RowFilter, type TaskRow } from './rows';
 import { BackToTasks } from './TaskPage';
+import { useAutoChecks } from './useChecks';
 import styles from './Tasks.module.css';
 
 export function TaskAdmin({ batchId, taskId }: { batchId: string; taskId: string }) {
@@ -62,9 +65,19 @@ function Admin({ task }: { task: Task }) {
   const rows = ready ? taskRows(task, people, subs.data, ratings.data, now) : [];
   const handedIn = ready ? subs.data.filter((s) => s.submittedAt !== null) : [];
   const missingGroup = members.status === 'ready' ? ungrouped(task, people) : [];
+  const auto = useAutoChecks(task, subs.status === 'ready' ? subs.data : undefined, owner);
+  const hasChecks = auto.checks.status === 'ready' && !!auto.checks.data;
+  const checkResults = auto.results.status === 'ready' ? auto.results.data : {};
+  const checksCsv = (r: TaskRow) => {
+    const result = checkResults[r.id];
+    if (!result) return '';
+    if (result.problem) return t(`tasks.checks.problem.${result.problem}`);
+    const { passed, total } = tally(result);
+    return `${passed}/${total}`;
+  };
 
   const csv = () => [
-    [t('tasks.csv.name'), t('tasks.csv.members'), t('tasks.statusLabel'), t('tasks.csv.submittedAt'), t('tasks.late'), t('tasks.csv.round'), t('tasks.csv.rating'), t('tasks.csv.feedback')],
+    [t('tasks.csv.name'), t('tasks.csv.members'), t('tasks.statusLabel'), t('tasks.csv.submittedAt'), t('tasks.late'), t('tasks.csv.round'), t('tasks.csv.rating'), t('tasks.csv.feedback'), ...(hasChecks ? [t('tasks.checks.column')] : [])],
     ...rows.map((r) => [
       r.name,
       r.members.map((m) => m.name).join(', '),
@@ -74,6 +87,7 @@ function Admin({ task }: { task: Task }) {
       r.sub?.round ?? '',
       r.rating ? t(`tasks.ratings.${r.rating}`) : '',
       r.sub?.feedback ?? '',
+      ...(hasChecks ? [checksCsv(r)] : []),
     ]),
   ];
 
@@ -168,6 +182,8 @@ function Admin({ task }: { task: Task }) {
           </Card>
         )}
 
+        <ChecksSummary auto={auto} owner={owner} />
+
         {missingGroup.length > 0 && <p className={styles.notice}>{t('tasks.ungrouped', { names: missingGroup.map((p) => p.name).join(', ') })}</p>}
 
         <section aria-labelledby="subs-title">
@@ -197,6 +213,7 @@ function Admin({ task }: { task: Task }) {
                     <th>{t('tasks.statusLabel')}</th>
                     <th>{t('tasks.csv.submittedAt')}</th>
                     <th>{t('tasks.csv.rating')}</th>
+                    {hasChecks && <th>{t('tasks.checks.column')}</th>}
                     <th>
                       <span className="visually-hidden">{t('tasks.review')}</span>
                     </th>
@@ -206,7 +223,7 @@ function Admin({ task }: { task: Task }) {
                   {rows
                     .filter((r) => matches(r, filter))
                     .map((r) => (
-                      <Row key={r.id} task={task} row={r} locale={i18n.language} />
+                      <Row key={r.id} task={task} row={r} locale={i18n.language} checks={hasChecks ? { result: checkResults[r.id], running: auto.running === r.id } : undefined} />
                     ))}
                 </tbody>
               </table>
@@ -220,7 +237,7 @@ function Admin({ task }: { task: Task }) {
   );
 }
 
-function Row({ task, row, locale }: { task: Task; row: TaskRow; locale: string }) {
+function Row({ task, row, locale, checks }: { task: Task; row: TaskRow; locale: string; checks?: { result: SubmissionChecks | undefined; running: boolean } }) {
   const { t } = useTranslation();
   const { sub } = row;
   return (
@@ -241,6 +258,7 @@ function Row({ task, row, locale }: { task: Task; row: TaskRow; locale: string }
       </td>
       <td>{sub?.submittedAt ? formatDateTime(sub.submittedAt, locale) : '–'}</td>
       <td>{row.rating ? <RatingTag rating={row.rating} /> : '–'}</td>
+      {checks && <td>{checks.running ? t('tasks.checks.runningShort') : <ChecksCell result={checks.result} />}</td>}
       <td>
         {row.guest ? (
           <span className={styles.muted}>{t('tasks.guestCannot')}</span>

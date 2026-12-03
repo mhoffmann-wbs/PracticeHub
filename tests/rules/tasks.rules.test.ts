@@ -238,6 +238,31 @@ describe('peer review', () => {
   });
 });
 
+describe('automatic checks (step 36)', () => {
+  const checks = { language: 'python', dataset: null, packages: ['pandas'], checks: [{ id: 'c1', title: 'Rows', code: 'assert len(df) == 3' }], updatedAt: serverTimestamp() };
+
+  it('a new task is created together with its checks and starter file', async () => {
+    const db = teacher();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'batches/ds/tasks/fresh'), task());
+    batch.set(doc(db, 'batches/ds/tasks/fresh/private/checks'), checks);
+    batch.set(doc(db, 'batches/ds/tasks/fresh/files/starter'), zip());
+    await assertSucceeds(batch.commit());
+  });
+
+  it('owners write checks and results; instructors read them; students never', async () => {
+    await assertSucceeds(setDoc(doc(teacher(), `${T}/private/checks`), checks));
+    await assertFails(setDoc(doc(teacher(), `${T}/private/checks`), { ...checks, language: 'r' }));
+    await assertFails(setDoc(doc(teacher(), `${T}/private/checks`), { ...checks, extra: 1 }));
+    await assertFails(setDoc(doc(colleague(), `${T}/private/checks`), checks));
+    await assertSucceeds(setDoc(doc(teacher(), `${T}/private/checkResults`), { results: { ada: { round: 1, submittedAt: 1, version: 'v', results: [] } } }));
+    await assertFails(setDoc(doc(teacher(), `${T}/private/other`), { results: {} }));
+    await assertSucceeds(getDoc(doc(colleague(), `${T}/private/checks`)));
+    await assertFails(getDoc(doc(as('ada'), `${T}/private/checks`)));
+    await assertFails(getDoc(doc(as('ada'), `${T}/private/checkResults`)));
+  });
+});
+
 describe('instructors directory', () => {
   it('instructors list themselves; students cannot read or write it', async () => {
     await assertSucceeds(setDoc(doc(teacher(), 'instructors/teacher'), { name: 'Teacher', updatedAt: serverTimestamp() }));

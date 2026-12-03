@@ -1,6 +1,6 @@
 # Step 35 — Assignments: text and file submissions, rating, sending back, groups and peer review
 
-Goal: an instructor gives a batch a task ("reply to this text within 2 days", "upload your notebook for this task today"). Students answer with text, files or both; the instructor reads the answer, opens the files in the app, rates it **Correct/Complete**, **Partial** or **Wrong/Missing**, and can send it back with feedback. Assignments can be optional, handed in by groups and reviewed by peers. Automatic Python and SQL checks on submissions come in [step 36](#step-36--automatic-checks-later).
+Goal: an instructor gives a batch a task ("reply to this text within 2 days", "upload your notebook for this task today"). Students answer with text, files or both; the instructor reads the answer, opens the files in the app, rates it **Correct/Complete**, **Partial** or **Wrong/Missing**, and can send it back with feedback. Assignments can be optional, handed in by groups and reviewed by peers. Automatic Python and SQL checks on submissions came in [step 36](#step-36--automatic-checks).
 
 ## Decisions (agreed December 2026)
 
@@ -58,8 +58,21 @@ Goal: an instructor gives a batch a task ("reply to this text within 2 days", "u
 - A file set over the cap is refused in the form and by the rules.
 - The submissions are part of the student's data export and are deleted with the account.
 
-## Step 36 — Automatic checks (later)
+## Step 36 — Automatic checks
 
-- Owners attach hidden checks to a task: Python asserts (like the warmups' assert checks, with a CSV dataset) or SQL queries against a dataset with expected results. They are stored in `tasks/{t}/private/checks`, readable only by instructors.
-- When an owner opens the task page or the inbox, their browser runs the checks on every submission that has none for its current version, in the existing workers (`src/runners/`), and writes the results to `submissions/{uid}/private/checks` (instructors only). The review view shows passed and failed checks next to the file, as a suggestion for the rating.
-- Students never see the checks or their results. Public checks that run in the student's browser for instant feedback could be added later as a separate option.
+Goal: owners attach hidden Python or SQL checks to an assignment; they run on every submission in a reviewer's browser, and only instructors see the results, as a suggestion for the rating.
+
+### As built
+
+- **Model** (`src/data/taskCheckModel.ts`, pure, tested in `taskCheckModel.test.ts`): `TaskChecks` (language `python` with dataset, packages and assert checks, or `sql` with dataset and checks naming a statement, a solution query, `ordered` and `byName`), `CheckResult` and `SubmissionChecks` (round, submission time and `checksVersion` of the checks that ran, results or a `problem`: `noCode`, `codeError`, `timeout`, `failed`), `needsRun`, `codeOf` (Python: the `.py` files by name, else the first notebook's code cells without `%`/`!` lines, else ```` ```python ```` blocks in the text; SQL: the `.sql` files, else ```` ```sql ```` blocks), `tally`.
+- **Firestore**: `tasks/{id}/private/checks` (the checks, written with the task in `saveTask`, copied by `copyTask`, deleted with a draft) and `tasks/{id}/private/checkResults` (results by submission id, each entry replaced as a whole with `mergeFields`). Instructors read, owners write; files and private documents are checked against the task *after* the write (`isOwnerAfter`), so they can be created together with a new task (this also fixed starter files on new assignments).
+- **Running** (`src/sections/tasks/runChecks.ts`): Python through `pythonRunner` (prepare with the packages and dataset, a fresh namespace, the student's code, then each check as an `assert` spec on a copy of the namespace); SQL through `sqlRunner.check` per check, with the student's statements split by `splitStatements`. 30 s per run. `useAutoChecks` (`useChecks.ts`) runs the submissions that need it one after another in an owner's browser (each tried once per visit; "Run again" forces one).
+- **UI** (`checks.tsx`): `ChecksEditor` in the assignment form, `ChecksSummary` and a **Checks** column (and CSV column) on the assignment page, `ChecksPanel` on the review page. Students see nothing of it.
+- **Guide**: an "Automatic checks" section on the instructors' assignments page (EN/DE).
+- Covered by `taskCheckModel.test.ts`, `tests/rules/tasks.rules.test.ts` (checks, results, a task created with its checks and starter file) and `tests/e2e/tasks.spec.ts` (SQL checks on the museum dataset on desktop and phone; Python checks on a notebook with the grades dataset on desktop).
+
+### Acceptance
+
+- An owner adds two SQL checks; a student hands in a `.sql` file whose first statement is right and second wrong; opening the assignment shows 1/2, and the review page shows which check passed and why the other failed.
+- A Python check reads `/data/<file>` through the student's notebook code and reports the failing assert's message.
+- Students can't read the checks or their results (rules tests).

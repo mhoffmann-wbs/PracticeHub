@@ -10,7 +10,8 @@ import { useAllBatches, useMembers } from '../../data/batches';
 import { useSession } from '../../data/session';
 import { cleanFileName, TooLargeError, zipFiles, type NamedFile } from '../../data/taskFiles';
 import { FILE_TYPES, makeGroups, MAX_BODY, MAX_OWNERS, MAX_RESOURCES, TASK_ANSWERS, type Task, type TaskGroup } from '../../data/taskModel';
-import { saveTask, useInstructors, useTask, type TaskInput } from '../../data/tasks';
+import type { TaskChecks } from '../../data/taskCheckModel';
+import { saveTask, useInstructors, useTask, useTaskChecks, type TaskInput } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
@@ -19,6 +20,7 @@ import { Markdown } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
 import { fromLocalInput, toLocalInput } from './dates';
+import { ChecksEditor } from './checks';
 import { formatBytes, taskHref } from './parts';
 import { BackToTasks } from './TaskPage';
 import styles from './Tasks.module.css';
@@ -48,9 +50,10 @@ export function EditTaskPage() {
 function EditLoader({ catalog, batchId, taskId }: { catalog: Catalog; batchId: string; taskId: string }) {
   const { t } = useTranslation();
   const task = useTask(batchId, taskId);
-  if (task.status === 'loading') return <Skeleton lines={8} height={20} />;
+  const checks = useTaskChecks(task.status === 'ready' && task.data ? task.data : undefined);
+  if (task.status === 'loading' || (task.status === 'ready' && task.data && checks.status === 'loading')) return <Skeleton lines={8} height={20} />;
   if (task.status === 'error' || !task.data) return <EmptyState icon={<ClipboardCheck size={28} />} title={t('tasks.notFound')} headingLevel={1} />;
-  return <TaskEditor catalog={catalog} batchId={batchId} existing={task.data} />;
+  return <TaskEditor catalog={catalog} batchId={batchId} existing={task.data} existingChecks={checks.status === 'ready' ? checks.data : null} />;
 }
 
 interface Form {
@@ -69,9 +72,11 @@ interface Form {
   peerReview: number;
   /** A new starter file, null to remove it, undefined to keep it. */
   starter?: NamedFile | null;
+  checks: TaskChecks | null;
+  checksChanged: boolean;
 }
 
-function initialForm(batchId: string, existing: Task | undefined, uid: string): Form {
+function initialForm(batchId: string, existing: Task | undefined, uid: string, checks: TaskChecks | null): Form {
   return {
     batchId: existing?.batchId ?? batchId,
     title: existing?.title ?? '',
@@ -86,10 +91,12 @@ function initialForm(batchId: string, existing: Task | undefined, uid: string): 
     grouped: !!existing?.groups,
     groups: existing?.groups ?? {},
     peerReview: existing?.peerReview ?? 0,
+    checks,
+    checksChanged: false,
   };
 }
 
-function TaskEditor({ catalog, batchId, existing }: { catalog: Catalog; batchId: string; existing?: Task }) {
+function TaskEditor({ catalog, batchId, existing, existingChecks = null }: { catalog: Catalog; batchId: string; existing?: Task; existingChecks?: TaskChecks | null }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const session = useSession();
@@ -97,7 +104,7 @@ function TaskEditor({ catalog, batchId, existing }: { catalog: Catalog; batchId:
   const batches = useAllBatches();
   const instructors = useInstructors();
   const action = useAction();
-  const [form, setForm] = useState<Form>(() => initialForm(batchId, existing, uid));
+  const [form, setForm] = useState<Form>(() => initialForm(batchId, existing, uid, existingChecks));
   const [preview, setPreview] = useState(false);
   const [problem, setProblem] = useState<string>();
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
@@ -111,6 +118,7 @@ function TaskEditor({ catalog, batchId, existing }: { catalog: Catalog; batchId:
     const dueAt = form.due ? fromLocalInput(form.due) : null;
     if (dueAt !== null && Number.isNaN(dueAt)) return setProblem(t('tasks.badDate'));
     if (form.grouped && !Object.keys(form.groups).length) return setProblem(t('tasks.form.needGroups'));
+    if (form.checks?.checks.some((c) => !('code' in c ? c.code : c.solution).trim())) return setProblem(t('tasks.checks.needCode'));
     const input: TaskInput = {
       batchId: form.batchId,
       title: form.title,
@@ -126,6 +134,7 @@ function TaskEditor({ catalog, batchId, existing }: { catalog: Catalog; batchId:
       peerReview: form.peerReview,
       status,
       starter: form.starter,
+      checks: form.checksChanged ? (form.checks?.checks.length ? form.checks : null) : undefined,
     };
     const done = await action.run(() => saveTask(input, existing));
     if (done.ok) void navigate(taskHref({ batchId: form.batchId, id: done.value }));
@@ -232,6 +241,8 @@ function TaskEditor({ catalog, batchId, existing }: { catalog: Catalog; batchId:
             </Select>
           )}
         </Field>
+
+        <ChecksEditor catalog={catalog} value={form.checks} onChange={(checks) => set({ checks, checksChanged: true })} />
 
         {problem && <p role="alert">{problem}</p>}
         <FormError>{action.error}</FormError>

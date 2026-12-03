@@ -279,6 +279,11 @@ service cloud.firestore {
           return isInstructor() && request.auth.uid in task().owners;
         }
 
+        // For files and private documents written together with a new task (or new owners).
+        function isOwnerAfter() {
+          return isInstructor() && request.auth.uid in getAfter(taskPath()).data.owners;
+        }
+
         function seesTask() {
           return isInstructor() || (inBatch(batchId) && task().status in ['published', 'archived']);
         }
@@ -318,19 +323,27 @@ service cloud.firestore {
         // The starter file (zipped).
         match /files/{fileId} {
           allow read: if seesTask();
-          allow create, update: if isOwner() && fileId == 'starter'
+          allow create, update: if isOwnerAfter() && fileId == 'starter'
             && request.resource.data.keys().hasOnly(['data'])
             && request.resource.data.data is bytes && request.resource.data.data.size() <= 1000000;
           allow delete: if isOwner();
         }
 
-        // Ratings by submission, for instructors only: students see a rating only when the task
-        // shows ratings (then it is copied onto the submission).
+        // For instructors only: ratings by submission (students see a rating only when the task
+        // shows ratings; then it is copied onto the submission), the automatic checks and their
+        // results (step 36).
         match /private/{docId} {
+          function validPrivate() {
+            let d = request.resource.data;
+            return (docId == 'ratings' && d.keys().hasOnly(['ratings']) && d.ratings is map)
+              || (docId == 'checks' && d.keys().hasOnly(['language', 'dataset', 'packages', 'checks', 'updatedAt'])
+                && d.language in ['python', 'sql'] && d.checks is list && d.checks.size() <= 20
+                && d.updatedAt == request.time)
+              || (docId == 'checkResults' && d.keys().hasOnly(['results']) && d.results is map);
+          }
+
           allow read: if isInstructor();
-          allow create, update: if isOwner() && docId == 'ratings'
-            && request.resource.data.keys().hasOnly(['ratings'])
-            && request.resource.data.ratings is map;
+          allow create, update: if isOwnerAfter() && validPrivate();
           allow delete: if isOwner();
         }
 

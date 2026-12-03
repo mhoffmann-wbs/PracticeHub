@@ -2025,6 +2025,68 @@
       "starterHint": "Optional: a file students can download (up to 1 MB compressed).",
       "save": "Save",
       "saveDraft": "Save as draft"
+    },
+    "checks": {
+      "title": "Automatic checks",
+      "column": "Checks",
+      "summary_one": "{{count}} automatic {{language}} check",
+      "summary_other": "{{count}} automatic {{language}} checks",
+      "languages": {
+        "python": "Python",
+        "sql": "SQL"
+      },
+      "running_one": "running, {{count}} submission to go",
+      "running_other": "running, {{count}} submissions to go",
+      "runningShort": "Running…",
+      "runningThis": "Running the checks…",
+      "waitingForOwner_one": "{{count}} submission waits until a reviewer opens this page",
+      "waitingForOwner_other": "{{count}} submissions wait until a reviewer opens this page",
+      "tally": "{{passed}}/{{total}}",
+      "problem": {
+        "noCode": "No code",
+        "codeError": "Code fails",
+        "timeout": "Timed out",
+        "failed": "Not run"
+      },
+      "problemLong": {
+        "noCode": "No code found: no .py, .ipynb or .sql file (as the checks need) and no code block in the text.",
+        "codeError": "The submitted code stops with an error, so the checks didn't run.",
+        "timeout": "The code ran longer than 30 seconds.",
+        "failed": "The checks couldn't run (the dataset or Python didn't load)."
+      },
+      "reason": {
+        "passed": "Passed",
+        "assert": "An assert failed",
+        "error": "Error",
+        "columns": "Expected {{expected}} columns, got {{actual}}",
+        "rows": "Expected {{expected}} rows, got {{actual}} (or different values)",
+        "noStatement": "Statement {{expected}} is missing (found {{actual}})",
+        "solutionError": "The reference solution fails: check the check"
+      },
+      "rerun": "Run again",
+      "onlyYou": "Only instructors see the checks and their results. They suggest a rating; you decide.",
+      "notYet": "Not run yet.",
+      "notYetOwner": "Not run yet: they run when a reviewer opens the assignment.",
+      "editorHint": "Run automatically on every submission in your browser when you open the assignment or a submission. Students never see the checks or their results.",
+      "language": "Checks",
+      "none": "No automatic checks",
+      "dataset": "Dataset",
+      "noDataset": "No dataset",
+      "datasetPython": "Its files are under /data/ while the student's code runs.",
+      "datasetSql": "The student's queries and your solutions run against this database.",
+      "packages": "Packages",
+      "packagesHint": "Loaded before the code runs, separated by commas (e.g. pandas, numpy, scikit-learn).",
+      "pythonHow": "The student's code (the .py files, else the notebook's code cells, else Python code blocks in the text) runs first; then each check's asserts run on its variables.",
+      "sqlHow": "The student's SQL (the .sql files, else SQL code blocks in the text) is split into statements; each check compares one statement's result with your solution's.",
+      "checkTitle": "Check {{n}}: title",
+      "asserts": "Check {{n}}: asserts",
+      "statement": "Statement",
+      "solution": "Check {{n}}: solution",
+      "ordered": "Row order matters",
+      "byName": "Match columns by name",
+      "remove": "Remove check {{n}}",
+      "add": "Add check",
+      "needCode": "Every check needs code: asserts or a solution query."
     }
   }
 }
