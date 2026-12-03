@@ -69,12 +69,30 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await page.getByRole('tab', { name: /^To review/ }).click();
   await page.getByRole('link', { name: `Ada: ${title}` }).click();
   await expect(page.getByText('I liked it because it was clear.')).toBeVisible();
+  // Round 2 kept the file: it moved into the new round.
+  await page.getByRole('button', { name: 'Show answer.py' }).first().click();
+  await expect(page.getByText('print("hello from ada")').first()).toBeVisible();
   await page.getByRole('radio', { name: 'Correct/Complete' }).check();
   await page.getByRole('button', { name: 'Save rating' }).click();
   await expect(page.getByText('Rating saved.')).toBeVisible();
   await ada.reload();
   await expect(ada.getByRole('heading', { name: 'Rated' })).toBeVisible();
   await expect(ada.getByText('Correct/Complete').first()).toBeVisible();
+
+  // Storage (step 37): the estimate, all files as one download, then deleting them once archived.
+  await page.getByRole('link', { name: title }).click();
+  const storage = page.getByRole('region', { name: 'Storage' });
+  await expect(storage).toContainText(/About .* \(files: /);
+  const download = page.waitForEvent('download');
+  await storage.getByRole('button', { name: 'Download all files' }).click();
+  expect((await download).suggestedFilename()).toBe(`${title}.zip`);
+  await page.getByRole('button', { name: 'Archive' }).click();
+  page.once('dialog', (d) => void d.accept());
+  await storage.getByRole('button', { name: 'Delete files…' }).click();
+  await expect(storage).toContainText('Files deleted on');
+  await page.getByRole('row', { name: /Ada/ }).getByRole('link', { name: 'Open' }).click();
+  await page.getByRole('button', { name: 'Show answer.py' }).first().click();
+  await expect(page.getByText('This file was deleted to free storage.')).toBeVisible();
 });
 
 /** Replaces the code in a CodeMirror editor in one input (key by key drops keys on Android). */

@@ -26,6 +26,7 @@ const task = (title: string, now: number, extra: Partial<Task> = {}): Task => ({
   groups: null,
   peerReview: 0,
   peerStarted: false,
+  filesDeletedAt: null,
   status: 'published',
   createdBy: 'instructor',
   createdAt: now - 7 * 24 * HOUR,

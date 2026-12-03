@@ -7,7 +7,7 @@ import { formatDateTime } from '../../catalog/assignmentText';
 import { useCatalog } from '../../catalog/useCatalog';
 import { useSession, type SignedInSession } from '../../data/session';
 import { cleanFileName, TooLargeError, zipFiles, type NamedFile } from '../../data/taskFiles';
-import { accepts, canEdit, FILE_TYPES, MAX_FILES, MAX_TEXT, MAX_ZIP_BYTES, submissionIdFor, type Submission, type Task } from '../../data/taskModel';
+import { accepts, canEdit, FILE_TYPES, filesRound, MAX_FILES, MAX_TEXT, MAX_ZIP_BYTES, submissionIdFor, type Submission, type Task } from '../../data/taskModel';
 import { loadFiles, loadStarter, submit, usePeerReviews, useRounds } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -163,7 +163,7 @@ function AnswerForm({ task, subId, sub }: { task: Task; subId: string; sub: Subm
   const keptMeta = files ? [] : (sub?.files ?? []);
 
   /** The current files with their contents, loaded once the student changes them. */
-  const working = async () => files ?? (sub?.files.length ? await loadFiles(sub, sub.round) : []);
+  const working = async () => files ?? (sub?.files.length ? await loadFiles(sub, filesRound(sub)) : []);
 
   const add = async (list: FileList | null) => {
     // Copied at once: the input is cleared right after this starts.

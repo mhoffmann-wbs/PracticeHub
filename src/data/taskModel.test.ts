@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accepts, assignPeerReviews, canEdit, dueFor, isLate, isToDo, makeGroups, membersOf, sortForStudent, submissionIdFor, toDoCount, waitingForReview, type Submission, type Task } from './taskModel';
+import { accepts, assignPeerReviews, canEdit, dueFor, filesDeleted, filesRound, isLate, isToDo, makeGroups, membersOf, nextStored, sortForStudent, submissionIdFor, taskStorage, toDoCount, waitingForReview, type Submission, type Task } from './taskModel';
 
 const DAY = 86_400_000;
 const NOW = 100 * DAY;
@@ -20,6 +20,7 @@ const task = (over: Partial<Task> = {}): Task => ({
   groups: null,
   peerReview: 0,
   peerStarted: false,
+  filesDeletedAt: null,
   status: 'published',
   createdBy: 'teacher',
   createdAt: NOW - DAY,
@@ -106,6 +107,34 @@ describe('due dates and state', () => {
 
   it('lists submissions waiting for review, oldest first', () => {
     expect(waitingForReview([sub({ id: 'b', submittedAt: 5 }), sub({ id: 'r', status: 'reviewed' }), sub({ id: 'a', submittedAt: 1 })]).map((s) => s.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('storage (step 37)', () => {
+  it('finds the round that holds the current files', () => {
+    expect(filesRound(sub({ round: 2, status: 'reopened' }))).toBe(1);
+    expect(filesRound(sub({ round: 2, status: 'submitted' }))).toBe(2);
+    expect(filesRound(sub({ round: 1, status: 'reopened' }))).toBe(1);
+  });
+
+  it('adds new rounds and replaces this round', () => {
+    expect(nextStored(undefined, 100)).toEqual({ storedPrev: 0, storedNow: 100 });
+    expect(nextStored(sub({ storedPrev: 10, storedNow: 100 }), 80)).toEqual({ storedPrev: 10, storedNow: 80 });
+    expect(nextStored(sub({ status: 'reopened', storedPrev: 10, storedNow: 100 }), 80)).toEqual({ storedPrev: 110, storedNow: 80 });
+  });
+
+  it('estimates a task, without deleted files, approximately for older submissions', () => {
+    const files = [{ name: 'a.py', size: 1000 }];
+    const t = task({ starter: { name: 's.csv', size: 300 } });
+    const exact = taskStorage(t, [sub({ id: 'a', files, storedPrev: 50, storedNow: 400 }), sub({ id: 'b', files: [] })]);
+    expect(exact.files).toBe(750);
+    expect(exact.approximate).toBe(false);
+    expect(exact.total).toBeGreaterThan(exact.files);
+    expect(taskStorage(t, [sub({ files })])).toMatchObject({ files: 1300, approximate: true });
+    const deleted = task({ filesDeletedAt: NOW + 1 });
+    expect(filesDeleted(deleted, sub())).toBe(true);
+    expect(filesDeleted(deleted, sub({ submittedAt: NOW + 2 }))).toBe(false);
+    expect(taskStorage(deleted, [sub({ files, storedNow: 400 })]).files).toBe(0);
   });
 });
 

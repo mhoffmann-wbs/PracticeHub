@@ -1,4 +1,4 @@
-import { ClipboardCheck, MessageSquare, Plus } from 'lucide-react';
+import { ClipboardCheck, HardDrive, MessageSquare, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -6,14 +6,17 @@ import { usePageTitle } from '../../app/usePageTitle';
 import { formatDateTime } from '../../catalog/assignmentText';
 import { useAllBatches } from '../../data/batches';
 import { useSession, type SignedInSession } from '../../data/session';
-import { sortForStudent, submissionsByTask, waitingForReview, type Submission, type Task } from '../../data/taskModel';
-import { useAllTasks, usePendingSubmissions } from '../../data/tasks';
+import { sortForStudent, submissionsByTask, taskStorage, waitingForReview, type Submission, type Task } from '../../data/taskModel';
+import { loadAllSubmissions, useAllTasks, usePendingSubmissions } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
+import { FormError } from '../../ui/Field';
 import { Skeleton } from '../../ui/Skeleton';
+import { useAction } from '../../ui/useAction';
 import { useNow } from '../../ui/useNow';
-import { DueText, TaskTags, taskHref } from './parts';
+import { DueText, formatBytes, TaskTags, taskHref } from './parts';
+import { StorageText } from './storage';
 import { peerToDo } from './peer';
 import styles from './Tasks.module.css';
 
@@ -174,13 +177,30 @@ function ReviewQueue({ subs, tasks, batchName }: { subs: Submission[]; tasks: Ma
 function TaskTable({ tasks, pending, batchName }: { tasks: Task[]; pending: Submission[]; batchName: (id: string) => string }) {
   const { t } = useTranslation();
   const [showArchived, setShowArchived] = useState(false);
+  const [all, setAll] = useState<Submission[]>();
+  const action = useAction();
   const shown = tasks.filter((x) => showArchived || x.status !== 'archived').sort((a, b) => b.createdAt - a.createdAt);
   const waiting = (x: Task) => pending.filter((s) => s.batchId === x.batchId && s.taskId === x.id).length;
+  const subsOf = (x: Task) => (all ?? []).filter((s) => s.batchId === x.batchId && s.taskId === x.id);
+  // Over every assignment (archived ones too), not only those listed.
+  const total = all && tasks.map((x) => taskStorage(x, subsOf(x))).reduce((a, b) => ({ files: a.files + b.files, other: a.other + b.other, total: a.total + b.total, approximate: a.approximate || b.approximate }), { files: 0, other: 0, total: 0, approximate: false });
   return (
     <>
-      <label className={styles.meta}>
-        <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> {t('tasks.showArchived')}
-      </label>
+      <div className={styles.item}>
+        <label className={styles.meta}>
+          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> {t('tasks.showArchived')}
+        </label>
+        {total ? (
+          <span className={styles.meta} role="status">
+            <HardDrive size={16} aria-hidden="true" /> {t('tasks.storage.allTasks')} <StorageText estimate={total} />
+          </span>
+        ) : (
+          <Button size="s" icon={<HardDrive size={14} />} disabled={action.pending} onClick={() => void action.run(loadAllSubmissions).then((r) => r.ok && setAll(r.value))}>
+            {t('tasks.storage.estimateAll')}
+          </Button>
+        )}
+      </div>
+      <FormError>{action.error}</FormError>
       {shown.length === 0 ? (
         <EmptyState icon={<ClipboardCheck size={28} />} title={t('tasks.noTasks')} />
       ) : (
@@ -193,6 +213,7 @@ function TaskTable({ tasks, pending, batchName }: { tasks: Task[]; pending: Subm
                 <th>{t('tasks.form.due')}</th>
                 <th>{t('tasks.statusLabel')}</th>
                 <th>{t('tasks.waiting')}</th>
+                {all && <th>{t('tasks.storage.title')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -210,6 +231,7 @@ function TaskTable({ tasks, pending, batchName }: { tasks: Task[]; pending: Subm
                     {x.optional && ` · ${t('tasks.optional')}`}
                   </td>
                   <td>{waiting(x) || '–'}</td>
+                  {all && <td>{formatBytes(taskStorage(x, subsOf(x)).total)}</td>}
                 </tr>
               ))}
             </tbody>

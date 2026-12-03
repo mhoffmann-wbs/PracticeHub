@@ -15,10 +15,10 @@ export class TooLargeError extends Error {
   }
 }
 
-/** Zips the files at the highest compression; throws TooLargeError above the limit. */
-export function zipFiles(files: readonly NamedFile[]): Uint8Array {
+/** Zips the files at the highest compression; throws TooLargeError above `limit` (one Firestore document). */
+export function zipFiles(files: readonly NamedFile[], limit = MAX_ZIP_BYTES): Uint8Array {
   const zipped = zipSync(Object.fromEntries(files.map((f) => [f.name, [f.bytes, { level: 9 }] as const])));
-  if (zipped.length > MAX_ZIP_BYTES) throw new TooLargeError(zipped.length);
+  if (zipped.length > limit) throw new TooLargeError(zipped.length);
   return zipped;
 }
 

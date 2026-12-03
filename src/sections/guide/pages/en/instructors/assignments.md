@@ -39,6 +39,12 @@ The assignment page shows every student, or every group, with a status: **To do*
 
 The example shows how students see their list, with the same tags. In the batch, the overview has an **Assignments** card, and each student's page lists their assignments with status and rating. See [the dashboard](#/guide/instructors/dashboard).
 
+## Storage
+
+Submitted files are stored in the app's database, whose free plan holds 1 GiB for everything. The **Storage** card on an assignment estimates what it takes (zipped files of every round, plus texts) and how much of the 1 GiB that is. On the list of assignments, **Estimate storage** adds up all assignments and shows each one's share.
+
+**Download all files** saves every submission's current files as one zip, with a folder per student or group. Once an assignment is archived, **Delete files…** removes its files in every round to free storage; texts, ratings and feedback stay, and a file that was deleted says so when someone opens it. Download the files first if you want to keep them.
+
 ## Automatic checks
 
 For Python and SQL assignments you can let the app check every submission. Under **Automatic checks** in the form, choose **Python** or **SQL**, a **Dataset** and, for Python, the **Packages**, then add checks:
