@@ -238,6 +238,19 @@ describe('peer review', () => {
   });
 });
 
+describe('storage (step 37)', () => {
+  it('students store zip sizes; owners delete the files and note when', async () => {
+    const path = `${T}/submissions/ada`;
+    await assertSucceeds(handIn(as('ada'), path, 'ada', { storedPrev: 0, storedNow: 100 }));
+    await assertFails(handIn(as('ada'), path, 'ada', { storedNow: 2_000_000 }));
+    await assertFails(handIn(as('ada'), path, 'ada', { storedNow: -1 }));
+    await assertFails(deleteDoc(doc(colleague(), `${path}/files/r1`)));
+    await assertSucceeds(deleteDoc(doc(teacher(), `${path}/files/r1`)));
+    await assertSucceeds(updateDoc(doc(teacher(), T), { filesDeletedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(teacher(), T), { filesDeletedAt: 'yesterday', updatedAt: serverTimestamp() }));
+  });
+});
+
 describe('automatic checks (step 36)', () => {
   const checks = { language: 'python', dataset: null, packages: ['pandas'], checks: [{ id: 'c1', title: 'Rows', code: 'assert len(df) == 3' }], updatedAt: serverTimestamp() };
 

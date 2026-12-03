@@ -291,7 +291,7 @@ service cloud.firestore {
 
         function validTask() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['title', 'body', 'dueAt', 'optional', 'answer', 'accept', 'showRating', 'resources', 'starter', 'owners', 'groups', 'peerReview', 'peerStarted', 'status', 'createdBy', 'createdAt', 'updatedAt'])
+          return d.keys().hasOnly(['title', 'body', 'dueAt', 'optional', 'answer', 'accept', 'showRating', 'resources', 'starter', 'owners', 'groups', 'peerReview', 'peerStarted', 'filesDeletedAt', 'status', 'createdBy', 'createdAt', 'updatedAt'])
             && d.keys().hasAll(['title', 'body', 'dueAt', 'optional', 'answer', 'accept', 'showRating', 'resources', 'starter', 'owners', 'groups', 'peerReview', 'peerStarted', 'status', 'createdBy', 'createdAt', 'updatedAt'])
             && isText(d.title, 1, 120)
             && isText(d.body, 0, 10000)
@@ -306,6 +306,7 @@ service cloud.firestore {
             && (d.groups == null || (d.groups is map && d.groups.size() <= 60))
             && d.peerReview is int && d.peerReview >= 0 && d.peerReview <= 3
             && d.peerStarted is bool
+            && (!('filesDeletedAt' in d) || d.filesDeletedAt == null || d.filesDeletedAt is timestamp)
             && d.status in ['draft', 'published', 'archived']
             && d.updatedAt == request.time;
         }
@@ -389,7 +390,7 @@ service cloud.firestore {
           }
 
           function validShape(d) {
-            return d.keys().hasOnly(['members', 'round', 'status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt'])
+            return d.keys().hasOnly(['members', 'round', 'status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt', 'storedPrev', 'storedNow'])
               && d.keys().hasAll(['members', 'round', 'status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt'])
               && d.members is list
               && d.round is int && d.round >= 1 && d.round <= 50
@@ -401,6 +402,8 @@ service cloud.firestore {
               && (d.dueAt == null || d.dueAt is timestamp)
               && (d.feedback == null || isText(d.feedback, 1, 4000))
               && (d.rating == null || d.rating in ['complete', 'partial', 'missing'])
+              && (!('storedNow' in d) || (d.storedNow is int && d.storedNow >= 0 && d.storedNow <= 1000000))
+              && (!('storedPrev' in d) || (d.storedPrev is int && d.storedPrev >= 0 && d.storedPrev <= 50000000))
               && d.updatedAt == request.time;
           }
 
@@ -433,7 +436,7 @@ service cloud.firestore {
             (canHandIn() && request.auth.uid in resource.data.members
               && resource.data.status in ['submitted', 'reopened']
               && handsIn(request.resource.data)
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'updatedAt']))
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'text', 'files', 'submittedAt', 'submittedBy', 'name', 'updatedAt', 'storedPrev', 'storedNow']))
             || (isOwner() && reviews(request.resource.data)
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'round', 'dueAt', 'feedback', 'rating', 'reviewedAt', 'updatedAt'])
               && (request.resource.data.round == resource.data.round

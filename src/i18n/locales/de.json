@@ -2087,6 +2087,24 @@
       "remove": "Check {{n}} entfernen",
       "add": "Check hinzufügen",
       "needCode": "Jeder Check braucht Code: Asserts oder eine Lösungsabfrage."
+    },
+    "storage": {
+      "title": "Speicher",
+      "estimate": "Etwa {{total}} (Dateien: {{files}}).",
+      "estimateUpTo": "Bis zu {{total}} (Dateien: {{files}}; ältere Abgaben kennen nur ihre unkomprimierte Größe).",
+      "share": "Das sind {{percent}} % des 1 GiB im kostenlosen Tarif, das sich die ganze App teilt.",
+      "deletedOn": "Dateien gelöscht am {{date}}. Texte, Bewertungen und Feedback bleiben.",
+      "downloadAll": "Alle Dateien herunterladen",
+      "downloading": "Download wird vorbereitet…",
+      "nothingToDownload": "Keine Dateien zum Herunterladen.",
+      "deleteFiles": "Dateien löschen…",
+      "deleteHint": "Sobald die Aufgabe archiviert ist, kannst du ihre Dateien löschen, um Speicher freizugeben (lade sie vorher herunter).",
+      "confirmDelete_one": "Die Dateien von {{count}} Abgabe (etwa {{size}}) in allen Runden löschen? Texte, Bewertungen und Feedback bleiben. Lade sie vorher herunter, wenn du sie behalten willst. Das lässt sich nicht rückgängig machen.",
+      "confirmDelete_other": "Die Dateien von {{count}} Abgaben (etwa {{size}}) in allen Runden löschen? Texte, Bewertungen und Feedback bleiben. Lade sie vorher herunter, wenn du sie behalten willst. Das lässt sich nicht rückgängig machen.",
+      "deleted": "Dateien gelöscht.",
+      "fileGone": "Diese Datei wurde gelöscht, um Speicher freizugeben.",
+      "estimateAll": "Speicher schätzen",
+      "allTasks": "Alle Aufgaben:"
     }
   }
 }

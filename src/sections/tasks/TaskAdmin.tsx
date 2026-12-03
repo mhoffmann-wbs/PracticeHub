@@ -27,6 +27,7 @@ import { ChecksCell, ChecksSummary } from './checks';
 import { DueText, FileList, RatingTag, Resources, taskHref } from './parts';
 import { matches, taskRows, ungrouped, type RowFilter, type TaskRow } from './rows';
 import { BackToTasks } from './TaskPage';
+import { StorageCard } from './storage';
 import { useAutoChecks } from './useChecks';
 import styles from './Tasks.module.css';
 
@@ -153,6 +154,8 @@ function Admin({ task }: { task: Task }) {
           {catalog.status === 'ready' && <Resources catalog={catalog.catalog} keys={task.resources} />}
           {task.starter && <FileList files={[task.starter]} load={async () => [await loadStarter(task)].flatMap((f) => f ?? [])} />}
         </details>
+
+        {ready && <StorageCard task={task} subs={subs.data} rows={rows} owner={owner} />}
 
         {task.peerReview > 0 && (
           <Card as="section" aria-labelledby="peer-title">

@@ -66,6 +66,8 @@ export interface Task {
   peerReview: number;
   /** The owner has handed out the peer reviews. */
   peerStarted: boolean;
+  /** When an owner deleted the submitted files (archived tasks, step 37); null while they are kept. */
+  filesDeletedAt: number | null;
   status: TaskStatus;
   createdBy: string;
   createdAt: number;
@@ -96,6 +98,9 @@ export interface Submission {
   rating: Rating | null;
   reviewedAt: number | null;
   updatedAt: number;
+  /** Bytes of the zipped files of earlier rounds and of this round (step 37; missing on older submissions). */
+  storedPrev?: number;
+  storedNow?: number;
 }
 
 /** An earlier round, kept when the task was sent back. */
@@ -137,6 +142,51 @@ export const studentState = (sub: Pick<Submission, 'status'> | undefined): Stude
 
 /** Whether students can still change their submission (until it is rated). */
 export const canEdit = (task: Pick<Task, 'status'>, sub: Pick<Submission, 'status'> | undefined) => task.status === 'published' && (!sub || sub.status !== 'reviewed');
+
+/**
+ * The round whose zip holds the submission's current files: while it is sent back and not handed
+ * in again, the files shown are still the previous round's.
+ */
+export const filesRound = (sub: Pick<Submission, 'status' | 'round'>) => (sub.status === 'reopened' ? Math.max(1, sub.round - 1) : sub.round);
+
+/** The stored sizes after handing in a zip of `zipBytes`: a new round adds to the earlier ones, a replacement replaces this round's. */
+export function nextStored(current: Pick<Submission, 'status' | 'storedPrev' | 'storedNow'> | undefined, zipBytes: number): { storedPrev: number; storedNow: number } {
+  const prev = current?.storedPrev ?? 0;
+  return current?.status === 'reopened' ? { storedPrev: prev + (current.storedNow ?? 0), storedNow: zipBytes } : { storedPrev: prev, storedNow: zipBytes };
+}
+
+/** Whether a submission's files were deleted with the task's files. */
+export const filesDeleted = (task: Pick<Task, 'filesDeletedAt'>, sub: Pick<Submission, 'submittedAt'>) => task.filesDeletedAt !== null && (sub.submittedAt ?? 0) <= task.filesDeletedAt;
+
+/** A Firestore document's own overhead, roughly (names, ids, metadata). */
+const DOC_OVERHEAD = 200;
+
+export interface StorageEstimate {
+  /** Zipped files of every round (and the starter file). */
+  files: number;
+  /** Texts, feedback and the documents themselves. */
+  other: number;
+  total: number;
+  /** Some older submissions only know their unzipped sizes, so the estimate is an upper bound. */
+  approximate: boolean;
+}
+
+/** About how much of Firestore's storage a task and its submissions take. */
+export function taskStorage(task: Task, subs: readonly Submission[]): StorageEstimate {
+  let files = task.starter?.size ?? 0;
+  let other = DOC_OVERHEAD + task.body.length + task.title.length;
+  let approximate = false;
+  for (const s of subs) {
+    other += DOC_OVERHEAD + s.text.length + (s.feedback?.length ?? 0) + s.files.length * 50;
+    if (filesDeleted(task, s) || !s.files.length) continue;
+    if (s.storedNow !== undefined) files += (s.storedPrev ?? 0) + s.storedNow;
+    else {
+      approximate = true;
+      files += s.files.reduce((sum, f) => sum + f.size, 0);
+    }
+  }
+  return { files, other, total: files + other, approximate };
+}
 
 /** Late: handed in after the due date, or not handed in and past it. Optional tasks are never late. */
 export function isLate(task: Pick<Task, 'dueAt' | 'optional'>, sub: Pick<Submission, 'dueAt' | 'status' | 'submittedAt'> | undefined, now: number): boolean {

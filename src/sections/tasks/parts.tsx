@@ -66,11 +66,15 @@ export function FileList({ files, load }: { files: readonly FileMeta[]; load: ()
   const [loaded, setLoaded] = useState<NamedFile[]>();
   const [open, setOpen] = useState<string>();
   const [error, setError] = useState(false);
+  const [gone, setGone] = useState(false);
   const get = async (name: string) => {
     try {
       const all = loaded ?? (await load());
       setLoaded(all);
-      return all.find((f) => f.name === name);
+      const file = all.find((f) => f.name === name);
+      // Deleted to free storage (step 37): the names stay on the submission.
+      if (!file) setGone(true);
+      return file;
     } catch {
       setError(true);
       return undefined;
@@ -100,6 +104,7 @@ export function FileList({ files, load }: { files: readonly FileMeta[]; load: ()
         ))}
       </ul>
       {error && <p role="alert">{t('errors.unknown')}</p>}
+      {gone && <p className={styles.muted}>{t('tasks.storage.fileGone')}</p>}
       {shown && <FileViewer file={shown} />}
     </div>
   );

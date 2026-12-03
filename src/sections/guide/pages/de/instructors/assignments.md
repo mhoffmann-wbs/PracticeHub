@@ -39,6 +39,12 @@ Die Aufgabenseite zeigt alle Studierenden oder alle Gruppen mit einem Status: **
 
 Das Beispiel zeigt, wie Studierende ihre Liste sehen, mit denselben Markierungen. Im Batch hat die Übersicht eine Karte **Aufgaben**, und die Seite jeder Person listet ihre Aufgaben mit Status und Bewertung. Siehe [das Dashboard](#/guide/instructors/dashboard).
 
+## Speicher
+
+Abgegebene Dateien liegen in der Datenbank der App, deren kostenloser Tarif insgesamt 1 GiB fasst. Die Karte **Speicher** einer Aufgabe schätzt, wie viel sie belegt (komprimierte Dateien aller Runden plus Texte) und welcher Anteil des 1 GiB das ist. In der Liste der Aufgaben zählt **Speicher schätzen** alle Aufgaben zusammen und zeigt den Anteil jeder einzelnen.
+
+**Alle Dateien herunterladen** speichert die aktuellen Dateien jeder Abgabe als ein Zip, mit einem Ordner pro Person oder Gruppe. Sobald eine Aufgabe archiviert ist, entfernt **Dateien löschen…** ihre Dateien in allen Runden, um Speicher freizugeben; Texte, Bewertungen und Feedback bleiben, und eine gelöschte Datei sagt das, wenn jemand sie öffnet. Lade die Dateien vorher herunter, wenn du sie behalten willst.
+
 ## Automatische Checks
 
 Bei Python- und SQL-Aufgaben kann die App jede Abgabe prüfen. Wähle im Formular unter **Automatische Checks** **Python** oder **SQL**, einen **Datensatz** und bei Python die **Pakete**, und füge dann Checks hinzu:

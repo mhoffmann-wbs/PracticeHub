@@ -2087,6 +2087,24 @@
       "remove": "Remove check {{n}}",
       "add": "Add check",
       "needCode": "Every check needs code: asserts or a solution query."
+    },
+    "storage": {
+      "title": "Storage",
+      "estimate": "About {{total}} (files: {{files}}).",
+      "estimateUpTo": "Up to {{total}} (files: {{files}}; older submissions only know their unzipped size).",
+      "share": "That is {{percent}} % of the free plan's 1 GiB, which the whole app shares.",
+      "deletedOn": "Files deleted on {{date}}. Texts, ratings and feedback stay.",
+      "downloadAll": "Download all files",
+      "downloading": "Preparing the download…",
+      "nothingToDownload": "No files to download.",
+      "deleteFiles": "Delete files…",
+      "deleteHint": "Once the assignment is archived, you can delete its files to free storage (download them first).",
+      "confirmDelete_one": "Delete the files of {{count}} submission (about {{size}}), in every round? Texts, ratings and feedback stay. Download them first if you want to keep them. This can't be undone.",
+      "confirmDelete_other": "Delete the files of {{count}} submissions (about {{size}}), in every round? Texts, ratings and feedback stay. Download them first if you want to keep them. This can't be undone.",
+      "deleted": "Files deleted.",
+      "fileGone": "This file was deleted to free storage.",
+      "estimateAll": "Estimate storage",
+      "allTasks": "All assignments:"
     }
   }
 }

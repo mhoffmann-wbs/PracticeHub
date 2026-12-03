@@ -26,6 +26,8 @@ import { CHECK_LANGUAGES, type SubmissionChecks, type TaskChecks } from './taskC
 import { metaOf, unzipFiles, zipFiles, type NamedFile } from './taskFiles';
 import {
   assignPeerReviews,
+  filesRound,
+  nextStored,
   MAX_FEEDBACK,
   MAX_PEER_COMMENT,
   MAX_TEXT,
@@ -66,6 +68,7 @@ const taskSchema = z.object({
   groups: z.record(z.string(), groupSchema).nullable(),
   peerReview: z.number().int(),
   peerStarted: z.boolean(),
+  filesDeletedAt: timestamp.nullable().default(null),
   status: z.enum(TASK_STATUSES),
   createdBy: z.string(),
   createdAt: timestamp,
@@ -86,6 +89,8 @@ const submissionSchema = z.object({
   rating: z.enum(RATINGS).nullable(),
   reviewedAt: timestamp.nullable(),
   updatedAt: timestamp,
+  storedPrev: z.number().optional(),
+  storedNow: z.number().optional(),
 });
 
 const roundSchema = z.object({
@@ -269,16 +274,37 @@ export const submit = (t: Task, subId: string, current: Submission | undefined, 
   guarded(async () => {
     const { uid, name } = me();
     const round = current?.round ?? 1;
+    // A new round that keeps the files: they move from the previous round's zip into this round's.
+    const newRound = current?.status === 'reopened' && current.round > 1;
+    const kept = !files && newRound && current.files.length ? await loadFiles(current, filesRound(current)) : undefined;
+    const upload = files ?? kept;
+    const zip = upload?.length ? zipFiles(upload) : undefined;
     const batch = writeBatch(db());
     const fileMeta: FileMeta[] = files ? metaOf(files) : (current?.files ?? []);
     const ref = subRef(t.batchId, t.id, subId);
-    const answer = { status: 'submitted', text: text.slice(0, MAX_TEXT), files: fileMeta, submittedAt: serverTimestamp(), submittedBy: uid, name, updatedAt: serverTimestamp() };
+    const stored = upload ? nextStored(current, zip?.length ?? 0) : {};
+    const answer = { status: 'submitted', text: text.slice(0, MAX_TEXT), files: fileMeta, submittedAt: serverTimestamp(), submittedBy: uid, name, updatedAt: serverTimestamp(), ...stored };
     if (current) batch.update(ref, answer);
     else batch.set(ref, { ...answer, members: membersOf(t, subId), round, dueAt: null, feedback: null, rating: null, reviewedAt: null });
     const fRef = filesRef(t.batchId, t.id, subId, round);
-    if (files?.length) batch.set(fRef, { data: Bytes.fromUint8Array(zipFiles(files)) });
-    else if (files && current?.files.length) batch.delete(fRef);
+    if (zip) batch.set(fRef, { data: Bytes.fromUint8Array(zip) });
+    else if (files && current?.files.length && !newRound) batch.delete(fRef);
     await batch.commit();
+  });
+
+/**
+ * Owners: deletes every submitted file of an archived task (all rounds) to free storage, and
+ * notes when. Texts, ratings and feedback stay.
+ */
+export const deleteTaskFiles = (t: Task, subs: readonly Submission[]) =>
+  guarded(async () => {
+    const refs = subs.flatMap((s) => Array.from({ length: s.round }, (_, i) => filesRef(t.batchId, t.id, s.id, i + 1)));
+    for (let i = 0; i < refs.length; i += 450) {
+      const batch = writeBatch(db());
+      refs.slice(i, i + 450).forEach((r) => batch.delete(r));
+      await batch.commit();
+    }
+    await setDoc(taskRef(t.batchId, t.id), { filesDeletedAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
   });
 
 export async function loadFiles(sub: Pick<Submission, 'batchId' | 'taskId' | 'id'>, round: number): Promise<NamedFile[]> {
@@ -298,6 +324,9 @@ export function useSubmission(batchId: string, taskId: string, subId: string | u
 export function useSubmissions(t: Pick<Task, 'batchId' | 'id'>): Live<Submission[]> {
   return useLive<Submission[]>((next, fail) => onSnapshot(subsOf(t), (snap) => next(asList(snap, parseSubmission)), fail), [t.batchId, t.id]);
 }
+
+/** Instructors: every submission in every batch, read once (the storage estimate; one read per submission). */
+export const loadAllSubmissions = () => guarded(async () => asList(await getDocs(collectionGroup(db(), 'submissions')), parseSubmission));
 
 /** Instructors: submissions waiting for review, in every batch. */
 export function usePendingSubmissions(): Live<Submission[]> {
