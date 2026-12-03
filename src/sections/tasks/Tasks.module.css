@@ -7,6 +7,19 @@
   margin-bottom: var(--space-4);
 }
 
+.header > * {
+  min-width: 0;
+}
+
+/* Titles and names can hold long words (ids, file names): wrap them instead of widening the page. */
+.header h1,
+.item h2,
+.item h3,
+.item a,
+.meta {
+  overflow-wrap: anywhere;
+}
+
 .header h1 {
   margin-bottom: var(--space-2);
 }
@@ -68,6 +81,7 @@
 }
 
 .item {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
