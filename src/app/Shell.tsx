@@ -130,7 +130,7 @@ function TopBar({ session, links }: { session: Session; links: readonly NavEntry
     <header className={styles.topBar}>
       <Link to="/" className={styles.brand}>
         <Logo />
-        <span>{t('app.name')}</span>
+        <span className={styles.brandName}>{t('app.name')}</span>
       </Link>
       {canSearch && (
         <form role="search" className={styles.search} onSubmit={(e) => submitSearch(e, navigate)}>

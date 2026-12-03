@@ -57,7 +57,8 @@ test('a pack shows its images, also when browsing', async ({ page }) => {
   await signIn(page, SEED.student.email, './#/flashcards/sql-basics');
   await page.getByRole('button', { name: 'Browse' }).click();
   await expect(page.getByRole('region', { name: 'Front of the card' })).toContainText('Which clause filters rows before grouping?');
-  await page.keyboard.press('Space');
+  // The button, not Space: browsing ignores keys while a button has focus, and the Browse button may still have it.
+  await page.getByRole('button', { name: 'Show back' }).click();
   const image = page.getByRole('img', { name: 'Rows filtered by WHERE' });
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);

@@ -9,6 +9,12 @@ export async function signIn(page: Page, email: string, path = './#/account/sign
   await page.getByLabel('Password', { exact: true }).fill(SEED.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('button', { name: /^Account menu for/ })).toBeVisible();
+  // The top bar must fit (on phones it overflowed once, and taps hit the wrong buttons).
+  const overflow = await page.evaluate(() => {
+    const { document, innerWidth } = globalThis as unknown as { document: { documentElement: { scrollWidth: number } }; innerWidth: number };
+    return document.documentElement.scrollWidth - innerWidth;
+  });
+  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 export const uniqueEmail = (prefix: string) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.org`;
