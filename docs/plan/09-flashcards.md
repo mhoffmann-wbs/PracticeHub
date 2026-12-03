@@ -62,7 +62,7 @@ Each importer produces a pack draft opened in the flashcard editor; by file uplo
 ## Seed content
 
 - Import the CLF-C02 prep cards as a pack.
-- The Tableau Desktop Foundations cards (by Samaardi) are **not** copied into the repo: the original app is listed as an external link in the learning material instead. Its format stays supported by the importer (tested with the trimmed fixture), so instructors can import similar decks they are allowed to use.
+- The Tableau Desktop Foundations cards (by Samaardi) were at first not copied into the repo, only linked from the learning material. They are now imported as a hidden pack (`tableau-desktop-foundations-samaardi`, credited to Samaardi) until permission to publish them is confirmed; the repo has no licence.
 
 ## As built
 
@@ -76,6 +76,8 @@ Each importer produces a pack draft opened in the flashcard editor; by file uplo
 - Subtopic and group titles ("2.2.1 Create condition-controlled loops using while", group "2.2 Iterative Execution") come from the app's `src/content/blueprint.ts`, fetched from beside the GitHub folder or file (or chosen with the JSON files). It is tokenised, never run, and `{ id, title }` objects, `task('1.1', 'Title', [bullets…])` helper calls (bullets numbered 1.1.1, …) and `'2.2': 'Title'` records give the titles; this covers all six prep apps (AIF-C01, CLF-C02, DP-900, LE-010, PCEP, Tableau-DF) except LE-010's v1.6-only areas, which keep their ids.
 - Packs loaded from a link store it as `importedFrom: { url, grouping? }` in `pack.md`. The editor's Source panel imports the link again and compares card by card (`src/content/cards/sync.ts`): new cards join the subtopic holding their neighbours from the source (so a pack grouped differently still works), changed cards are replaced in place (ids and review progress stay), subtopics whose title or group differ can be renamed, and cards only in the pack are listed unticked, since they may have been added in the app. Pulled changes land in the draft and are published or saved as usual; the pack's own title, courses, intro and order stay. Pack pages link to the source.
 - The CLF-C02 seed pack (`content/flashcards/aws-cloud-practitioner/`, 527 cards) was generated with the prep-app importer and then grouped by exam task (19 subtopics in 4 domain groups) rather than by objective, which would have meant about a hundred tiny subtopics.
+- The prep apps show card text as plain text with `` `code` `` spans and line breaks, not Markdown. The importer converts it (`plainToMarkdown`): outside code spans it escapes what Markdown or the renderer's typographer would change (`(c)` → ©, `--` → –, a leading `1.` → list, `*`, `_`, `[`, `<`), and single line breaks become hard breaks. The single-page HTML format's text is Markdown-like already (`deckMarkdown`): its Tableau field pills (`[[discrete]]`, `{{continuous}}`) become code spans and its line breaks hard breaks.
+- All prep apps with flashcards (CLF-C02, PCEP, Tableau-DF, DP-900, AIF-C01, LE-010) and Samaardi's deck were imported through the GitHub folder or file links (CCDV-F has no flashcards). Every card was compared with its source as rendered (the source apps' renderer against `renderMarkdown`), and so was its place in the subtopics.
 
 ## Acceptance
 

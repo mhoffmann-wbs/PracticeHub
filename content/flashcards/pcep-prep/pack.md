@@ -1,9 +1,10 @@
 ---
 id: pcep-prep
-title: PCEP prep
+title: PCEP – Certified Entry-Level Python Programmer (PCEP-30-03)
+description: Every objective of the PCEP-30-03 syllabus, plus the PCEP-30-02 extras, from the PCEP prep app.
 courses: [data-science, data-analytics, cloud-computing, cloud-engineering]
 topics: [python, certification]
-visibility: hidden
+lang: en
 authors: [mhoffmann-wbs]
 newPerDay: 25
 importedFrom: { url: https://github.com/mhoffmann-wbs/PCEP_prep/tree/main/src/content/flashcards, grouping: objective }
@@ -50,3 +51,5 @@ subtopics:
   - { id: x-5, title: x.5 Write recursive functions and basic generators, group: x PCEP-30-02 extras }
   - { id: x-6, title: x.6 Use the built-in exception hierarchy, group: x PCEP-30-02 extras }
 ---
+
+One subtopic per syllabus objective, grouped by section; the last group holds topics only the older PCEP-30-02 exam asks about. The cards come from the [PCEP_prep](https://mhoffmann-wbs.github.io/PCEP_prep/) app ([repository](https://github.com/mhoffmann-wbs/PCEP_prep)), which also has lessons, practice questions and real Python in the browser.

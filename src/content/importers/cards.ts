@@ -89,8 +89,40 @@ const fence = (code: string, lang = '') => {
   return `${ticks}${lang}\n${code.replace(/\n$/, '')}\n${ticks}`;
 };
 
+/** Markdown that shows `text` as it is: markup characters and typographic replacements ((c) → ©, -- → –) escaped. */
+function escapeMarkdown(text: string): string {
+  return text
+    .replace(/\\(?=[!-/:-@[-`{-~])/g, '\\\\')
+    .replace(/[*~[`]/g, '\\$&')
+    .replace(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\_')
+    .replace(/<(?=[A-Za-z/!?])/g, '\\<')
+    .replace(/&(?=#?\w+;)/g, '\\&')
+    .replace(/\((c|r|tm|p)\)/gi, '\\($1)')
+    .replace(/-(?=-)|(?<=\+)-/g, '\\-')
+    .replace(/^(#|>|[-+](?=\s|$))/, '\\$1')
+    .replace(/^(\d+)([.)])(?=\s|$)/, '$1\\$2');
+}
+
+/**
+ * The prep apps' text is plain text with `code` spans, shown with its line breaks. As Markdown:
+ * everything outside the code spans escaped, paragraphs kept, single line breaks as hard breaks.
+ */
+export function plainToMarkdown(text: string): string {
+  const line = (l: string) =>
+    l
+      .trim()
+      .split(/(`[^`]+`)/)
+      .map((part, i) => (i % 2 ? part : escapeMarkdown(part)))
+      .join('');
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((p) => p.split('\n').map(line).filter(Boolean).join('\\\n'))
+    .join('\n\n');
+}
+
 /** The code under the question; the prep apps' code is Python unless a card says otherwise. */
-const prepFront = (card: PrepCard) => (card.code === undefined ? card.front.trim() : `${card.front.trim()}\n\n${fence(card.code, card.language ?? 'python')}`);
+const prepFront = (card: PrepCard) => (card.code === undefined ? plainToMarkdown(card.front) : `${plainToMarkdown(card.front)}\n\n${fence(card.code, card.language ?? 'python')}`);
 
 /** What the code prints and raises above the explanation. */
 function prepBack(card: PrepCard): string {
@@ -98,7 +130,7 @@ function prepBack(card: PrepCard): string {
   if (card.output) parts.push(`**Output**\n\n${fence(card.output)}`);
   else if (card.output !== undefined && !card.raises) parts.push('**Output:** nothing');
   if (card.raises) parts.push(card.output ? `Then it raises \`${card.raises}\`.` : `**Raises** \`${card.raises}\``);
-  return [...parts, card.back.trim()].join('\n\n');
+  return [...parts, plainToMarkdown(card.back)].join('\n\n');
 }
 
 const parentOf = (id: string) => (id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : undefined);
@@ -208,6 +240,25 @@ const groupSchema = z.object({ name: z.string(), decks: z.array(z.string()) });
 const deckSchema = z.object({ id: z.string(), name: z.string() });
 const htmlCardSchema = z.tuple([z.string(), z.string(), z.string()]).rest(z.unknown());
 
+const listItem = /^(?:[-*+]|\d+[.)])\s/;
+
+/**
+ * The apps' card text is Markdown-like: **bold**, *italic*, `code` and "- " lists, plus Tableau
+ * field pills ([[discrete]], {{continuous}}), here code spans. Every line break shows, so lines
+ * that aren't list items end in hard breaks.
+ */
+export function deckMarkdown(text: string): string {
+  return text
+    .trim()
+    .replace(/\[\[([^\]]+)\]\]|\{\{([^}]+)\}\}/g, (_, discrete?: string, continuous?: string) => `\`${discrete ?? continuous}\``)
+    .split(/\n\s*\n/)
+    .map((p) => {
+      const lines = p.split('\n').map((l) => l.trim());
+      return lines.map((l, i) => (i + 1 < lines.length && !listItem.test(lines[i + 1]!) ? `${l}\\` : l)).join('\n');
+    })
+    .join('\n\n');
+}
+
 export function importHtmlDeck(html: string, fileName = 'index.html'): ImportResult {
   const fail = (message: string): ImportResult => ({ issues: [{ severity: 'error', file: fileName, message }] });
   const literals = { groups: arrayLiteral(html, 'GROUPS'), decks: arrayLiteral(html, 'DECKS'), cards: arrayLiteral(html, 'CARDS') };
@@ -234,7 +285,7 @@ export function importHtmlDeck(html: string, fileName = 'index.html'): ImportRes
     const row = htmlCardSchema.safeParse(raw);
     const subtopic = row.success ? subtopics.get(row.data[0]) : undefined;
     if (!row.success || !subtopic) return issues.push({ severity: 'warning', file: fileName, message: `card ${i + 1} skipped: unknown deck or not [deck, question, answer]` });
-    subtopic.cards.push({ id: hashCardId(row.data[1], cardIds), front: row.data[1].trim(), back: row.data[2].trim() });
+    subtopic.cards.push({ id: hashCardId(row.data[1], cardIds), front: deckMarkdown(row.data[1]), back: deckMarkdown(row.data[2]) });
   });
   const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? 'Flashcards';
   const used = [...subtopics.values()].filter((s) => s.cards.length);

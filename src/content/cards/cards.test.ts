@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildContent } from '../build';
 import type { SourceFile } from '../contentType';
 import { blueprintTitles } from '../importers/blueprint';
-import { importDelimited, importHtmlDeck, importPrepJson, packFromZip, packToZip, parseDelimited } from '../importers/cards';
+import { deckMarkdown, importDelimited, importHtmlDeck, importPrepJson, packFromZip, packToZip, parseDelimited, plainToMarkdown } from '../importers/cards';
 import { formatIssue } from '../issues';
+import { renderMarkdown } from '../../ui/renderMarkdown';
 import { imageName, imageRefs, MAX_IMAGE_BYTES } from './images';
 import { cardCount, cardsItemSchema } from './model';
 import { parsePack } from './parse';
@@ -217,6 +218,28 @@ describe('flashcard importers', () => {
       ['011-1', ['011-1-c01']],
     ]);
     expect(issues.map((i) => i.message)).toEqual(['card 3 skipped: needs id, objectiveId, front and back']);
+  });
+
+  it('prep-app text is plain text with code spans: shown as it is', () => {
+    // As the apps show them: (c) is no ©, -- no dash, "1." no list, line breaks stay.
+    const cases = [
+      ['(a) a string (b) a colon (c) code', '(a) a string (b) a colon \\(c) code'],
+      ['gzip refuses ("is a directory -- ignored").', 'gzip refuses ("is a directory \\-- ignored").'],
+      ['1. Status 0 means a match.', '1\\. Status 0 means a match.'],
+      ['an asterisk (*), _x_ and [link](y) <b>', 'an asterisk (\\*), \\_x\\_ and \\[link](y) \\<b>'],
+      ['keep `a*b -- (c)` and snake_case', 'keep `a*b -- (c)` and snake_case'],
+      ['- not a list\nsecond line\n\nnew paragraph', '\\- not a list\\\nsecond line\n\nnew paragraph'],
+    ];
+    for (const [plain, markdown] of cases) expect(plainToMarkdown(plain!)).toBe(markdown);
+    const text = (md: string) => renderMarkdown(md).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+    expect(text(plainToMarkdown('an asterisk (*), _x_ and [link](y) <b> (c) -- 1. x'))).toBe('an asterisk (*), _x_ and [link](y) <b> (c) -- 1. x');
+    expect(renderMarkdown(plainToMarkdown('line one\nline two'))).toContain('<br');
+  });
+
+  it('single-page HTML app text: field pills as code, line breaks kept, lists as lists', () => {
+    expect(deckMarkdown('e.g. [[Category]] on Rows and {{SUM(Sales)}} on Columns')).toBe('e.g. `Category` on Rows and `SUM(Sales)` on Columns');
+    expect(deckMarkdown('Exam-style: which one?\n- A. .twb\n- B. .twbx')).toBe('Exam-style: which one?\n- A. .twb\n- B. .twbx');
+    expect(deckMarkdown('First line\nsecond line\n\n**Bold** paragraph')).toBe('First line\\\nsecond line\n\n**Bold** paragraph');
   });
 
   it('reads ids and titles from prep-app blueprints without running them', () => {

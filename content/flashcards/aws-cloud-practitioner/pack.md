@@ -6,6 +6,7 @@ courses: [cloud-computing, cloud-engineering]
 topics: [aws, certification]
 lang: en
 authors: [mhoffmann-wbs]
+importedFrom: { url: https://github.com/mhoffmann-wbs/CLF-C02_prep/tree/main/src/content/flashcards, grouping: task }
 subtopics:
   - { id: 1-1, title: 1.1 Define the benefits of the AWS Cloud, group: "Domain 1: Cloud Concepts (24 %)" }
   - { id: 1-2, title: 1.2 Identify design principles of the AWS Cloud, group: "Domain 1: Cloud Concepts (24 %)" }
