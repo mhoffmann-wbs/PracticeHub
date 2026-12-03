@@ -1411,7 +1411,7 @@
     "noDataset": "Keiner (eine leere Datenbank)",
     "series": "Reihe",
     "seriesHint": "Warm-ups derselben Reihe werden in ihrer Reihenfolge verlinkt.",
-    "order": "Position in der Reihe",
+    "order": "Position in der Reihe oder im Set",
     "tasks": "Einleitung und Aufgaben (Markdown)",
     "tasksHint": "Eine Aufgabe pro „##“-Überschrift, mit den Abschnitten „### Hint“, „### Starter“, „### Solution“, „### Alternative solution“ und (Python) „### Check“; siehe content/README.md. Ids werden beim Veröffentlichen ergänzt.",
     "parsed": "{{count}} Aufgaben, {{solutions}} mit Lösung.",

@@ -1,6 +1,6 @@
 # Warmups
 
-Warmups are short exercises in SQL or Python that run right in your browser, on real data. You write code, run it, and check it against the reference solution. Open [Warmups](#/warmups) to see the list.
+Warmups are short exercises in SQL or Python that run right in your browser, on real data. You write code, run it, and check it against the reference solution. Open [Warmups](#/warmups) to see the list. Where warmups belong to a **Set**, such as one course's warmups, you can filter the list by it.
 
 ## What a warmup looks like
 

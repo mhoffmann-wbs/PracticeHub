@@ -6,6 +6,7 @@ courses: [data-analytics, data-science]
 topics: [sql]
 authors: [mhoffmann-wbs]
 dataset: museum
+set: advanced-sql
 series: sql-warmups
 order: 2
 ---

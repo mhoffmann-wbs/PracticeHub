@@ -1411,7 +1411,7 @@
     "noDataset": "None (an empty database)",
     "series": "Series",
     "seriesHint": "Warmups with the same series are linked, in their order.",
-    "order": "Position in the series",
+    "order": "Position in the series or set",
     "tasks": "Introduction and tasks (Markdown)",
     "tasksHint": "One task per \"##\" heading, with \"### Hint\", \"### Starter\", \"### Solution\", \"### Alternative solution\" and (Python) \"### Check\" sections; see content/README.md. Ids are added when you publish.",
     "parsed": "{{count}} tasks, {{solutions}} with a solution.",

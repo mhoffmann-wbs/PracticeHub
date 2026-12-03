@@ -5,7 +5,7 @@ Everything students practise lives here as files. Instructors can also create an
 - `site.yml`: site title and default content language.
 - `courses.yml`: course tags. A new course also needs a colour token `--course-<id>` in `src/ui/tokens.css`.
 - `topics.yml`: topic tags, each belonging to one or more courses. Content may only use listed tags; add new ones together with the content that needs them.
-- `sets.yml`: sets, named groups of items that lists can be filtered by (e.g. one course's practice quizzes). Optional.
+- `sets.yml`: sets, named groups of items that lists can be filtered by (e.g. one course's practice quizzes). Quizzes and warmups can join one. Optional.
 - `badges.yml`: badges students can earn (see [Badges](#badges)).
 - `instructors.yml`: the instructor allowlist as GitHub accounts (login, numeric id, name). Add one with `npm run instructors:add -- <github login>`, which also regenerates `firestore.rules`; commit both. Instructors link that GitHub account in their profile to be recognised.
 - `materials/<id>.md`: learning material pages.
@@ -164,7 +164,7 @@ files: [food-preferences.csv]   # .csv, .tsv, .json or .txt in this folder
 
 ## Warmups
 
-Extra front matter: `language` (`sql`, the default, or `python`), `dataset` (a folder in `datasets/`), `series` (warmups with the same series are linked, e.g. one per course day), `order` (the position in the series), `timeout` (seconds a run may take; 15 for SQL, 30 for Python) and, for Python, `packages` (loaded before the first run: Pyodide's own such as `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `scipy`, others such as `seaborn` from PyPI).
+Extra front matter: `language` (`sql`, the default, or `python`), `dataset` (a folder in `datasets/`), `set` (a set from `sets.yml`; lists can be filtered by it), `series` (warmups with the same series are linked, e.g. one per course day), `order` (the position in the series, or in the set), `timeout` (seconds a run may take; 15 for SQL, 30 for Python) and, for Python, `packages` (loaded before the first run: Pyodide's own such as `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `scipy`, others such as `seaborn` from PyPI).
 
 Text before the first task is the introduction; a `### Setup` there is code run before every task (for example a temporary table several tasks use). Each task is a `##` heading with an id (`npm run content:ids` adds missing ones; never change them):
 

@@ -25,9 +25,11 @@ export const warmupFrontMatterFields = {
   language: z.enum(CODE_LANGUAGES).default('sql'),
   /** A dataset in content/datasets/. */
   dataset: idSchema.optional(),
+  /** A set from sets.yml, e.g. one course's warmups; lists can be filtered by it. */
+  set: idSchema.optional(),
   /** Groups warmups that belong together, e.g. one per course day. */
   series: idSchema.optional(),
-  /** Position in the series. */
+  /** Position in the series (or in the set). */
   order: z.number().int().min(0).optional(),
   /** Python: packages loaded before the first run (Pyodide's own, else installed from PyPI). */
   packages: z.array(z.string().regex(/^[A-Za-z0-9][\w.-]*$/, 'must be a package name like scikit-learn')).default([]),
