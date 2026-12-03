@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import type { ContentDashboard } from './dashboard';
+import type { BatchParts, ContentDashboard } from './dashboard';
 import type { TodayPart } from './today';
 
 /** Who is using the app; 'guest' is signed out (only when accounts are enabled). */
@@ -47,6 +47,8 @@ export interface Section {
   banner?: ComponentType;
   /** Its items on the Today page (due, continue, new, ...), loaded when the page opens. */
   today?: () => Promise<TodayPart>;
+  /** Its cards on a batch's overview and student pages, loaded when they open. */
+  batchParts?: () => Promise<BatchParts>;
 }
 
 /** How a section's content type appears in catalog lists, search and topic pages. */

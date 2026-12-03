@@ -4,13 +4,13 @@ Some content in the library is hidden: it appears only for batches you share it 
 
 ## Hidden content
 
-An item with `visibility: hidden` in its file does not show up in the library for students. Once you share it with a batch, the members of that batch see it, and nobody else. Students find shared items under **Assigned to you**. Someone who opens a hidden item without being in a batch it is shared with sees **Not shared with you**.
+An item with `visibility: hidden` in its file does not show up in the library for students. Once you share it with a batch, the members of that batch see it, and nobody else. Students find shared items under **Shared with you**. Someone who opens a hidden item without being in a batch it is shared with sees **Not shared with you**.
 
 ## The sharing panel on item pages
 
 On the page of any item, instructors see a panel at the top. It shows whether the item is **Hidden**, and lists the batches it is shared with, or says **Not shared with any batch yet.** Each batch links to its assignment or results. Choose **Share with batch…** to open the dialog.
 
-You can also start from the batch: the card **Assigned content** on its overview lists everything assigned to it, with a **Results** link for timed quizzes and edit and remove buttons for each assignment. **Assign content…** starts a new one.
+You can also start from the batch: the card **Shared content** on its overview lists everything shared with it, with a **Results** link for timed quizzes and edit and remove buttons for each share. **Share content…** starts a new one.
 
 ## Share with a due date
 

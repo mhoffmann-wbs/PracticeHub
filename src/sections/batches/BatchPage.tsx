@@ -35,6 +35,7 @@ import { useAction } from '../../ui/useAction';
 import { useBatchAssignments } from '../../data/assignments';
 import type { Assignment } from '../../data/assignmentModel';
 import { BatchAssignments } from './BatchAssignments';
+import { SectionPanels } from './SectionPanels';
 import { BatchForm } from './BatchForm';
 import styles from './Batches.module.css';
 import { RequireInstructor } from '../../app/RequireInstructor';
@@ -162,7 +163,10 @@ function Dashboard({ catalog, batchId, assignments, view }: { catalog: Catalog; 
   return view === 'topics' ? (
     <Topics catalog={catalog} batchId={batchId} columns={columns} data={students.data} />
   ) : (
-    <Overview catalog={catalog} batchId={batchId} columns={columns} data={students.data} reload={reload} />
+    <>
+      <Overview catalog={catalog} batchId={batchId} columns={columns} data={students.data} reload={reload} />
+      <SectionPanels batchId={batchId} />
+    </>
   );
 }
 

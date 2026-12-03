@@ -16,7 +16,7 @@ Deine Lehrkraft gibt dir ein **Batch-Passwort**. Du kannst es beim Erstellen des
 
 Kein Konto und keins gewünscht? Wähle auf der Anmeldeseite **Als Gast teilnehmen**. Gib das Batch-Passwort und einen Alias ein (bis zu 30 Zeichen, im Batch eindeutig). Deine Lehrkraft muss Gäste für den Batch zugelassen haben.
 
-Als Gast kannst du üben und an den Zeitquizzen und Live-Quizzen deines Batches teilnehmen. Dein Lernfortschritt bleibt nur in diesem Browser: Er geht verloren, wenn du die Browserdaten löschst oder das Gerät wechselst. Auf unserem Server werden nur dein Alias, Live-Antworten und abgegebene Quizze mit Zeitlimit gespeichert. Profil und Problemmeldungen brauchen ein Konto.
+Als Gast kannst du üben und an den Zeitquizzen und Live-Quizzen deines Batches teilnehmen und die Aufgaben deines Batches ansehen, aber nicht abgeben. Dein Lernfortschritt bleibt nur in diesem Browser: Er geht verloren, wenn du die Browserdaten löschst oder das Gerät wechselst. Auf unserem Server werden nur dein Alias, Live-Antworten und abgegebene Quizze mit Zeitlimit gespeichert. Profil, Problemmeldungen und das Abgeben von Aufgaben brauchen ein Konto.
 
 Du kannst jederzeit ein **Konto erstellen** und deinen Fortschritt behalten. Siehe [Dein Konto](#/guide/students/account). Um nicht mehr Gast zu sein, nutze **Gastzugang beenden** im Kontomenü; dabei werden dein Alias, deine Live-Antworten und dein Fortschritt in diesem Browser gelöscht.
 

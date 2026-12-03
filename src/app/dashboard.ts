@@ -25,6 +25,17 @@ export interface ItemInsightsProps {
   attempts: readonly Attempt[];
 }
 
+/**
+ * What a section adds to a batch's pages that isn't about catalog items (e.g. assignments,
+ * step 35). Types only: sections load them lazily (Section.batchParts).
+ */
+export interface BatchParts {
+  /** A card on the batch's overview. */
+  BatchPanel?: ComponentType<{ batchId: string }>;
+  /** A card on a student's page in the batch. */
+  StudentPanel?: ComponentType<{ batchId: string; uid: string }>;
+}
+
 export interface ContentDashboard {
   /** A short account of one student's work on an item (e.g. cards learned and due). */
   StudentItem?: ComponentType<StudentItemProps>;

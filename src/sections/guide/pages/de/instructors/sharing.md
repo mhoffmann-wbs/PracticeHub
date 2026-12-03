@@ -1,6 +1,6 @@
 # Freigeben und Zeitquizze
 
-Manche Inhalte der Bibliothek sind versteckt: Sie erscheinen nur bei Batches, für die du sie freigibst. Über Freigaben legst du auch Fristen fest und führst Zeitquizze durch. In beiden Fällen legst du eine Zuweisung für einen Batch an.
+Manche Inhalte der Bibliothek sind versteckt: Sie erscheinen nur bei Batches, für die du sie freigibst. Über Freigaben legst du auch Fristen fest und führst Zeitquizze durch. In beiden Fällen legst du eine Freigabe für einen Batch an.
 
 ## Versteckte Inhalte
 
@@ -8,13 +8,13 @@ Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende n
 
 ## Das Freigabe-Feld auf Inhaltsseiten
 
-Auf der Seite jedes Inhalts sehen Lehrkräfte oben ein Feld. Es zeigt, ob der Inhalt **Versteckt** ist, und listet die Batches auf, mit denen er geteilt ist, oder meldet **Noch mit keinem Batch geteilt.** Jeder Batch verlinkt auf seine Zuweisung oder die Ergebnisse. Mit **Mit Batch teilen…** öffnest du den Dialog.
+Auf der Seite jedes Inhalts sehen Lehrkräfte oben ein Feld. Es zeigt, ob der Inhalt **Versteckt** ist, und listet die Batches auf, mit denen er geteilt ist, oder meldet **Noch mit keinem Batch geteilt.** Jeder Batch verlinkt auf seine Freigabe oder die Ergebnisse. Mit **Mit Batch teilen…** öffnest du den Dialog.
 
-Du kannst auch vom Batch aus starten: Die Karte **Zugewiesene Inhalte** in seinem Überblick listet alles auf, was ihm zugewiesen ist, mit einem Link **Ergebnisse** bei Zeitquizzen und Buttons zum Bearbeiten und Entfernen. Mit **Inhalt zuweisen…** startest du eine neue Zuweisung.
+Du kannst auch vom Batch aus starten: Die Karte **Freigegebene Inhalte** in seinem Überblick listet alles auf, was für ihn freigegeben ist, mit einem Link **Ergebnisse** bei Zeitquizzen und Buttons zum Bearbeiten und Entfernen. Mit **Inhalt freigeben…** startest du eine neue Freigabe.
 
 ## Mit Frist teilen
 
-Wähle im Dialog den **Inhalt**, mindestens einen Batch unter **Batches** und unter **Wie** die Option **Teilen**. Optional setzt du ein **Fällig am**. Der Batch sieht den Inhalt, auch wenn er versteckt ist, und die Frist wird dabei angezeigt. Entfernst du die Zuweisung, ist ein versteckter Inhalt wieder verborgen; bereits abgegebene Versuche bleiben erhalten.
+Wähle im Dialog den **Inhalt**, mindestens einen Batch unter **Batches** und unter **Wie** die Option **Teilen**. Optional setzt du ein **Fällig am**. Der Batch sieht den Inhalt, auch wenn er versteckt ist, und die Frist wird dabei angezeigt. Entfernst du die Freigabe, ist ein versteckter Inhalt wieder verborgen; bereits abgegebene Versuche bleiben erhalten.
 
 ## Zeitquizze
 
@@ -29,7 +29,7 @@ Studierende sehen das Quiz als bevorstehend, offen oder geschlossen. Nach dem St
 
 ## Die Ergebnisseite
 
-Wähle **Ergebnisse** bei einer Zeitquiz-Zuweisung, um ihre Seite zu öffnen. Sie zeigt, wie viele Studierende abgegeben haben, den Durchschnitt und eine Tabelle mit Abgabezeit, **Punkte (neu bewertet)** und Versuchen jeder Person. Die Punkte werden aus den gespeicherten Antworten mit dem Lösungsschlüssel neu berechnet, und das Etikett **korrigiert** zeigt, dass ein Wert vom im Browser gespeicherten abweicht. Bei mehreren Versuchen zählt der letzte. Auch wer nicht abgegeben hat, steht in der Liste.
+Wähle **Ergebnisse** bei einer Zeitquiz-Freigabe, um ihre Seite zu öffnen. Sie zeigt, wie viele Studierende abgegeben haben, den Durchschnitt und eine Tabelle mit Abgabezeit, **Punkte (neu bewertet)** und Versuchen jeder Person. Die Punkte werden aus den gespeicherten Antworten mit dem Lösungsschlüssel neu berechnet, und das Etikett **korrigiert** zeigt, dass ein Wert vom im Browser gespeicherten abweicht. Bei mehreren Versuchen zählt der letzte. Auch wer nicht abgegeben hat, steht in der Liste.
 
 Du entscheidest, wann die Studierenden sehen, wie der Batch jede Frage beantwortet hat. **Ergebnisse veröffentlichen** zeigt die Verteilung der Antworten pro Frage, ohne Namen, und gibt die Ergebnisse frei, wenn du sie selbst freigeben wolltest. Mit **Zurückziehen** nimmst du sie zurück.
 

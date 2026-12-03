@@ -40,7 +40,7 @@ describe('section registry', () => {
   it('orders entries and hides those for other roles', () => {
     const instructorOnly: Section = { ...labSection, id: 'staff', nav: { ...labSection.nav!, order: 1, roles: ['instructor'] } };
     const all = [...sections, labSection, instructorOnly];
-    expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials', 'progress', 'guide']);
+    expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials', 'tasks', 'progress', 'guide']);
     // Instructor-only entries come after the ones students see too, whatever their order.
     expect(navEntries(all, 'instructor').map((e) => `${e.group}:${e.id}`)).toEqual([
       'main:home',
@@ -49,6 +49,7 @@ describe('section registry', () => {
       'main:flashcards',
       'main:warmups',
       'main:materials',
+      'main:tasks',
       'main:progress',
       'main:guide',
       'instructor:staff',
