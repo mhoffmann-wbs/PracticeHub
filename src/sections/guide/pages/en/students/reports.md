@@ -39,4 +39,4 @@ A report has one of these statuses:
 
 When an instructor publishes a fix, your report shows "Fix in review: pull request #N" with a link. Once the fix is merged, the report becomes Fixed and you see a short message of thanks. This check happens when an instructor next opens the inbox, so it can take a little while.
 
-Instructors read the other side in [Reports inbox](#/guide/instructors/reports). If you want to see where your account and data live, see [Account and privacy](#/guide/students/account).
+If you want to see where your account and data live, see [Account and privacy](#/guide/students/account).

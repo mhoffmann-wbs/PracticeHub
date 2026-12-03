@@ -1,7 +1,7 @@
-import { ArrowLeft, Check, CircleCheck, ExternalLink, Pencil } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
 import { InstructorOnly } from '../../app/RequireInstructor';
 import { repoUrl, REPO } from '../../publish/config';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
@@ -9,9 +9,7 @@ import { CatalogItem } from '../../catalog/CatalogItem';
 import { useContentItem, useVocabulary } from '../../catalog/useCatalog';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { materialItemSchema } from '../../content/types/materialItem';
-import { useActiveTime, useItemProgress } from '../../data/progress';
 import { ItemSharing } from '../batches/ItemSharing';
-import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { MarkdownHtml } from '../../ui/Markdown';
 import { ItemReportButton } from '../reports/ReportButton';
@@ -29,20 +27,15 @@ export function MaterialPage() {
   );
 }
 
-/** Reaching the end of a page completes it, but only after it was open this long. */
-const MIN_READ_SECONDS = 10;
-
 function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
   const { t } = useTranslation();
   const vocab = useVocabulary(catalog);
   const item = useContentItem(catalog, entry, materialItemSchema);
   usePageTitle(entry.title);
   const doc = useMemo(() => (item.status === 'ready' ? renderMarkdownDocument(item.item.body) : undefined), [item]);
-  const articleRef = useRef<HTMLElement>(null);
-  const { enabled: tracking, done, setDone, endRef } = useReadingProgress(entry, articleRef, doc !== undefined);
 
   return (
-    <article lang={entry.lang} ref={articleRef}>
+    <article lang={entry.lang}>
       <Link to="/material" className={styles.back}>
         <ArrowLeft size={16} aria-hidden="true" />
         {t('material.back')}
@@ -93,25 +86,6 @@ function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
           {doc.toc.length >= 2 && <Toc entries={doc.toc} />}
         </div>
       )}
-      {doc && tracking && (
-        <div ref={endRef} className={styles.done}>
-          {done ? (
-            <>
-              <span className={styles.doneLabel}>
-                <CircleCheck size={20} aria-hidden="true" />
-                {t('progress.doneLabel')}
-              </span>
-              <Button size="s" variant="ghost" onClick={() => setDone(false)}>
-                {t('progress.markNotDone')}
-              </Button>
-            </>
-          ) : (
-            <Button variant="primary" icon={<Check size={18} />} onClick={() => setDone(true)}>
-              {t('progress.markDone')}
-            </Button>
-          )}
-        </div>
-      )}
       {doc && (
         <div className={styles.report}>
           <ItemReportButton entry={entry} />
@@ -119,61 +93,6 @@ function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
       )}
     </article>
   );
-}
-
-/**
- * Progress of a material page: opened on view, active time counted, percentage from how far the
- * student scrolled, done when the end comes into view (after MIN_READ_SECONDS) or when marked.
- */
-function useReadingProgress(entry: CatalogEntry, articleRef: RefObject<HTMLElement | null>, ready: boolean) {
-  const session = useSession();
-  const { record, report, flush } = useItemProgress(entry.key, entry.type);
-  const elapsed = useActiveTime((seconds) => report({ addTimeSec: seconds }));
-  const endRef = useRef<HTMLDivElement>(null);
-  const [reachedEnd, setReachedEnd] = useState(false);
-  const autoCompleted = useRef(false);
-  const maxPercent = useRef(0);
-  const done = record?.completed ?? false;
-
-  const setDone = useCallback(
-    (value: boolean) => {
-      autoCompleted.current = true;
-      report(value ? { completed: true, percent: 100 } : { completed: false });
-      flush();
-    },
-    [report, flush],
-  );
-
-  // Percentage = how far down the page the student has been (in steps of 10).
-  useEffect(() => {
-    if (!ready) return;
-    const onScroll = () => {
-      const el = articleRef.current;
-      if (!el) return;
-      const seen = (window.scrollY + window.innerHeight - el.offsetTop) / el.offsetHeight;
-      const percent = Math.min(90, Math.floor(seen * 10) * 10);
-      if (percent > Math.max(maxPercent.current, record?.percent ?? 0)) {
-        maxPercent.current = percent;
-        report({ percent });
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [ready, articleRef, record?.percent, report]);
-
-  useEffect(() => {
-    const el = endRef.current;
-    if (!ready || !el) return;
-    const observer = new IntersectionObserver(([e]) => e?.isIntersecting && setReachedEnd(true));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ready]);
-
-  useEffect(() => {
-    if (reachedEnd && elapsed >= MIN_READ_SECONDS && !done && !autoCompleted.current) setDone(true);
-  }, [reachedEnd, elapsed, done, setDone]);
-
-  return { enabled: session.status === 'signedIn', done, setDone, endRef };
 }
 
 // Buttons rather than #anchors: with hash routing, a fragment link would be read as a route.

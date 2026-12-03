@@ -6,9 +6,12 @@ import { slugify } from '../content/markdown';
 
 export class GitHubError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** Set when GitHub refused because the hourly request limit is used up: when it resets. */
+  readonly rateLimitReset?: Date;
+  constructor(status: number, message: string, rateLimitReset?: Date) {
     super(message);
     this.status = status;
+    this.rateLimitReset = rateLimitReset;
   }
 }
 
@@ -67,7 +70,8 @@ export function branchName(hint: string, now = new Date()): string {
   return `content/${slugify(hint).slice(0, 60)}-${stamp}`;
 }
 
-export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch }: { token: string; repo: Repo; api: string; fetch?: typeof fetch }) {
+/** `onUnauthorized` is called when GitHub no longer accepts the token (revoked or replaced). */
+export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch, onUnauthorized }: { token: string; repo: Repo; api: string; fetch?: typeof fetch; onUnauthorized?: () => void }) {
   const base = `${api}/repos/${repo.owner}/${repo.name}`;
 
   async function call<T>(url: string, schema: z.ZodType<T>, init?: { method?: string; body?: unknown }): Promise<T> {
@@ -83,7 +87,10 @@ export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch }: { t
     });
     if (!res.ok) {
       const message = await res.json().then((j: { message?: string }) => j.message ?? '', () => '');
-      throw new GitHubError(res.status, message || res.statusText);
+      if (res.status === 401) onUnauthorized?.();
+      const reset = Number(res.headers.get('x-ratelimit-reset'));
+      const limited = (res.status === 403 || res.status === 429) && res.headers.get('x-ratelimit-remaining') === '0' && reset > 0;
+      throw new GitHubError(res.status, message || res.statusText, limited ? new Date(reset * 1000) : undefined);
     }
     return schema.parse(await res.json());
   }

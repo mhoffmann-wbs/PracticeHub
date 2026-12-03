@@ -13,13 +13,12 @@ Oben stehen vier Zahlen:
 
 ## Nach Art
 
-Darunter steht ein Block pro Inhaltsart (Quizze, Kartenstapel, Warm-ups, Material) mit „x von y erledigt“. Jeder begonnene Inhalt zeigt **Erledigt** oder **Begonnen** mit Prozentzahl, der zuletzt genutzte zuerst. **Alle ansehen** führt zur ganzen Liste dieser Art. Ein Block sagt „Hier noch nichts begonnen.“, bis du anfängst.
+Darunter steht ein Block pro Inhaltsart (Quizze, Kartenstapel, Warm-ups) mit „x von y erledigt“. Jeder begonnene Inhalt zeigt **Erledigt** oder **Begonnen** mit Prozentzahl, der zuletzt genutzte zuerst. **Alle ansehen** führt zur ganzen Liste dieser Art. Ein Block sagt „Hier noch nichts begonnen.“, bis du anfängst.
 
-Hast du noch nichts begonnen, steht dort „Noch nichts begonnen“: Öffne eine Materialseite, ein Quiz oder ein Warm-up, dann erscheint es hier.
+Hast du noch nichts begonnen, steht dort „Noch nichts begonnen“: Öffne ein Quiz, einen Kartenstapel oder ein Warm-up, dann erscheint es hier.
 
 ## Wie der Fortschritt gezählt wird
 
-- **Material**: wächst beim Scrollen und ist erledigt, wenn du das Ende erreichst oder es markierst.
 - **Quizze**: der Anteil beantworteter Fragen; erledigt, wenn du abgibst.
 - **Karteikarten und Warm-ups**: nach gelernten Karten bzw. gelösten Aufgaben.
 

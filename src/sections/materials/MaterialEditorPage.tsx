@@ -11,7 +11,7 @@ import { slugify } from '../../content/markdown';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { parseMaterialSource, serializeMaterial, type MaterialMeta } from '../../content/types/materialSource';
 import type { Topic } from '../../content/vocabSchema';
-import { ConnectGitHub, NewTopicForm, useGitHubFile } from '../../publish/editorParts';
+import { ConnectGitHub, GitHubLoadError, NewTopicForm, useGitHubFile } from '../../publish/editorParts';
 import type { FileChange, GitHub } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
@@ -54,7 +54,7 @@ function LoadMaterial({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
   const file = useGitHubFile(path);
   if (file.status === 'connect') return <ConnectGitHub title={t('materialEditor.editTitle')} publisher={file.publisher} />;
   if (file.status === 'loading') return <Skeleton lines={8} />;
-  if (file.status === 'error') return <FormError>{t('publish.loadFailed', { path })}</FormError>;
+  if (file.status === 'error') return <GitHubLoadError path={path} error={file.error} retry={file.retry} />;
   return <MaterialEditor catalog={catalog} path={path} sha={file.sha} source={file.text} />;
 }
 

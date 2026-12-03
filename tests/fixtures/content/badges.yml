@@ -1,6 +1,6 @@
 # Badges students can earn. Each has an id (never change it: earned badges are stored by id),
 # an icon, an English and German name and description, and one rule:
-#   completed  contentType (optional: quiz, cards, warmup, material), count   items done
+#   completed  contentType (optional: quiz, cards, warmup), count   items done
 #   live       count                                                          live quizzes taken part in to the end
 #   streak     days                                                           practice on this many days in a row
 #   series     series (optional: any series)                                  every item of a series done

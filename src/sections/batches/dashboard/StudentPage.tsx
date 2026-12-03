@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { NotFound } from '../../../app/NotFound';
 import { RequireInstructor } from '../../../app/RequireInstructor';
+import { isTracked } from '../../../app/section';
 import { useContentTypes } from '../../../app/SectionsContext';
 import { usePageTitle } from '../../../app/usePageTitle';
 import { formatDateTime } from '../../../catalog/assignmentText';
@@ -68,7 +69,9 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
   const columns = useColumns(catalog, assignments);
   const name = detail.profile?.displayName ?? detail.guestAlias ?? uid;
   usePageTitle(name);
-  const row = useMemo(() => rowOf(uid, name, detail.progress, detail.game), [uid, name, detail.progress, detail.game]);
+  // Old records of types that are no longer tracked (material) are left out.
+  const progress = useMemo(() => detail.progress.filter((p) => isTracked(contentTypes, p.type)), [detail.progress, contentTypes]);
+  const row = useMemo(() => rowOf(uid, name, progress, detail.game), [uid, name, progress, detail.game]);
   const totals = studentTotals(row, columns);
   const entries = new Map(catalog.entries.map((e) => [e.key, e]));
   const titleOf = (key: string, fallback?: string) => entries.get(key)?.title ?? fallback ?? key;
@@ -85,16 +88,16 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
   }, [catalog, detail.attempts]);
   const topics = weakTopics([row], columns, questions);
 
-  const byType = [...new Set(detail.progress.map((p) => p.type))]
+  const byType = [...new Set(progress.map((p) => p.type))]
     .map((type) => {
-      const mine = detail.progress.filter((p) => p.type === type);
+      const mine = progress.filter((p) => p.type === type);
       return { type, time: mine.reduce((n, p) => n + p.timeSpentSec, 0), opened: mine.length, done: mine.filter((p) => p.completedAt).length };
     })
     .sort((a, b) => b.time - a.time);
   const maxTime = Math.max(1, ...byType.map((x) => x.time));
 
   const events: Event[] = [
-    ...detail.progress.flatMap((p): Event[] => [
+    ...progress.flatMap((p): Event[] => [
       ...(p.openedAt ? [{ at: p.openedAt.toMillis(), kind: 'opened' as const, title: titleOf(p.contentKey) }] : []),
       ...(p.completedAt ? [{ at: p.completedAt.toMillis(), kind: 'completed' as const, title: titleOf(p.contentKey) }] : []),
     ]),
@@ -105,8 +108,8 @@ function Student({ catalog, batch, uid, detail, assignments }: { catalog: Catalo
     .sort((a, b) => b.at - a.at)
     .slice(0, 30);
 
-  const inProgress = detail.progress.filter((p) => !p.completedAt).sort((a, b) => (b.lastActiveAt?.toMillis() ?? 0) - (a.lastActiveAt?.toMillis() ?? 0));
-  const completed = detail.progress.filter((p) => p.completedAt).sort((a, b) => (b.completedAt?.toMillis() ?? 0) - (a.completedAt?.toMillis() ?? 0));
+  const inProgress = progress.filter((p) => !p.completedAt).sort((a, b) => (b.lastActiveAt?.toMillis() ?? 0) - (a.lastActiveAt?.toMillis() ?? 0));
+  const completed = progress.filter((p) => p.completedAt).sort((a, b) => (b.completedAt?.toMillis() ?? 0) - (a.completedAt?.toMillis() ?? 0));
 
   const itemTable = (list: ProgressDoc[], label: string) => (
     <div className={styles.tableScroll}>

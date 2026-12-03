@@ -17,7 +17,7 @@ import type { Catalog, CatalogEntry } from '../../../content/schema';
 import type { Topic } from '../../../content/vocabSchema';
 import type { FileChange, GitHub } from '../../../publish/github';
 import { PublishDialog } from '../../../publish/PublishDialog';
-import { ConnectGitHub, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
+import { ConnectGitHub, GitHubLoadError, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
 import { quizChanges } from '../../../publish/summary';
 import { useDraft } from '../../../publish/useDraft';
 import { topicsYamlAppend, validateContentFile } from '../../../publish/validate';
@@ -96,7 +96,7 @@ function LoadFromGitHub({ catalog, entry }: { catalog: Catalog; entry: CatalogEn
   const file = useGitHubFile(path);
   if (file.status === 'connect') return <ConnectGitHub title={t('editor.editLibraryTitle')} publisher={file.publisher} />;
   if (file.status === 'loading') return <Skeleton lines={8} />;
-  if (file.status === 'error') return <FormError>{t('publish.loadFailed', { path })}</FormError>;
+  if (file.status === 'error') return <GitHubLoadError path={path} error={file.error} retry={file.retry} />;
   return <QuizEditor catalog={catalog} target={{ kind: 'repo', path, sha: file.sha }} source={file.text} warnings={[]} />;
 }
 

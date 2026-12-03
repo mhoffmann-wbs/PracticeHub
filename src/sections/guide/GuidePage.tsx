@@ -3,7 +3,10 @@ import { Fragment, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useParams } from 'react-router';
 import { NotFound } from '../../app/NotFound';
+import { PageLoading } from '../../app/PageLoading';
+import { isInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
+import { useSession } from '../../data/session';
 import { Markdown } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { Example } from './Example';
@@ -14,7 +17,10 @@ import styles from './Guide.module.css';
 
 export function GuidePage() {
   const { audience, page } = useParams();
-  if (!isAudience(audience) || findPage(audience, page) < 0) return <NotFound />;
+  const session = useSession();
+  if (audience === 'instructors' && session.status === 'loading') return <PageLoading inline />;
+  // The instructors' tutorial is only for instructors.
+  if (!isAudience(audience) || findPage(audience, page) < 0 || (audience === 'instructors' && !isInstructor(session))) return <NotFound />;
   return <TutorialPage key={`${audience}/${page}`} audience={audience} id={page!} />;
 }
 

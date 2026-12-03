@@ -8,7 +8,7 @@ Die Einträge sind gruppiert:
 
 - **Fällig**: offene Quizze mit Zeitlimit und geteilte Inhalte mit Fälligkeitsdatum, das nächste zuerst.
 - **Heute fällige Karten**: Karten, die über alle deine Stapel hinweg warten. **Alle fälligen lernen** startet eine Sitzung mit allen fälligen Karten.
-- **Weitermachen**: Quizze, Warm-ups oder Material, die du begonnen, aber nicht abgeschlossen hast, mit deinem Stand.
+- **Weitermachen**: Quizze, Kartenstapel oder Warm-ups, die du begonnen, aber nicht abgeschlossen hast, mit deinem Stand.
 - **Neu für dich**: Inhalte, die mit deinem Batch geteilt sind, und neue Inhalte aus der Bibliothek.
 - **Übungsvorschläge**: zum Beispiel ein Thema, in dem du bisher öfter falsch als richtig lagst.
 

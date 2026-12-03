@@ -1,0 +1,49 @@
+name: Firestore rules
+
+# Deploys the Firestore security rules and indexes: before every site deployment (called from
+# deploy.yml), once a day and by hand. With the INSTRUCTOR_ORG variable set ("org" or
+# "org/team"), every member of that GitHub organisation or team is an instructor too, besides
+# content/instructors.yml; the daily run picks up people who joined or left. Listing private
+# memberships needs the INSTRUCTOR_ORG_TOKEN secret (a token with read:org); without it only
+# public members count. Skipped until the FIREBASE_SERVICE_ACCOUNT secret and
+# FIREBASE_PROJECT_ID variable are set.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  firestore:
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: firestore-rules
+      cancel-in-progress: false
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      INSTRUCTOR_ORG: ${{ vars.INSTRUCTOR_ORG }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run rules:check
+      - name: Add the organisation's members as instructors
+        if: env.INSTRUCTOR_ORG != ''
+        run: node scripts/rules.ts build --org "$INSTRUCTOR_ORG"
+        env:
+          GITHUB_TOKEN: ${{ secrets.INSTRUCTOR_ORG_TOKEN || github.token }}
+      - name: Deploy Firestore rules and indexes
+        if: env.FIREBASE_SERVICE_ACCOUNT != '' && env.FIREBASE_PROJECT_ID != ''
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/service-account.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json" \
+            npx firebase deploy --only firestore:rules,firestore:indexes --project "$FIREBASE_PROJECT_ID" --non-interactive
+          rm "$RUNNER_TEMP/service-account.json"

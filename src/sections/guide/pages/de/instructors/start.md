@@ -8,6 +8,8 @@ PracticeHub erkennt Lehrkräfte an ihrem GitHub-Konto. Im Repository gibt es ein
 
 Um aufgenommen zu werden, bitte eine Maintainer:in, `npm run instructors:add -- <dein GitHub-Login>` auszuführen und die Änderung zu mergen. Die Sicherheitsregeln werden mit dem nächsten Release veröffentlicht, danach wird dein Konto erkannt.
 
+Alternativ kann eine Maintainer:in die Repository-Variable `INSTRUCTOR_ORG` auf eine GitHub-Organisation (`org`) oder eines ihrer Teams (`org/team`) setzen. Alle Mitglieder sind dann zusätzlich zur Liste Lehrkräfte. Die Regeln werden mit jedem Release und einmal täglich aktualisiert, wer der Organisation oder dem Team beitritt oder es verlässt, wird also beim nächsten Durchlauf berücksichtigt. Private Mitgliedschaften sieht PracticeHub nur, wenn das Secret `INSTRUCTOR_ORG_TOKEN` (ein Token mit `read:org`) gesetzt ist; sonst zählen nur öffentliche Mitglieder. Sind auch Studierende Mitglieder der Organisation, nimm ein Team statt der ganzen Organisation. Die Mitglieder verbinden ihr GitHub-Konto trotzdem im Profil, wie unten beschrieben.
+
 ## Registrieren und GitHub verbinden
 
 1. Registriere dich wie alle anderen mit Name, E-Mail und Passwort und bestätige deine E-Mail-Adresse.
@@ -16,9 +18,15 @@ Um aufgenommen zu werden, bitte eine Maintainer:in, `npm run instructors:add -- 
 
 Steht das Konto auf der Liste, zeigt das Profil, dass es verbunden ist. Heißt es, das Konto stehe nicht auf der Liste der Dozierenden, ist die Änderung noch nicht veröffentlicht, oder du hast ein anderes GitHub-Konto benutzt.
 
+## Wenn GitHub nicht mehr geht
+
+Die Verbindung teilen sich alle Editoren im selben Browser-Tab. Lehnt GitHub sie ab, vergisst PracticeHub sie überall, und die Editoren bitten dich, dich erneut zu verbinden. Kann ein Editor etwas nicht laden, nennt er den Grund (zum Beispiel das Limit von GitHub mit der Zeit, zu der es zurückgesetzt wird, oder dass die Datei noch nicht auf main ist) und bietet **Noch einmal versuchen** und **GitHub neu verbinden** an.
+
+Geht die Verbindung nach einiger Zeit verloren, liegt es wahrscheinlich daran, dass GitHub pro Person, App und Scope höchstens 10 Tokens behält. Wer sich in vielen Tabs verbindet, entwertet die älteren. Arbeite in einem Tab und wähle **GitHub neu verbinden**, wenn du gefragt wirst.
+
 ## Was du zusätzlich siehst
 
-Sobald du als Lehrkraft erkannt wirst, hat die Navigation vier weitere Einträge:
+Sobald du als Lehrkraft erkannt wirst, hat die Navigation vier weitere Einträge. Sie stehen in einer eigenen Gruppe unten in der Navigation, unter der Überschrift **Lehrkraft**:
 
 - **Batches**: deine Klassen, ihre Passwörter, Mitglieder und das Dashboard.
 - **Live**: Live-Quizze und Spielmodi durchführen.

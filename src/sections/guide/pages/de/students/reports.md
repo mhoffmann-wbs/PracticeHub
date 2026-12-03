@@ -39,4 +39,4 @@ Eine Meldung hat einen dieser Status:
 
 Wenn eine Lehrkraft eine Korrektur veröffentlicht, zeigt deine Meldung „Korrektur in Prüfung: Pull Request #N“ mit einem Link. Sobald die Korrektur übernommen ist, wird die Meldung zu Behoben, und du siehst eine kurze Dankesnachricht. Diese Prüfung läuft, wenn eine Lehrkraft das nächste Mal den Posteingang öffnet, es kann also etwas dauern.
 
-Die andere Seite beschreibt der Abschnitt [Meldungen](#/guide/instructors/reports) für Lehrkräfte. Wo dein Konto und deine Daten liegen, steht unter [Konto und Datenschutz](#/guide/students/account).
+Wo dein Konto und deine Daten liegen, steht unter [Konto und Datenschutz](#/guide/students/account).

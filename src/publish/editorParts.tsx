@@ -1,4 +1,5 @@
-import { Link2, Plus } from 'lucide-react';
+import type { TFunction } from 'i18next';
+import { Link2, Plus, RefreshCw } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -7,34 +8,81 @@ import type { Topic } from '../content/vocabSchema';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, FormError, Input } from '../ui/Field';
+import { GitHubError } from './github';
 import styles from './Publish.module.css';
 import { usePublisher, type Publisher } from './session';
 
 // Pieces shared by the content editors that publish to the repository.
 
-type FileState = { status: 'connect'; publisher: Publisher } | { status: 'loading' } | { status: 'error' } | { status: 'ready'; text: string; sha: string };
+type FileState =
+  | { status: 'connect'; publisher: Publisher }
+  | { status: 'loading' }
+  | { status: 'error'; error: unknown; retry: () => void }
+  | { status: 'ready'; text: string; sha: string };
 
 /** A file from the base branch, once GitHub is connected (editing always starts from main). */
 export function useGitHubFile(path: string): FileState {
   const publisher = usePublisher();
   const github = publisher.github;
-  const [file, setFile] = useState<{ path: string; value: { text: string; sha: string } | 'error' }>();
+  const [attempt, setAttempt] = useState(0);
+  const [file, setFile] = useState<{ key: string; value: { text: string; sha: string } | { error: unknown } }>();
+  const key = `${path} ${attempt}`;
 
   useEffect(() => {
     if (!github) return;
     let cancelled = false;
     github.getFile(path).then(
-      (f) => !cancelled && setFile({ path, value: f ?? 'error' }),
-      () => !cancelled && setFile({ path, value: 'error' }),
+      (f) => !cancelled && setFile({ key, value: f ?? { error: new GitHubError(404, 'Not Found') } }),
+      (error: unknown) => !cancelled && setFile({ key, value: { error } }),
     );
     return () => {
       cancelled = true;
     };
-  }, [github, path]);
+  }, [github, path, key]);
 
   if (!github) return { status: 'connect', publisher };
-  if (file?.path !== path) return { status: 'loading' };
-  return file.value === 'error' ? { status: 'error' } : { status: 'ready', ...file.value };
+  if (file?.key !== key) return { status: 'loading' };
+  return 'error' in file.value ? { status: 'error', error: file.value.error, retry: () => setAttempt((n) => n + 1) } : { status: 'ready', ...file.value };
+}
+
+/** What went wrong talking to GitHub, for people. */
+export function githubProblem(error: unknown, t: TFunction, language: string): string {
+  if (error instanceof GitHubError && error.rateLimitReset) return t('publish.rateLimited', { time: error.rateLimitReset.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' }) });
+  if (error instanceof GitHubError) return t('publish.githubError', { status: error.status, message: error.message });
+  return t('publish.failed');
+}
+
+/**
+ * A file or folder from the repository couldn't be loaded: why, with "Try again" and "Reconnect
+ * GitHub" (a token GitHub no longer accepts is forgotten on its own, and the page asks to connect).
+ */
+export function GitHubLoadError({ path, error, retry }: { path: string; error: unknown; retry: () => void }) {
+  const { t, i18n } = useTranslation();
+  const publisher = usePublisher();
+  const notFound = error instanceof GitHubError && error.status === 404;
+  return (
+    <Card className={styles.stack}>
+      <FormError>
+        {t('publish.loadFailed', { path })} {notFound ? t('publish.notOnMain') : githubProblem(error, t, i18n.language)}
+      </FormError>
+      <div className={styles.actions}>
+        <Button icon={<RefreshCw size={16} />} onClick={retry}>
+          {t('catalog.retry')}
+        </Button>
+        <Button
+          variant="ghost"
+          icon={<Link2 size={16} />}
+          disabled={publisher.connecting}
+          onClick={() => {
+            publisher.forget();
+            void publisher.connect();
+          }}
+        >
+          {t('publish.reconnect')}
+        </Button>
+      </div>
+    </Card>
+  );
 }
 
 /** Asks to connect GitHub before content from the repository can be edited. */

@@ -115,11 +115,13 @@ test('deleting an account removes its profile and memberships', async ({ page })
   const name = `Temp ${Date.now() % 1e6}`;
   await signUp(page, email, name, SEED.joinCode);
   await expect(page.getByText('You joined DS-2026-09.')).toBeVisible();
-  await page.goto('./#/material/exam-prep-apps');
-  await page.getByRole('button', { name: 'Mark as done' }).click();
-  await expect(page.getByText('Done', { exact: true })).toBeVisible();
+  await page.goto('./#/quizzes/uml-clustering');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('checkbox', { name: /Clustering data into groups/ }).click();
+  await page.getByRole('button', { name: 'Check' }).click();
   const uid = await asAdmin(async (db) => (await getDocs(query(collectionGroup(db, 'members'), where('displayName', '==', name)))).docs[0]?.id);
   expect(uid).toBeTruthy();
+  await expect.poll(async () => asAdmin(async (db) => (await getDoc(doc(db, 'progress', uid!, 'items', 'quiz:uml-clustering'))).exists()), { timeout: 40_000 }).toBe(true);
 
   await openMenu(page);
   await page.getByRole('menuitem', { name: 'Profile' }).click();
@@ -133,7 +135,7 @@ test('deleting an account removes its profile and memberships', async ({ page })
     profile: (await getDoc(doc(db, 'users', uid!))).exists(),
     member: (await getDoc(doc(db, 'batches', SEED.batch.id, 'members', uid!))).exists(),
     mirror: (await getDoc(doc(db, 'users', uid!, 'batches', SEED.batch.id))).exists(),
-    progress: (await getDoc(doc(db, 'progress', uid!, 'items', 'material:exam-prep-apps'))).exists(),
+    progress: (await getDoc(doc(db, 'progress', uid!, 'items', 'quiz:uml-clustering'))).exists(),
     summary: (await getDoc(doc(db, 'summaries', uid!))).exists(),
   }));
   expect(left).toEqual({ profile: false, member: false, mirror: false, progress: false, summary: false });

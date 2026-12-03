@@ -15,7 +15,10 @@
     "publishing": "Publishing",
     "live": "Live",
     "reports": "Reports",
-    "guide": "Guide"
+    "guide": "Guide",
+    "instructor": "Instructor",
+    "collapse": "Collapse navigation",
+    "expand": "Expand navigation"
   },
   "topbar": {
     "search": "Search",
@@ -94,11 +97,15 @@
     "title": "Welcome to PracticeHub",
     "lead": "Practise data and cloud skills your way: quizzes, flashcards, small coding warmups and hand-picked learning material.",
     "sections": {
-      "quizzes": "One question per page, on your own, timed, or live with your class.",
-      "flashcards": "Packs per topic with spaced repetition, so you review what's due.",
-      "warmups": "Short Python and SQL exercises that run right in your browser.",
-      "materials": "Curated links and overviews for each course.",
-      "progress": "What you have opened and finished, and how much time you practised."
+      "quizzes": "Questions on your own, against the clock or live with your class.",
+      "flashcards": "Packs per topic with spaced repetition: review what is due.",
+      "warmups": "Short Python and SQL exercises that run in your browser.",
+      "materials": "Further reading: curated links and overviews per course.",
+      "progress": "What you practised and finished, and how long you spent.",
+      "live": "Run live quizzes and games with your class, with voice and chat.",
+      "batches": "Your classes: students, shared content and their progress.",
+      "reports": "Problems students reported in questions, cards and tasks.",
+      "publishing": "Create content in the app and publish it as pull requests."
     }
   },
   "today": {
@@ -117,7 +124,6 @@
     "allClearHint": "Nothing is due and nothing is half done. Pick something below to practise.",
     "percentDone": "{{percent}} % done",
     "tasksDone": "{{percent}} % of the tasks solved",
-    "percentRead": "{{percent}} % read",
     "attemptOpen": "Attempt under way: {{answered}} of {{total}} answered",
     "sharedWithYou": "Shared with your batch",
     "added": "New in the library",
@@ -393,9 +399,6 @@
     "doneOf": "{{done}} of {{total}} done",
     "browseAll": "Browse all",
     "noneOfType": "Nothing started here yet.",
-    "markDone": "Mark as done",
-    "markNotDone": "Mark as not done",
-    "doneLabel": "Done",
     "needsAccount": "Progress is saved with an account, and accounts are not set up for this site.",
     "status": {
       "done": "Done",
@@ -646,7 +649,7 @@
     "connectToEdit": "Library content is edited from the current version on GitHub. Connect your GitHub account to load it.",
     "scopeNote": "GitHub calls this permission \"public_repo\": write access to your public repositories. The token is kept in this browser tab only and is gone when you close it.",
     "noAccess": "The GitHub account {{login}} has no write access to the repository. Ask its owner to add you as a collaborator.",
-    "expired": "The GitHub connection expired. Connect again.",
+    "expired": "GitHub no longer accepts this connection (it expired or was replaced by a newer one). Connect again.",
     "connectFailed": "Connecting to GitHub didn't work. Try again.",
     "as": "Publishing as {{login}} on GitHub.",
     "prTitle": "Title of the pull request",
@@ -664,7 +667,10 @@
     "useMain": "Load the GitHub version into the editor",
     "publishMine": "Publish mine anyway",
     "loadFailed": "{{path}} couldn't be loaded from GitHub.",
-    "onGitHub": "On GitHub"
+    "onGitHub": "On GitHub",
+    "rateLimited": "GitHub's request limit for your account is used up until {{time}}. Try again then.",
+    "reconnect": "Reconnect GitHub",
+    "notOnMain": "It isn't on the main branch (yet): has its pull request been merged?"
   },
   "publishing": {
     "lead": "Create and edit library content. Every change becomes a pull request on GitHub, checked by CI and merged by a reviewer.",

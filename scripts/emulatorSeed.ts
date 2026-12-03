@@ -23,7 +23,7 @@ export const SEED = {
   otherBatch: { id: 'da-2026-10', name: 'DA-2026-10', course: 'data-analytics' },
   archivedBatch: { id: 'old-2025', name: 'DA-2025-03', course: 'data-analytics' },
   joinCode: 'practice2026',
-  progress: { done: 'material:interactive-apps', started: 'material:exam-prep-apps' },
+  progress: { done: 'warmup:sql-basics-warmup', started: 'warmup:python-basics-warmup' },
   archivedCode: 'oldbatch2025',
   /** A hidden quiz in the test content (tests/fixtures/content/quizzes/sql-checkpoint.md). */
   hiddenQuiz: { id: 'sql-checkpoint', title: 'SQL checkpoint' },
@@ -98,11 +98,11 @@ export async function seed() {
     await setDoc(doc(db, 'batches', SEED.otherBatch.id, 'members', other), { uid: other, displayName: SEED.otherStudent.name, code: SEED.joinCode, joinedAt: Timestamp.now() });
     await setDoc(doc(db, 'users', other, 'batches', SEED.otherBatch.id), { joinedAt: Timestamp.now() });
 
-    // Ada finished one material page and is half-way through the other.
+    // Ada finished one warmup and is half-way through the other.
     const now = Timestamp.now();
     const item = (key: string, percent: number, completed: boolean, timeSpentSec: number) => ({
       contentKey: key,
-      type: 'material',
+      type: 'warmup',
       openedAt: now,
       lastActiveAt: now,
       completedAt: completed ? now : null,
@@ -114,8 +114,8 @@ export async function seed() {
     await setDoc(doc(db, 'progress', student, 'items', SEED.progress.started), item(SEED.progress.started, 50, false, 240));
     await setDoc(doc(db, 'summaries', student), {
       items: {
-        [SEED.progress.done]: { type: 'material', percent: 100, completed: true, timeSpentSec: 600, lastActiveAt: now },
-        [SEED.progress.started]: { type: 'material', percent: 50, completed: false, timeSpentSec: 240, lastActiveAt: now },
+        [SEED.progress.done]: { type: 'warmup', percent: 100, completed: true, timeSpentSec: 600, lastActiveAt: now },
+        [SEED.progress.started]: { type: 'warmup', percent: 50, completed: false, timeSpentSec: 240, lastActiveAt: now },
       },
       lastActiveAt: now,
       totalTimeSec: 840,
@@ -182,9 +182,6 @@ async function seedClass(db: Firestore, instructor: string) {
     };
 
     if (!never) {
-      add('material:interactive-apps', 'material', 100, 300 + Math.floor(rand() * 600), at(3));
-      if (rand() < 0.6) add('material:exam-prep-apps', 'material', rand() < 0.5 ? 100 : 40, 120 + Math.floor(rand() * 300), at(2));
-
       // The quiz: each question right with the student's skill; scored with the app's own scoring.
       const answers: Record<string, string | string[]> = {};
       for (const q of quiz.questions) {

@@ -22,7 +22,7 @@ You can **Create an account** at any time and keep your progress. See [Your acco
 
 ## Finding your way around
 
-- On a computer, the navigation is on the left side. On a phone, it is the bar at the bottom.
+- On a computer, the navigation is on the left side. On a phone, it is the bar at the bottom. On a computer you can collapse it to icons with the button at its bottom; the browser remembers your choice.
 - The main places are Home, [Quizzes](#/quizzes), [Flashcards](#/flashcards), Warmups, [Material](#/material) and [Progress](#/progress).
 - **Search** in the top bar looks through quizzes, cards, warmups and material. See [Material, topics and search](#/guide/students/material).
 - The top bar also switches the language (English or Deutsch) and the theme (system, light or dark).

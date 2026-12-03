@@ -16,7 +16,7 @@ import { DEFAULT_TIMEOUT, newTaskId, type CodeLanguage, type WarmupMeta } from '
 import { parseWarmup } from '../../content/warmups/parse';
 import { serializeWarmupFrontMatter } from '../../content/warmups/serialize';
 import { readStored, writeStored } from '../../lib/storage';
-import { ConnectGitHub, NewTopicForm, selectInSource, useGitHubFile, useReportLink } from '../../publish/editorParts';
+import { ConnectGitHub, GitHubLoadError, NewTopicForm, selectInSource, useGitHubFile, useReportLink } from '../../publish/editorParts';
 import type { FileChange, GitHub } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
@@ -121,7 +121,7 @@ function LoadWarmup({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry 
   const file = useGitHubFile(path);
   if (file.status === 'connect') return <ConnectGitHub title={t('warmupEditor.editTitle')} publisher={file.publisher} />;
   if (file.status === 'loading') return <Skeleton lines={8} />;
-  if (file.status === 'error') return <FormError>{t('publish.loadFailed', { path })}</FormError>;
+  if (file.status === 'error') return <GitHubLoadError path={path} error={file.error} retry={file.retry} />;
   return <WarmupEditor catalog={catalog} path={path} sha={file.sha} source={file.text} />;
 }
 

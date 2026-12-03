@@ -6,9 +6,9 @@ Materialseiten sind ausgewählte Links, Übersichten und Tools für deinen Kurs.
 
 Öffne [Material](#/material), um die Liste zu sehen. Mit den Filtern (Art, Kurs, Thema, Sprache) grenzt du sie ein. Öffne eine Seite, um sie zu lesen. Auf längeren Seiten ist **Auf dieser Seite** ein Inhaltsverzeichnis: Klicke auf eine Überschrift, um dorthin zu springen.
 
-## Als erledigt markiert
+## Zum Weiterlesen
 
-PracticeHub merkt sich, was du gelesen hast. Dein Stand auf einer Seite wächst, während du nach unten scrollst. Erreichst du nach einer kurzen Lesezeit das Ende, wird die Seite automatisch als erledigt markiert. Du kannst auch unten **Als erledigt markieren** klicken oder mit **Doch nicht erledigt** zurücknehmen. Auch deine Lesezeit zählt. Wo du das siehst, steht unter [Fortschritt](#/guide/students/progress).
+Material ist zum Weiterlesen gedacht: PracticeHub verfolgt es nicht. Es gibt keine Lesefortschritt-Prozente und kein **Als erledigt markieren**, und Material erscheint weder auf deiner Seite [Fortschritt](#/guide/students/progress) noch unter Heute noch im Dashboard der Lehrkräfte.
 
 Einen Fehler oder kaputten Link entdeckt? Jede Seite hat einen Button, um ein Problem zu melden. Siehe [Probleme melden](#/guide/students/reports).
 

@@ -81,24 +81,6 @@
   }
 }
 
-.done {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--line);
-}
-
-.doneLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--good);
-  font-weight: 600;
-}
-
 .titleRow {
   display: flex;
   flex-wrap: wrap;

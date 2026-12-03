@@ -8,6 +8,8 @@ PracticeHub recognises instructors by their GitHub account. There is an allowlis
 
 To be added, ask a maintainer to run `npm run instructors:add -- <your GitHub login>` and merge the change. The security rules are then deployed with the next release, and your account is recognised from then on.
 
+Alternatively, a maintainer can set the repository variable `INSTRUCTOR_ORG` to a GitHub organisation (`org`) or one of its teams (`org/team`). Every member of it is then an instructor, besides the allowlist. The rules are updated with every release and once a day, so people who join or leave the organisation or team are picked up with the next run. Private memberships are only seen when the secret `INSTRUCTOR_ORG_TOKEN` (a token with `read:org`) is set; otherwise only public members count. If students are members of the organisation too, use a team, not the whole organisation. Members still link their GitHub account in their profile, as described below.
+
 ## Sign up and link GitHub
 
 1. Sign up like everyone else, with your name, email and password, and confirm your email address.
@@ -16,9 +18,15 @@ To be added, ask a maintainer to run `npm run instructors:add -- <your GitHub lo
 
 When the account is on the list, the profile shows that it is connected. If it says that the account is not on the instructor list, the allowlist change has not been deployed yet, or you used a different GitHub account.
 
+## If GitHub stops working
+
+The connection is shared by all editors in the same browser tab. If GitHub rejects it, PracticeHub forgets it everywhere and the editors ask you to connect again. When an editor can't load something, it says why (for example GitHub's rate limit with the time it resets, or that the file is not on main yet) and offers **Try again** and **Reconnect GitHub**.
+
+If the connection is lost after a while, the likely cause is that GitHub keeps at most 10 tokens per user, app and scope. Connecting in many tabs revokes the older ones. Work in one tab and choose **Reconnect GitHub** when asked.
+
 ## What you see in addition
 
-Once you are recognised as an instructor, the navigation gains four entries:
+Once you are recognised as an instructor, the navigation gains four entries. They appear in their own group at the bottom of the navigation, under the heading **Instructor**:
 
 - **Batches**: your classes, their passwords, members and the dashboard.
 - **Live**: run live quizzes and game modes.

@@ -23,6 +23,11 @@
   top: var(--space-2);
 }
 
+/* Navigation collapsed to icons (desktop). */
+.layout[data-collapsed] {
+  --sidenav-w: 68px;
+}
+
 /* Signed out: no navigation, so the content takes the full width. */
 .layout[data-no-nav] {
   grid-template-columns: minmax(0, 1fr);
@@ -147,6 +152,8 @@
   padding: var(--space-4) var(--space-3);
   border-right: 1px solid var(--line);
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .sideNav ul {
@@ -177,6 +184,72 @@
 .sideBadge {
   margin-left: auto;
   display: flex;
+}
+
+/* Instructor entries: below the ones students see, under a divider. */
+.sideHeading {
+  margin: var(--space-4) 0 var(--space-2);
+  padding: var(--space-3) var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.collapse {
+  align-self: flex-start;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-top: auto;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.collapse:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.layout[data-collapsed] .sideNav {
+  padding-inline: var(--space-2);
+}
+
+.layout[data-collapsed] .sideLink {
+  position: relative;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.layout[data-collapsed] .sideLabel,
+.layout[data-collapsed] .sideHeading span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.layout[data-collapsed] .sideHeading {
+  padding: 0;
+  margin-block: var(--space-3);
+}
+
+.layout[data-collapsed] .sideBadge {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.layout[data-collapsed] .collapse {
+  align-self: center;
 }
 
 .sideLink:global(.active) {
@@ -268,6 +341,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .bottomLink[data-group-start] {
+    border-left: 1px solid var(--line);
   }
 
   .bottomBadge {

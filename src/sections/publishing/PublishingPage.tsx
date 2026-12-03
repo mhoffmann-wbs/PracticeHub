@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { repoUrl, REPO } from '../../publish/config';
+import { githubProblem } from '../../publish/editorParts';
 import type { PullRequest } from '../../publish/github';
 import { usePublisher } from '../../publish/session';
 import { Button } from '../../ui/Button';
@@ -58,19 +59,20 @@ function MyPullRequests() {
   const publisher = usePublisher();
   const github = publisher.github;
   const login = publisher.session?.login;
-  const [pulls, setPulls] = useState<PullRequest[] | 'error'>();
+  const [pulls, setPulls] = useState<PullRequest[] | { error: unknown }>();
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!github || !login) return;
     let cancelled = false;
     github.myPulls(login).then(
       (p) => !cancelled && setPulls(p),
-      () => !cancelled && setPulls('error'),
+      (error: unknown) => !cancelled && setPulls({ error }),
     );
     return () => {
       cancelled = true;
     };
-  }, [github, login]);
+  }, [github, login, attempt]);
 
   return (
     <Card as="section" aria-labelledby="publish-prs">
@@ -92,7 +94,22 @@ function MyPullRequests() {
             </a>
           </p>
           {pulls === undefined && <Skeleton lines={3} />}
-          {pulls === 'error' && <FormError>{t('publish.failed')}</FormError>}
+          {pulls && 'error' in pulls && (
+            <>
+              <FormError>{githubProblem(pulls.error, t, i18n.language)}</FormError>
+              <div>
+                <Button
+                  size="s"
+                  onClick={() => {
+                    setPulls(undefined);
+                    setAttempt((n) => n + 1);
+                  }}
+                >
+                  {t('catalog.retry')}
+                </Button>
+              </div>
+            </>
+          )}
           {Array.isArray(pulls) && pulls.length === 0 && <p>{t('publishing.noPulls')}</p>}
           {Array.isArray(pulls) && pulls.length > 0 && (
             <ul className={styles.pulls}>

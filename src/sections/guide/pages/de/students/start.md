@@ -22,7 +22,7 @@ Du kannst jederzeit ein **Konto erstellen** und deinen Fortschritt behalten. Sie
 
 ## Zurechtfinden
 
-- Am Computer steht die Navigation links, am Handy ist es die Leiste unten.
+- Am Computer steht die Navigation links, am Handy ist es die Leiste unten. Am Computer kannst du sie mit dem Button an ihrem unteren Ende auf Symbole verkleinern; der Browser merkt sich deine Wahl.
 - Die wichtigsten Bereiche sind Start, [Quizze](#/quizzes), [Karteikarten](#/flashcards), Warm-ups, [Material](#/material) und [Fortschritt](#/progress).
 - Die **Suche** in der oberen Leiste durchsucht Quizze, Karten, Warm-ups und Material. Siehe [Material, Themen und Suche](#/guide/students/material).
 - In der oberen Leiste wechselst du auch die Sprache (English oder Deutsch) und das Design (System, hell oder dunkel).

@@ -26,13 +26,14 @@ npm run import:mentimeter -- export.xlsx content/quizzes/x.md --title "Title" --
 node scripts/icons.ts                  # re-render public/icons/ from public/favicon.svg (commit the PNGs)
 npm run signaling                      # local signalling relay for voice/video/chat; then VITE_SIGNALING_URLS=ws://127.0.0.1:8787 npm run dev
 npm run rules:build                    # regenerate firestore.rules after editing scripts/rules/firestore.rules.tmpl or content/instructors.yml (commit it)
+node scripts/rules.ts build --org <org>[/<team>]  # the same plus the members of a GitHub organisation or team (what firestore-rules.yml runs for INSTRUCTOR_ORG; don't commit the result)
 npm run test:rules                     # security rules tests against the Firestore emulator
 npm run emulators                      # local Auth + Firestore emulators (keep running), then:
 npm run emulators:seed                 #   test accounts (password practice-hub-2026), batch DS-2026-09 (batch password practice2026, guests allowed), a class of 30 in DS-2026-11
 VITE_USE_EMULATORS=1 npm run dev       #   the app against the emulators
 ```
 
-The emulators, `test:rules` and `test:e2e` (which starts the emulators itself) need Java 21+ on the `PATH` (Homebrew: `export PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH`). The e2e suite builds from the frozen test content in `tests/fixtures/content/` (not `content/`, so real content edits never break tests), signals voice and chat through a local relay (`scripts/signalingRelay.ts`, started by Playwright) with Chromium's fake microphone and camera, and seeds its own data (`scripts/emulatorSeed.ts`); the seeded instructor is `instructor@practicehub.test`, recognised through a linked fake GitHub account with id `1001` (`TEST_INSTRUCTOR_GITHUB_IDS` in `scripts/rules.ts`). Instructors are an allowlist of GitHub accounts (`npm run instructors:add -- <login>`); never put emails in the repo.
+The emulators, `test:rules` and `test:e2e` (which starts the emulators itself) need Java 21+ on the `PATH` (Homebrew: `export PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH`). The e2e suite builds from the frozen test content in `tests/fixtures/content/` (not `content/`, so real content edits never break tests), signals voice and chat through a local relay (`scripts/signalingRelay.ts`, started by Playwright) with Chromium's fake microphone and camera, and seeds its own data (`scripts/emulatorSeed.ts`); the seeded instructor is `instructor@practicehub.test`, recognised through a linked fake GitHub account with id `1001` (`TEST_INSTRUCTOR_GITHUB_IDS` in `scripts/rules.ts`). Instructors are an allowlist of GitHub accounts (`npm run instructors:add -- <login>`); never put emails in the repo. Setting the repository variable `INSTRUCTOR_ORG` (`org` or `org/team`, secret `INSTRUCTOR_ORG_TOKEN` with `read:org` for private members) makes every member of that organisation or team an instructor too, through `.github/workflows/firestore-rules.yml`.
 
 CI (`.github/workflows/ci.yml`) runs lint, unit tests, build and e2e on PRs and pushes to `main`; `deploy.yml` deploys `main` to GitHub Pages (Pages source must be "GitHub Actions").
 

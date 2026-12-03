@@ -1,10 +1,12 @@
-import { Languages, Monitor, Moon, Search, Sun } from 'lucide-react';
-import { lazy, Suspense, useMemo, type FormEvent } from 'react';
+import { Languages, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } from 'lucide-react';
+import { Fragment, lazy, Suspense, useMemo, useState, type FormEvent } from 'react';
+import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useMatches, useNavigate } from 'react-router';
 import { updateMyProfile } from '../data/actions';
 import { useSession, type Session } from '../data/session';
 import { LANGUAGES, type Language } from '../i18n';
+import { readStored, writeStored } from '../lib/storage';
 import { IconButton } from '../ui/Button';
 import { Logo } from '../ui/Logo';
 import { THEMES, useTheme } from '../ui/theme';
@@ -21,6 +23,8 @@ const SignInPage = lazy(async () => ({ default: (await import('../sections/accou
 
 const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon };
 
+const COLLAPSED_KEY = 'navCollapsed';
+
 export function roleOf(session: Session): Role {
   if (session.status === 'disabled') return 'student';
   return session.status === 'signedIn' ? session.role : 'guest';
@@ -32,6 +36,12 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
   const role = roleOf(session);
   const info = useMemo(() => ({ nav: navEntries(sections, role), contentTypes: contentTypesOf(sections), today: sections.flatMap((s) => s.today ?? []) }), [sections, role]);
   const entries = info.nav.filter((e) => !e.placement);
+  const groups = (['main', 'instructor'] as const).map((group) => ({ group, items: entries.filter((e) => e.group === group) })).filter((g) => g.items.length > 0);
+  const [collapsed, setCollapsed] = useState(() => readStored(COLLAPSED_KEY, z.boolean()) ?? false);
+  const toggleCollapsed = () => {
+    writeStored(COLLAPSED_KEY, !collapsed);
+    setCollapsed(!collapsed);
+  };
   const isPublic = useMatches().some((m) => (m.handle as { public?: boolean } | undefined)?.public);
 
   // Without an account only public pages (sign-in, privacy, ...) are open. A signed-out visitor
@@ -45,25 +55,44 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
       <a href="#main" className={styles.skip} onClick={(e) => skipToMain(e)}>
         {t('app.skipToContent')}
       </a>
-      <div className={styles.layout} data-no-nav={entries.length === 0 || undefined}>
+      <div className={styles.layout} data-no-nav={entries.length === 0 || undefined} data-collapsed={collapsed || undefined}>
         <TopBar session={session} links={info.nav.filter((e) => e.placement === 'top')} />
         {entries.length > 0 && (
           <nav className={styles.sideNav} aria-label={t('nav.label')}>
-            <ul>
-              {entries.map((entry) => (
-                <li key={entry.id}>
-                  <NavLink to={entry.to} end={entry.to === '/'} className={styles.sideLink}>
-                    <entry.icon size={20} aria-hidden="true" />
-                    {t(entry.labelKey)}
-                    {entry.badge && (
-                      <span className={styles.sideBadge}>
-                        <entry.badge />
-                      </span>
-                    )}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+            {groups.map(({ group, items }) => (
+              <Fragment key={group}>
+                {group === 'instructor' && (
+                  <h2 className={styles.sideHeading} id="nav-instructor">
+                    <span>{t('nav.instructor')}</span>
+                  </h2>
+                )}
+                <ul aria-labelledby={group === 'instructor' ? 'nav-instructor' : undefined}>
+                  {items.map((entry) => (
+                    <li key={entry.id}>
+                      <NavLink to={entry.to} end={entry.to === '/'} className={styles.sideLink} title={collapsed ? t(entry.labelKey) : undefined}>
+                        <entry.icon size={20} aria-hidden="true" />
+                        <span className={styles.sideLabel}>{t(entry.labelKey)}</span>
+                        {entry.badge && (
+                          <span className={styles.sideBadge}>
+                            <entry.badge />
+                          </span>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </Fragment>
+            ))}
+            <button
+              type="button"
+              className={styles.collapse}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
+              title={collapsed ? t('nav.expand') : t('nav.collapse')}
+              onClick={toggleCollapsed}
+            >
+              {collapsed ? <PanelLeftOpen size={20} aria-hidden="true" /> : <PanelLeftClose size={20} aria-hidden="true" />}
+            </button>
           </nav>
         )}
         <main id="main" tabIndex={-1} className={styles.main}>
@@ -77,8 +106,8 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
         </main>
         {entries.length > 0 && (
           <nav className={styles.bottomNav} aria-label={t('nav.label')}>
-            {entries.map((entry) => (
-              <NavLink key={entry.id} to={entry.to} end={entry.to === '/'} className={styles.bottomLink}>
+            {entries.map((entry, i) => (
+              <NavLink key={entry.id} to={entry.to} end={entry.to === '/'} className={styles.bottomLink} data-group-start={(i > 0 && entry.group !== entries[i - 1]!.group) || undefined}>
                 <entry.icon size={22} aria-hidden="true" />
                 <span>{t(entry.labelKey)}</span>
                 {entry.badge && (

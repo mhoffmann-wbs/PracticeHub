@@ -15,7 +15,10 @@
     "publishing": "Veröffentlichen",
     "live": "Live",
     "reports": "Meldungen",
-    "guide": "Anleitung"
+    "guide": "Anleitung",
+    "instructor": "Lehrkraft",
+    "collapse": "Navigation einklappen",
+    "expand": "Navigation ausklappen"
   },
   "topbar": {
     "search": "Suche",
@@ -94,11 +97,15 @@
     "title": "Willkommen bei PracticeHub",
     "lead": "Übe Data- und Cloud-Skills auf deine Art: Quizze, Karteikarten, kleine Coding-Warm-ups und ausgewähltes Lernmaterial.",
     "sections": {
-      "quizzes": "Eine Frage pro Seite – allein, mit Zeitlimit oder live mit deiner Klasse.",
-      "flashcards": "Kartenstapel pro Thema mit Wiederholung in Abständen, damit du übst, was fällig ist.",
-      "warmups": "Kurze Python- und SQL-Übungen, die direkt im Browser laufen.",
-      "materials": "Ausgewählte Links und Übersichten für jeden Kurs.",
-      "progress": "Was du geöffnet und abgeschlossen hast und wie lange du geübt hast."
+      "quizzes": "Fragen allein, mit Zeitlimit oder live mit deiner Klasse.",
+      "flashcards": "Kartenstapel pro Thema mit Wiederholung: übe, was fällig ist.",
+      "warmups": "Kurze Python- und SQL-Übungen, die im Browser laufen.",
+      "materials": "Zum Weiterlesen: ausgewählte Links und Übersichten je Kurs.",
+      "progress": "Was du geübt und abgeschlossen hast und wie lange.",
+      "live": "Live-Quizze und Spiele mit der Klasse, mit Sprache und Chat.",
+      "batches": "Deine Klassen: Teilnehmende, geteilte Inhalte, Fortschritt.",
+      "reports": "Probleme, die Teilnehmende in Fragen, Karten und Aufgaben melden.",
+      "publishing": "Inhalte in der App erstellen und als Pull Request veröffentlichen."
     }
   },
   "today": {
@@ -117,7 +124,6 @@
     "allClearHint": "Nichts ist fällig und nichts halb fertig. Such dir unten etwas zum Üben aus.",
     "percentDone": "{{percent}} % erledigt",
     "tasksDone": "{{percent}} % der Aufgaben gelöst",
-    "percentRead": "{{percent}} % gelesen",
     "attemptOpen": "Versuch läuft: {{answered}} von {{total}} beantwortet",
     "sharedWithYou": "Mit deinem Batch geteilt",
     "added": "Neu in der Bibliothek",
@@ -393,9 +399,6 @@
     "doneOf": "{{done}} von {{total}} erledigt",
     "browseAll": "Alle ansehen",
     "noneOfType": "Hier noch nichts begonnen.",
-    "markDone": "Als erledigt markieren",
-    "markNotDone": "Doch nicht erledigt",
-    "doneLabel": "Erledigt",
     "needsAccount": "Fortschritt wird mit einem Konto gespeichert, und für diese Seite sind keine Konten eingerichtet.",
     "status": {
       "done": "Erledigt",
@@ -646,7 +649,7 @@
     "connectToEdit": "Bibliotheksinhalte werden ausgehend von der aktuellen Version auf GitHub bearbeitet. Verbinde dein GitHub-Konto, um sie zu laden.",
     "scopeNote": "GitHub nennt diese Berechtigung „public_repo“: Schreibzugriff auf deine öffentlichen Repositories. Das Token bleibt nur in diesem Browser-Tab und ist weg, wenn du ihn schließt.",
     "noAccess": "Das GitHub-Konto {{login}} hat keinen Schreibzugriff auf das Repository. Bitte die Eigentümer:in, dich als Collaborator hinzuzufügen.",
-    "expired": "Die GitHub-Verbindung ist abgelaufen. Verbinde dich erneut.",
+    "expired": "GitHub akzeptiert diese Verbindung nicht mehr (abgelaufen oder durch eine neuere ersetzt). Verbinde dich erneut.",
     "connectFailed": "Die Verbindung zu GitHub hat nicht geklappt. Versuche es noch einmal.",
     "as": "Veröffentlichen als {{login}} auf GitHub.",
     "prTitle": "Titel des Pull Requests",
@@ -664,7 +667,10 @@
     "useMain": "GitHub-Version in den Editor laden",
     "publishMine": "Meine trotzdem veröffentlichen",
     "loadFailed": "{{path}} konnte nicht von GitHub geladen werden.",
-    "onGitHub": "Auf GitHub"
+    "onGitHub": "Auf GitHub",
+    "rateLimited": "Das Anfragelimit von GitHub für dein Konto ist bis {{time}} aufgebraucht. Versuch es dann noch einmal.",
+    "reconnect": "GitHub neu verbinden",
+    "notOnMain": "Die Datei ist (noch) nicht im Hauptzweig: Wurde ihr Pull Request schon gemergt?"
   },
   "publishing": {
     "lead": "Bibliotheksinhalte erstellen und bearbeiten. Jede Änderung wird ein Pull Request auf GitHub, von der CI geprüft und von einer Reviewer:in gemergt.",

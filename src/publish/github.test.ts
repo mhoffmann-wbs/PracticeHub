@@ -91,6 +91,19 @@ describe('GitHub client', () => {
     const { github } = fakeGitHub({ 'GET /repos/acme/hub/pulls': () => [200, [pr(1, 'me', 'content/a'), pr(2, 'me', 'feature/x'), pr(3, 'other', 'content/b')]] });
     expect((await github.myPulls('me')).map((p) => p.number)).toEqual([1]);
   });
+
+  it('reports a token GitHub no longer accepts, and when a used-up rate limit resets', async () => {
+    let unauthorized = 0;
+    const respond = (status: number, headers: Record<string, string>) =>
+      createGitHub({ token: 't', repo, api, onUnauthorized: () => unauthorized++, fetch: (async () => new Response('{"message":"no"}', { status, headers })) as typeof fetch });
+    await expect(respond(401, {}).getFile('a.md')).rejects.toMatchObject({ status: 401 });
+    expect(unauthorized).toBe(1);
+    const limited = await respond(403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1800000000' }).getFile('a.md').catch((e: unknown) => e);
+    expect(limited).toMatchObject({ status: 403, rateLimitReset: new Date(1_800_000_000_000) });
+    const forbidden = await respond(403, { 'x-ratelimit-remaining': '4000' }).getFile('a.md').catch((e: unknown) => e);
+    expect((forbidden as GitHubError).rateLimitReset).toBeUndefined();
+    expect(unauthorized).toBe(1);
+  });
 });
 
 describe('helpers', () => {

@@ -2,6 +2,8 @@ import { Award, BookOpen, Code, Flame, GraduationCap, Layers, Lock, Medal, Radio
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { isTracked } from '../../app/section';
+import { useContentTypes } from '../../app/SectionsContext';
 import type { Badge } from '../../content/badgeSchema';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { useContentAccess, visibleEntries } from '../../catalog/access';
@@ -71,10 +73,14 @@ export function useEarnedBadges(catalog: Catalog, summary: Summary, loaded: bool
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
   const [now] = useState(() => Date.now());
-  const fresh = useMemo(
-    () => (loaded ? newlyEarned(catalog.badges, { game: summary.game, items: summary.items, entries, today: localDay(now) }) : []),
-    [loaded, catalog.badges, summary, entries, now],
-  );
+  const contentTypes = useContentTypes();
+  const fresh = useMemo(() => {
+    if (!loaded) return [];
+    // Only practice counts (not material, for example).
+    const items = Object.fromEntries(Object.entries(summary.items).filter(([, i]) => isTracked(contentTypes, i.type)));
+    const tracked = entries.filter((e) => isTracked(contentTypes, e.type));
+    return newlyEarned(catalog.badges, { game: summary.game, items, entries: tracked, today: localDay(now) });
+  }, [loaded, catalog.badges, summary, entries, now, contentTypes]);
   // Each badge is saved once; a failed save is tried again on the next change.
   const pending = fresh.join(',');
   useEffect(() => {

@@ -13,7 +13,7 @@ import { formatIssue } from '../../content/issues';
 import { slugify } from '../../content/markdown';
 import type { Catalog } from '../../content/schema';
 import { parseYaml } from '../../content/yaml';
-import { ConnectGitHub, useGitHubFile } from '../../publish/editorParts';
+import { ConnectGitHub, GitHubLoadError, useGitHubFile } from '../../publish/editorParts';
 import type { FileChange } from '../../publish/github';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { sqlRunner, type DumpReport } from '../../runners';
@@ -57,7 +57,8 @@ function LoadDataset({ catalog, id }: { catalog: Catalog; id: string }) {
   if (file.status === 'connect') return <ConnectGitHub title={t('datasets.editTitle')} publisher={file.publisher} />;
   if (file.status === 'loading') return <Skeleton lines={8} />;
   const yml = file.status === 'ready' ? parseYaml(file.text, datasetFileSchema, path).data : undefined;
-  if (file.status === 'error' || !yml) return <FormError>{t('publish.loadFailed', { path })}</FormError>;
+  if (file.status === 'error') return <GitHubLoadError path={path} error={file.error} retry={file.retry} />;
+  if (!yml) return <FormError>{t('publish.loadFailed', { path })}</FormError>;
   return <DatasetEditor catalog={catalog} existing={{ id, path, sha: file.sha, yml }} />;
 }
 

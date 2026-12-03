@@ -6,9 +6,9 @@ Material pages are curated links, overviews and tools for your course. Topic pag
 
 Open [Material](#/material) to see the list. Use the filters (type, course, topic, language) to narrow it down. Open a page to read it. On longer pages, **On this page** is a table of contents: click a heading to jump to it.
 
-## Being marked as done
+## Further reading
 
-PracticeHub keeps track of what you read. Your progress on a page grows as you scroll down. When you reach the end after reading for a little while, the page is marked as done automatically. You can also use **Mark as done** at the bottom, or **Mark as not done** to take it back. Your reading time counts too. See [Progress](#/guide/students/progress) for where this shows up.
+Material is further reading: PracticeHub doesn't track it. There is no reading percentage, no **Mark as done**, and material doesn't show on your [Progress](#/guide/students/progress) page, in Today or on the instructors' dashboard.
 
 Spotted a mistake or a broken link? Every page has a button to report a problem. See [Reporting problems](#/guide/students/reports).
 

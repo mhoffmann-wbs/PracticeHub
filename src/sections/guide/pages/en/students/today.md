@@ -8,7 +8,7 @@ Items are grouped:
 
 - **Due**: open timed quizzes and shared items with a due date, nearest first.
 - **Flashcards due today**: cards waiting across all your packs. **Study all due** starts a session with every due card.
-- **Continue**: quizzes, warmups or material you have started but not finished, with how far you got.
+- **Continue**: quizzes, flashcard packs or warmups you have started but not finished, with how far you got.
 - **New for you**: items shared with your batch and recently added library content.
 - **Suggested practice**: for example a topic where your answers have been wrong more often than right.
 

@@ -15,8 +15,8 @@ const ICONS = { students: GraduationCap, instructors: Presentation };
 export function GuideIndexPage() {
   const { t } = useTranslation();
   usePageTitle(t('guide.title'));
-  // Instructors see their tutorial first.
-  const audiences = roleOf(useSession()) === 'instructor' ? [...AUDIENCES].reverse() : AUDIENCES;
+  // The instructors' tutorial is only for instructors, and comes first for them.
+  const audiences: readonly Audience[] = roleOf(useSession()) === 'instructor' ? [...AUDIENCES].reverse() : ['students'];
   return (
     <>
       <h1>{t('guide.title')}</h1>

@@ -41,7 +41,22 @@ describe('section registry', () => {
     const instructorOnly: Section = { ...labSection, id: 'staff', nav: { ...labSection.nav!, order: 1, roles: ['instructor'] } };
     const all = [...sections, labSection, instructorOnly];
     expect(navEntries(all, 'student').map((e) => e.id)).toEqual(['home', 'quizzes', 'lab', 'flashcards', 'warmups', 'materials', 'progress', 'guide']);
-    expect(navEntries(all, 'instructor').map((e) => e.id)).toContain('staff');
+    // Instructor-only entries come after the ones students see too, whatever their order.
+    expect(navEntries(all, 'instructor').map((e) => `${e.group}:${e.id}`)).toEqual([
+      'main:home',
+      'main:quizzes',
+      'main:lab',
+      'main:flashcards',
+      'main:warmups',
+      'main:materials',
+      'main:progress',
+      'main:guide',
+      'instructor:staff',
+      'instructor:live',
+      'instructor:batches',
+      'instructor:reports',
+      'instructor:publishing',
+    ]);
   });
 
   it('shows top-bar entries in the top bar only', () => {

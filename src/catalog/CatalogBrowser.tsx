@@ -2,6 +2,7 @@ import { SearchX } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
+import { isTracked } from '../app/section';
 import { useContentTypes } from '../app/SectionsContext';
 import { primaryAssignment } from '../data/assignmentModel';
 import { useProgressSummary } from '../data/progress';
@@ -115,7 +116,7 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
               contentType={contentTypes[entry.type]!}
               vocab={vocab}
               showType={showType}
-              progress={summary.items[entry.key]}
+              progress={isTracked(contentTypes, entry.type) ? summary.items[entry.key] : undefined}
               assignment={primaryAssignment(access.assignments, entry.key, now)}
               markHidden={access.all}
               now={now}

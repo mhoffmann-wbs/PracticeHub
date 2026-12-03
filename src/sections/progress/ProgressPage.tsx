@@ -1,6 +1,7 @@
 import { CircleCheck, Clock, PlayCircle, TrendingUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { isTracked } from '../../app/section';
 import { useContentTypes } from '../../app/SectionsContext';
 import { usePageTitle } from '../../app/usePageTitle';
 import { useContentAccess, visibleEntries } from '../../catalog/access';
@@ -35,7 +36,7 @@ function ProgressView({ catalog }: { catalog: Catalog }) {
   const contentTypes = useContentTypes();
   const { loaded, summary } = useProgressSummary();
   const access = useContentAccess();
-  const entries = visibleEntries(catalog, access).filter((e) => contentTypes[e.type]);
+  const entries = visibleEntries(catalog, access).filter((e) => isTracked(contentTypes, e.type));
   const started = entries.filter((e) => summary.items[e.key]);
   const done = started.filter((e) => summary.items[e.key]?.completed);
 

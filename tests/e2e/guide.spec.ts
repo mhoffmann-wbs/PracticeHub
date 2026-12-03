@@ -7,7 +7,10 @@ test('the guide is open without an account and shows rendered examples', async (
   await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
   await expect(page).toHaveTitle('Guide · PracticeHub');
   await expect(page.getByRole('heading', { name: 'For students' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'For instructors' })).toBeVisible();
+  // The instructors' tutorial is only for instructors.
+  await expect(page.getByRole('heading', { name: 'For instructors' })).toHaveCount(0);
+  await page.goto('./#/guide/instructors/start');
+  await expect(page.getByRole('heading', { name: 'Page not found', level: 1 })).toBeVisible();
 
   await page.goto('./#/guide/students/games');
   const title = page.getByRole('heading', { level: 1 });
@@ -37,4 +40,12 @@ test('signed-in users reach the guide from the top bar', async ({ page }) => {
   await page.getByRole('link').filter({ hasText: /today/i }).first().click();
   await expect(page).toHaveURL(/#\/guide\/students\/today$/);
   await expect(page.locator('[data-example="today-stats"]')).toContainText('XP');
+});
+
+test('instructors also see their own tutorial', async ({ page }) => {
+  await signIn(page, SEED.instructor.email);
+  await page.goto('./#/guide');
+  await expect(page.getByRole('heading', { name: 'For instructors' })).toBeVisible();
+  await page.goto('./#/guide/instructors/start');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Page not found');
 });

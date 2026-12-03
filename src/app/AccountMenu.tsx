@@ -1,4 +1,4 @@
-import { Flag, LogIn, LogOut, UserPlus, UserRound, Users } from 'lucide-react';
+import { Flag, LogIn, LogOut, UserPlus, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -123,12 +123,6 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
               <Flag size={18} aria-hidden="true" />
               {t('reports.mineTitle')}
               <CountBadge count={unseen} label={answersLabel} />
-            </button>
-          )}
-          {session.role === 'instructor' && (
-            <button type="button" role="menuitem" onClick={() => go('/batches')}>
-              <Users size={18} aria-hidden="true" />
-              {t('nav.batches')}
             </button>
           )}
           {session.guest ? (

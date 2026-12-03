@@ -13,7 +13,10 @@ export interface SectionNav {
   labelKey: string;
   /** Position in the navigation, ascending. */
   order: number;
-  /** Roles that see the entry; signed-in users (students and instructors) when omitted. */
+  /**
+   * Roles that see the entry; signed-in users (students and instructors) when omitted. Entries
+   * only instructors see are listed apart, below the ones students see too.
+   */
   roles?: readonly Role[];
   /**
    * A count next to the entry (e.g. open reports); renders nothing when there's nothing to count.
@@ -59,11 +62,15 @@ export interface SectionContentType {
   listHref: string;
   /** Its parts of the instructor dashboard, loaded when a dashboard page needs them. */
   dashboard?: () => Promise<ContentDashboard>;
+  /** false: not practice, so not tracked (no progress page, dashboard columns or badges), e.g. material. */
+  progress?: false;
 }
 
 export interface NavEntry extends SectionNav {
   id: string;
   to: string;
+  /** 'instructor' when only instructors see it. */
+  group: 'main' | 'instructor';
 }
 
 export function contentTypesOf(sections: readonly Section[]): Record<string, SectionContentType> {
@@ -75,8 +82,13 @@ const SIGNED_IN: readonly Role[] = ['student', 'instructor'];
 /** Routes with this handle are open to guests (sign-in, privacy, ...); all others need an account. */
 export const PUBLIC_ROUTE = { public: true } as const;
 
+/** The entries `role` sees: the ones students see too first, then those only for instructors, each by order. */
 export function navEntries(sections: readonly Section[], role: Role): NavEntry[] {
+  const groupOf = (nav: SectionNav) => (nav.roles?.length && nav.roles.every((r) => r === 'instructor') ? 'instructor' : 'main');
   return sections
-    .flatMap((s) => (s.nav && (s.nav.roles ?? SIGNED_IN).includes(role) ? [{ ...s.nav, id: s.id, to: `/${s.path}` }] : []))
-    .sort((a, b) => a.order - b.order);
+    .flatMap((s) => (s.nav && (s.nav.roles ?? SIGNED_IN).includes(role) ? [{ ...s.nav, id: s.id, to: `/${s.path}`, group: groupOf(s.nav) } as const] : []))
+    .sort((a, b) => Number(a.group === 'instructor') - Number(b.group === 'instructor') || a.order - b.order);
 }
+
+/** Content types whose items count as practice (progress page, dashboard, badges). */
+export const isTracked = (contentTypes: Record<string, SectionContentType>, type: string) => !!contentTypes[type] && contentTypes[type].progress !== false;

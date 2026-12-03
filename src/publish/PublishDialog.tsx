@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
-import { useReportLink } from './editorParts';
+import { githubProblem, useReportLink } from './editorParts';
 import { Field, FormError, FormStack, Input } from '../ui/Field';
 import { GitHubError, type FileChange, type GitHub, type PullRequest } from './github';
 import styles from './Publish.module.css';
@@ -30,7 +30,7 @@ type Step = { name: 'form' } | { name: 'conflict'; theirs: string; sha: string }
 
 /** Connect GitHub if needed, then publish the changes as a pull request. */
 export function PublishDialog({ title, branchHint, prepare, conflict, link, onUseMain, onPublished, onClose }: PublishDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const publisher = usePublisher();
   // Opened from a problem report: the pull request names the reports it answers.
   const { reports } = useReportLink();
@@ -64,8 +64,8 @@ export function PublishDialog({ title, branchHint, prepare, conflict, link, onUs
       if (reports.length) void import('../data/reports').then(({ linkReportsToPull }) => linkReportsToPull(reports, pr.number)).catch(() => undefined);
       onPublished?.(pr);
     } catch (err) {
-      if (err instanceof GitHubError && err.status === 401) publisher.forget();
-      else setError(err instanceof GitHubError ? t('publish.githubError', { status: err.status, message: err.message }) : t('publish.failed'));
+      // A token GitHub no longer accepts is forgotten by the client, and the dialog asks to connect again.
+      if (!(err instanceof GitHubError && err.status === 401)) setError(githubProblem(err, t, i18n.language));
     } finally {
       setBusy(false);
     }

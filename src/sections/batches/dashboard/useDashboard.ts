@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ContentDashboard } from '../../../app/dashboard';
+import { isTracked } from '../../../app/section';
 import { useContentTypes } from '../../../app/SectionsContext';
 import { batchAccess, visibleEntries } from '../../../catalog/access';
 import { contentUrl, fetchJson } from '../../../catalog/store';
@@ -9,14 +10,14 @@ import type { Assignment } from '../../../data/assignmentModel';
 import type { Attempt } from '../../../data/attempts';
 import type { Column, QuestionResults } from './model';
 
-/** The items the batch can see (public ones and what is shared with it), in catalog order. */
+/** The tracked items the batch can see (public ones and what is shared with it), in catalog order. */
 export function useColumns(catalog: Catalog, assignments: readonly Assignment[]): Column[] {
   const contentTypes = useContentTypes();
   return useMemo(() => {
     const assigned = new Set(assignments.map((a) => a.contentKey));
     const order = Object.keys(contentTypes);
     return visibleEntries(catalog, batchAccess(assignments))
-      .filter((e) => contentTypes[e.type])
+      .filter((e) => isTracked(contentTypes, e.type))
       .sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type))
       .map((entry) => ({ entry, assigned: assigned.has(entry.key) }));
   }, [catalog, assignments, contentTypes]);
