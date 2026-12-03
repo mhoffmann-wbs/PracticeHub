@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseQuiz } from '../content/quiz/parse';
 import { SAMPLE } from '../test/quizSample';
 import { pullRequestBody, quizChanges } from './summary';
-import { topicsYamlAppend } from './validate';
+import { setsYamlAppend, topicsYamlAppend } from './validate';
 
 const quiz = parseQuiz(SAMPLE, 'x.md').quiz!;
 
@@ -44,5 +44,18 @@ describe('topicsYamlAppend', () => {
     expect(yaml).toBe(
       '- id: sql\n  name: { en: SQL, de: SQL }\n  courses: [data-analytics]\n- id: window-functions\n  name: { en: Window functions, de: Fensterfunktionen }\n  courses: [data-analytics, data-science]\n',
     );
+  });
+});
+
+describe('setsYamlAppend', () => {
+  it('appends sets in the style of sets.yml', () => {
+    const yaml = setsYamlAppend('# Sets\n- id: tableau-practice\n  name: { en: Tableau practice, de: Tableau-Übungen }\n', [
+      { id: 'sql-basics', name: { en: 'SQL: basics', de: 'SQL-Grundlagen' } },
+    ]);
+    expect(yaml).toBe('# Sets\n- id: tableau-practice\n  name: { en: Tableau practice, de: Tableau-Übungen }\n- id: sql-basics\n  name: { en: "SQL: basics", de: SQL-Grundlagen }\n');
+  });
+
+  it('starts the file when there is none', () => {
+    expect(setsYamlAppend('', [{ id: 'a', name: { en: 'A', de: 'A' } }])).toBe('- id: a\n  name: { en: A, de: A }\n');
   });
 });

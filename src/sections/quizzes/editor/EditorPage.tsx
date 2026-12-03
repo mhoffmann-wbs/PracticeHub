@@ -16,14 +16,14 @@ import { QUIZ_MODES, type Quiz } from '../../../content/quiz/model';
 import { parseQuiz } from '../../../content/quiz/parse';
 import { serializeQuiz } from '../../../content/quiz/serialize';
 import type { Catalog, CatalogEntry } from '../../../content/schema';
-import type { Topic } from '../../../content/vocabSchema';
+import type { ContentSet, Topic } from '../../../content/vocabSchema';
 import type { FileChange, GitHub } from '../../../publish/github';
 import { imageChanges, ImagesPanel, useEditImages, useImagesOnMain } from '../../../publish/ImagesPanel';
 import { PublishDialog } from '../../../publish/PublishDialog';
-import { ConnectGitHub, GitHubLoadError, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
+import { ConnectGitHub, GitHubLoadError, NewSetForm, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
 import { quizChanges } from '../../../publish/summary';
 import { useDraft } from '../../../publish/useDraft';
-import { topicsYamlAppend, validateContentFiles } from '../../../publish/validate';
+import { setsYamlAppend, topicsYamlAppend, validateContentFiles } from '../../../publish/validate';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Checkbox, Field, FormError, Input, Select } from '../../../ui/Field';
@@ -148,6 +148,8 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   // New library quizzes: the id follows the title until the instructor edits it.
   const [customId, setCustomId] = useState<string | undefined>(repo && editing ? initial.quiz?.meta.id : undefined);
   const [newTopics, setNewTopics] = useState<Topic[]>([]);
+  // A set added in this pull request; it goes into sets.yml only while the quiz still uses it.
+  const [newSet, setNewSet] = useState<ContentSet>();
   const [sha, setSha] = useState(repo ? target.sha : undefined);
   const [publishing, setPublishing] = useState<{ text: string; quiz: Quiz }>();
   const onMain = repo ? (target.images ?? []) : [];
@@ -194,7 +196,7 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
       const path = target.path ?? `content/quizzes/${parsed.quiz.meta.id}.md`;
       const imageFiles = images.images.map((i) => ({ path: `content/${quizImagesDir(parsed.quiz!.meta.id)}/${i.name}`, text: '', bytes: i.bytes }));
       problems.push(
-        ...validateContentFiles([{ path, text: currentText }, ...imageFiles], catalog, newTopics)
+        ...validateContentFiles([{ path, text: currentText }, ...imageFiles], catalog, newTopics, newSet ? [newSet] : [])
           .filter((i) => i.severity === 'error')
           .map(lineMessage),
       );
@@ -224,6 +226,11 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
       files.push({ path: 'content/topics.yml', content: topicsYamlAppend(topics?.text ?? '', newTopics) });
       changes.push(`New topic(s): ${newTopics.map((tp) => tp.id).join(', ')}.`);
     }
+    if (newSet && final.meta.set === newSet.id) {
+      const sets = await github.getFile('content/sets.yml');
+      files.push({ path: 'content/sets.yml', content: setsYamlAppend(sets?.text ?? '', [newSet]) });
+      changes.push(`New set: ${newSet.id}.`);
+    }
     return { files, changes };
   };
 
@@ -233,6 +240,7 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   const ownId = quiz && withId(quiz).meta.id;
   const originals = catalog.entries.filter((e) => e.type === 'quiz' && !e.translationOf && e.id !== ownId).sort((a, b) => a.title.localeCompare(b.title));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
+  const allSets = newSet ? [...vocab.sets, { id: newSet.id, name: newSet.name.en }] : vocab.sets;
 
   return (
     <>
@@ -425,7 +433,7 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
                     {(p) => (
                       <Select {...p} value={quiz.meta.set ?? ''} onChange={(e) => setMeta({ set: e.target.value || undefined })}>
                         <option value="">{t('editor.noSet')}</option>
-                        {vocab.sets.map((st) => (
+                        {allSets.map((st) => (
                           <option key={st.id} value={st.id}>
                             {st.name}
                           </option>
@@ -444,6 +452,32 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
                     )}
                   </Field>
                 </div>
+                {newSet ? (
+                  <ul className={styles.newTopics}>
+                    <li>
+                      {t('editor.newSetPending', { name: newSet.name.en, id: newSet.id })}
+                      <Button
+                        size="s"
+                        variant="ghost"
+                        icon={<X size={14} />}
+                        onClick={() => {
+                          setNewSet(undefined);
+                          if (quiz.meta.set === newSet.id) setMeta({ set: undefined });
+                        }}
+                      >
+                        {t('editor.removeTopic')}
+                      </Button>
+                    </li>
+                  </ul>
+                ) : (
+                  <NewSetForm
+                    taken={vocab.sets.map((st) => st.id)}
+                    onAdd={(set) => {
+                      setNewSet(set);
+                      setMeta({ set: set.id });
+                    }}
+                  />
+                )}
                 <Field label={t('editor.translationOf')} hint={t('editor.translationOfHint')}>
                   {(p) => (
                     <Select {...p} value={quiz.meta.translationOf ?? ''} onChange={(e) => setMeta({ translationOf: e.target.value || undefined })}>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { slugify } from '../content/markdown';
-import type { Topic } from '../content/vocabSchema';
+import type { ContentSet, Topic } from '../content/vocabSchema';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, FormError, Input } from '../ui/Field';
@@ -140,6 +140,50 @@ export function NewTopicForm({ courses, taken, onAdd }: { courses: string[]; tak
           }}
         >
           {t('editor.addTopic')}
+        </Button>
+        <Button size="s" variant="ghost" onClick={() => setOpen(false)}>
+          {t('ui.cancel')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** A set to add to content/sets.yml in the same pull request; the id is made from the English name. */
+export function NewSetForm({ taken, onAdd }: { taken: string[]; onAdd: (set: ContentSet) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [en, setEn] = useState('');
+  const [de, setDe] = useState('');
+  const id = slugify(en);
+  const problem = en.trim() && taken.includes(id) ? t('editor.setExists', { id }) : undefined;
+  if (!open)
+    return (
+      <div>
+        <Button size="s" icon={<Plus size={14} />} onClick={() => setOpen(true)}>
+          {t('editor.newSet')}
+        </Button>
+      </div>
+    );
+  return (
+    <div className={styles.newTopic}>
+      <Field label={t('editor.setEn')}>{(p) => <Input {...p} value={en} onChange={(e) => setEn(e.target.value)} />}</Field>
+      <Field label={t('editor.setDe')}>{(p) => <Input {...p} value={de} onChange={(e) => setDe(e.target.value)} />}</Field>
+      <p className={styles.muted}>{id ? t('editor.setId', { id }) : t('editor.topicHint')}</p>
+      <FormError>{problem}</FormError>
+      <div className={styles.actions}>
+        <Button
+          size="s"
+          variant="primary"
+          disabled={!id || !!problem}
+          onClick={() => {
+            onAdd({ id, name: { en: en.trim(), de: de.trim() || en.trim() } });
+            setEn('');
+            setDe('');
+            setOpen(false);
+          }}
+        >
+          {t('editor.addSet')}
         </Button>
         <Button size="s" variant="ghost" onClick={() => setOpen(false)}>
           {t('ui.cancel')}
