@@ -311,6 +311,8 @@
   padding-left: var(--space-5);
   color: var(--bad);
   font-size: var(--text-s);
+  /* Messages quote URLs, which would otherwise widen the page on phones. */
+  overflow-wrap: anywhere;
 }
 
 .checkList {

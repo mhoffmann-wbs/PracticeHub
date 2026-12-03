@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SEED } from '../../scripts/emulatorSeed';
-import { signIn } from './helpers';
+import { expectNoOverflow, signIn } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page, SEED.student.email);
@@ -25,6 +25,26 @@ test('navigates between sections', async ({ page }) => {
 
   await nav.getByRole('link', { name: 'Home' }).click();
   await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible();
+});
+
+test('pages fit the screen, also with wider fonts', async ({ page }) => {
+  // Fonts on the CI runners are wider than on macOS; extra letter spacing makes up for it. Each
+  // page waits for something from its loaded content, which comes after the heading.
+  const pages: [string, (p: typeof page) => ReturnType<typeof page.getByRole>][] = [
+    ['./#/', (p) => p.getByRole('heading', { name: 'Today', level: 1 })],
+    ['./#/material/interactive-apps', (p) => p.getByRole('link', { name: 'StatLab101' })],
+    ['./#/quizzes', (p) => p.getByRole('link', { name: 'Unsupervised learning and clustering' })],
+    ['./#/quizzes/uml-clustering', (p) => p.getByRole('button', { name: 'Start' })],
+    ['./#/flashcards/sql-basics', (p) => p.getByRole('button', { name: 'Browse' })],
+    ['./#/warmups/sql-basics-warmup', (p) => p.getByRole('heading', { name: 'Cheap prints' })],
+    ['./#/guide/students/quizzes', (p) => p.getByRole('heading', { name: 'Finding and starting a quiz' })],
+  ];
+  for (const [path, loaded] of pages) {
+    await page.goto(path);
+    await expect(loaded(page)).toBeVisible();
+    await page.addStyleTag({ content: '* { letter-spacing: 2px !important; }' });
+    await expectNoOverflow(page);
+  }
 });
 
 test('language and theme persist across reloads', async ({ page }) => {

@@ -85,11 +85,12 @@ answer = 42
 export function RepoNewWarmupPage() {
   const { t } = useTranslation();
   usePageTitle(t('warmupEditor.newTitle'));
-  const [imported] = useState(() => {
-    const text = readStored(IMPORT_KEY, z.string());
+  // Read during render, cleared once the page is shown: a render React throws away (e.g. while
+  // code is still loading) must not use up the handover.
+  const [imported] = useState(() => readStored(IMPORT_KEY, z.string()));
+  useEffect(() => {
     writeStored(IMPORT_KEY, null);
-    return text;
-  });
+  }, []);
   return (
     <RequireInstructor>
       <WithCatalog>{(catalog) => <WarmupEditor catalog={catalog} source={imported} />}</WithCatalog>

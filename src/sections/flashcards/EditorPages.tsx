@@ -35,13 +35,16 @@ export function handOverImport(files: { path: string; text: string }[], images?:
 export function RepoNewPackPage() {
   const { t } = useTranslation();
   usePageTitle(t('cardEditor.newTitle'));
+  // Read during render, cleared once the page is shown: a render React throws away (e.g. while
+  // code is still loading) must not use up the handover.
   const [initial] = useState(() => {
     const files = readStored(IMPORT_KEY, importedSchema);
-    writeStored(IMPORT_KEY, null);
-    const images = importedImages;
-    importedImages = undefined;
-    return files ? { pack: parsePack(files, '', { draft: true }).pack, images } : undefined;
+    return files ? { pack: parsePack(files, '', { draft: true }).pack, images: importedImages } : undefined;
   });
+  useEffect(() => {
+    writeStored(IMPORT_KEY, null);
+    importedImages = undefined;
+  }, []);
   return (
     <RequireInstructor>
       <WithCatalog>

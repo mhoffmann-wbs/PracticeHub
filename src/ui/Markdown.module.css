@@ -92,7 +92,8 @@
   position: relative;
   display: grid;
   gap: 2px var(--space-3);
-  grid-template-columns: 1fr auto;
+  /* minmax(0, …) and anywhere: a long title or domain wraps instead of widening the card on phones. */
+  grid-template-columns: minmax(0, 1fr) auto;
   margin: 0 0 var(--space-3);
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--line);
@@ -107,6 +108,7 @@
 }
 
 .markdown :global(.link-card-title) {
+  overflow-wrap: anywhere;
   font-weight: 600;
   font-size: var(--text-l);
   text-decoration: none;
@@ -124,6 +126,7 @@
   color: var(--muted);
   font-size: var(--text-xs);
   font-family: var(--font-mono);
+  overflow-wrap: anywhere;
 }
 
 .markdown :global(.link-card-description) {
