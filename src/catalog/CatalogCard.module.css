@@ -42,9 +42,6 @@
 
 .lang {
   margin-left: auto;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
 }
 
 .title {

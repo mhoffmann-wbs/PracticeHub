@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Catalog } from '../content/schema';
 import { createCatalogStore } from './store';
 
-const catalog = (version: string): Catalog => ({ version, defaultLanguage: 'en', courses: [], topics: [], datasets: [], badges: [], entries: [] });
+const catalog = (version: string): Catalog => ({ version, defaultLanguage: 'en', courses: [], topics: [], sets: [], datasets: [], badges: [], entries: [] });
 
 describe('catalog store', () => {
   beforeEach(() => localStorage.clear());

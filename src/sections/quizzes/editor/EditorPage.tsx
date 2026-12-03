@@ -210,6 +210,9 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
 
   const setMeta = (patch: Partial<Quiz['meta']>) => quiz && setQuiz({ ...quiz, meta: { ...quiz.meta, ...patch } });
   const toggle = <T extends string>(list: T[], id: T, on: boolean) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
+  // Quizzes this one can translate: originals (not translations themselves), other than itself.
+  const ownId = quiz && withId(quiz).meta.id;
+  const originals = catalog.entries.filter((e) => e.type === 'quiz' && !e.translationOf && e.id !== ownId).sort((a, b) => a.title.localeCompare(b.title));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
 
   return (
@@ -398,6 +401,42 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
                   </div>
                 </fieldset>
                 <Checkbox checked={quiz.meta.shuffleOptions} onChange={(e) => setMeta({ shuffleOptions: e.target.checked })} label={t('editor.shuffle')} />
+                <div className={styles.row}>
+                  <Field label={t('catalog.filter.set')} hint={t('editor.setHint')}>
+                    {(p) => (
+                      <Select {...p} value={quiz.meta.set ?? ''} onChange={(e) => setMeta({ set: e.target.value || undefined })}>
+                        <option value="">{t('editor.noSet')}</option>
+                        {vocab.sets.map((st) => (
+                          <option key={st.id} value={st.id}>
+                            {st.name}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  <Field label={t('editor.order')} hint={t('editor.orderHint')}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        type="number"
+                        value={quiz.meta.order ?? ''}
+                        onChange={(e) => setMeta({ order: e.target.value === '' ? undefined : Number(e.target.value) })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <Field label={t('editor.translationOf')} hint={t('editor.translationOfHint')}>
+                  {(p) => (
+                    <Select {...p} value={quiz.meta.translationOf ?? ''} onChange={(e) => setMeta({ translationOf: e.target.value || undefined })}>
+                      <option value="">{t('editor.noTranslation')}</option>
+                      {originals.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.title} ({t(`language.${e.lang}`)})
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
               </>
             )}
             <Field label={t('editor.intro')}>

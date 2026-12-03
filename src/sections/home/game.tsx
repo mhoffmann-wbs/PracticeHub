@@ -200,4 +200,4 @@ export function GameCard() {
   );
 }
 
-const EMPTY_CATALOG: Catalog = { version: '', defaultLanguage: 'en', courses: [], topics: [], datasets: [], badges: [], entries: [] };
+const EMPTY_CATALOG: Catalog = { version: '', defaultLanguage: 'en', courses: [], topics: [], sets: [], datasets: [], badges: [], entries: [] };

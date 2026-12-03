@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { commonFields, LANGUAGES } from '../frontMatter.ts';
+import { commonFields, idSchema, LANGUAGES } from '../frontMatter.ts';
 
 // The quiz format (docs/plan/05-quizzes-self-paced.md). A `Quiz` is the full file with answers;
 // the app downloads a `QuizItem` (no answers) and loads the `QuizKey` only to check answers.
@@ -17,6 +17,12 @@ export const quizFrontMatterFields = {
   /** Seconds per question in live mode (questions can override with time=). */
   timePerQuestion: z.number().int().min(5).max(600).default(30),
   passPercent: z.number().min(0).max(100).optional(),
+  /** A set from sets.yml, e.g. one course's practice quizzes. */
+  set: idSchema.optional(),
+  /** Position within the set (ascending). */
+  order: z.number().optional(),
+  /** The id of the quiz in another language this one translates. */
+  translationOf: idSchema.optional(),
 };
 export const quizFrontMatterSchema = z.strictObject(quizFrontMatterFields);
 /** For drafts in the editor (e.g. right after an import): courses may still be missing. */

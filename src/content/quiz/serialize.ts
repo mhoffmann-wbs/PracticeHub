@@ -13,6 +13,9 @@ function frontMatter(meta: QuizMeta): string {
   if (meta.description) lines.push(`description: ${scalar(meta.description)}`);
   lines.push(`courses: ${list(meta.courses)}`, `topics: ${list(meta.topics)}`);
   if (meta.lang) lines.push(`lang: ${meta.lang}`);
+  if (meta.translationOf) lines.push(`translationOf: ${meta.translationOf}`);
+  if (meta.set) lines.push(`set: ${meta.set}`);
+  if (meta.order !== undefined) lines.push(`order: ${meta.order}`);
   if (meta.visibility !== 'public') lines.push(`visibility: ${meta.visibility}`);
   if (meta.authors.length) lines.push(`authors: ${list(meta.authors)}`);
   if (meta.modes.length !== 3) lines.push(`modes: ${list(meta.modes)}`);

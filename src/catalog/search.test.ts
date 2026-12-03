@@ -21,6 +21,7 @@ const catalog: Catalog = {
   courses: [{ id: 'data-science', name: { en: 'Data Science', de: 'Data Science' } }],
   topics: [{ id: 'statistics', name: { en: 'Statistics', de: 'Statistik' }, courses: ['data-science'] }],
   datasets: [],
+  sets: [],
   badges: [],
   entries: [],
 };

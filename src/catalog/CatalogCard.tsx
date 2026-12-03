@@ -5,7 +5,9 @@ import type { SectionContentType } from '../app/section';
 import type { CatalogEntry } from '../content/schema';
 import type { Assignment } from '../data/assignmentModel';
 import { statusOf, type SummaryEntry } from '../data/progressSchemas';
+import type { ContentLanguage } from '../content/frontMatter';
 import { Card } from '../ui/Card';
+import { LanguageFlags } from '../ui/LanguageFlags';
 import { Tag } from '../ui/Tag';
 import { describeAssignment } from './assignmentText';
 import styles from './CatalogCard.module.css';
@@ -13,6 +15,8 @@ import type { Vocabulary } from './useCatalog';
 
 export interface CatalogCardProps {
   entry: CatalogEntry;
+  /** Languages the item is available in (translations included); defaults to the entry's own. */
+  langs?: readonly ContentLanguage[];
   contentType: SectionContentType;
   vocab: Vocabulary;
   showType?: boolean;
@@ -26,7 +30,7 @@ export interface CatalogCardProps {
   now?: number;
 }
 
-export function CatalogCard({ entry, contentType, vocab, showType, progress, assignment, markHidden, now = 0 }: CatalogCardProps) {
+export function CatalogCard({ entry, langs = [entry.lang], contentType, vocab, showType, progress, assignment, markHidden, now = 0 }: CatalogCardProps) {
   const { t, i18n } = useTranslation();
   const TypeIcon = contentType.icon;
   return (
@@ -57,11 +61,9 @@ export function CatalogCard({ entry, contentType, vocab, showType, progress, ass
           </span>
         )}
         <ProgressBadge progress={progress} />
-        {entry.lang !== i18n.language && (
-          <span className={styles.lang} title={t(`language.${entry.lang}`)}>
-            {entry.lang.toUpperCase()}
-          </span>
-        )}
+        <span className={styles.lang}>
+          <LanguageFlags langs={langs} />
+        </span>
       </div>
       <h3 className={styles.title}>
         <Link to={contentType.href(entry.id)}>{entry.title}</Link>
@@ -74,6 +76,7 @@ export function CatalogCard({ entry, contentType, vocab, showType, progress, ass
         </p>
       )}
       <div className={styles.tags}>
+        {entry.set && <Tag color="var(--accent)">{vocab.setName(entry.set)}</Tag>}
         {entry.courses.map((id) => (
           <Tag key={id} color={`var(--course-${id}, var(--muted))`}>
             {vocab.courseName(id)}

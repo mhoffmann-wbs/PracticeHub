@@ -1,3 +1,4 @@
+import { translationIssues } from '../content/translations';
 import type { SourceFile } from '../content/contentType';
 import type { Catalog } from '../content/schema';
 import type { Issue } from '../content/issues';
@@ -21,13 +22,14 @@ export function validateContentFiles(files: readonly SourceFile[], catalog: Cata
   const first = relative[0]?.path ?? '';
   const type = contentTypes.find((t) => first.startsWith(`${t.dir}/`));
   if (!type || relative.some((f) => !f.path.startsWith(`${type.dir}/`))) return [{ severity: 'error', file: first, message: 'not a content file' }];
-  const vocab = { site: { title: '', defaultLanguage: catalog.defaultLanguage }, courses: catalog.courses, topics: [...catalog.topics, ...newTopics] };
+  const vocab = { site: { title: '', defaultLanguage: catalog.defaultLanguage }, courses: catalog.courses, topics: [...catalog.topics, ...newTopics], sets: catalog.sets };
   const { issues, items } = type.build(relative, { vocab, datasets: new Map(catalog.datasets.map((d) => [d.id, d])) });
   // Ids are unique per type: another item must not use this one's id.
   for (const item of items) {
     const clash = catalog.entries.find((e) => e.key === item.entry.key && e.source !== item.file);
     if (clash) issues.push({ severity: 'error', file: item.file, message: `id "${item.entry.id}" is already used by ${clash.source ?? clash.key}` });
   }
+  issues.push(...translationIssues(items, catalog.entries));
   return issues;
 }
 

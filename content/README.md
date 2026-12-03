@@ -5,6 +5,7 @@ Everything students practise lives here as files. Instructors can also create an
 - `site.yml`: site title and default content language.
 - `courses.yml`: course tags. A new course also needs a colour token `--course-<id>` in `src/ui/tokens.css`.
 - `topics.yml`: topic tags, each belonging to one or more courses. Content may only use listed tags; add new ones together with the content that needs them.
+- `sets.yml`: sets, named groups of items that lists can be filtered by (e.g. one course's practice quizzes). Optional.
 - `badges.yml`: badges students can earn (see [Badges](#badges)).
 - `instructors.yml`: the instructor allowlist as GitHub accounts (login, numeric id, name). Add one with `npm run instructors:add -- <github login>`, which also regenerates `firestore.rules`; commit both. Instructors link that GitHub account in their profile to be recognised.
 - `materials/<id>.md`: learning material pages.
@@ -43,7 +44,7 @@ An interactive statistics lab for building intuition.
 
 ## Quizzes
 
-Extra front matter: `modes: [self, timed, live]` (where the quiz may be used; default all), `shuffleOptions: false` (keep the option order), `timePerQuestion: 30` (seconds in live mode), `passPercent: 70`.
+Extra front matter: `modes: [self, timed, live]` (where the quiz may be used; default all), `shuffleOptions: false` (keep the option order), `timePerQuestion: 30` (seconds in live mode), `passPercent: 70`, `set: tableau-practice` (a set from `sets.yml`) with `order: 3` (position in the set), and `translationOf: <id>` for a quiz in another language (`lang`) than the quiz it translates. Lists show an original and its translations as one card in the UI language, with a flag per language. A translation points at the original, not at another translation, and there is one per language. Keep the question ids of the original, so the versions can be compared; ids only need to be unique within a file.
 
 Text before the first question is the introduction. Each question is a `##` heading with an attribute block: `{#id .type key=value ...}`. Leave the id out and `npm run content:ids` adds one; never change an id afterwards (answers and progress are stored by it). Everything up to the next `##` belongs to the question:
 

@@ -1,0 +1,4 @@
+# Sets group items that belong together (e.g. one course's practice quizzes); lists can be
+# filtered by set. Items name their set in the front matter: `set: tableau-practice`.
+- id: tableau-practice
+  name: { en: Tableau practice, de: Tableau-Übungen }

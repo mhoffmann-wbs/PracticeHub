@@ -211,7 +211,8 @@
       "course": "Kurs",
       "topic": "Thema",
       "lang": "Sprache",
-      "all": "Alle"
+      "all": "Alle",
+      "set": "Set"
     },
     "clearFilters": "Filter zurücksetzen",
     "results_one": "{{count}} Eintrag",
@@ -224,7 +225,12 @@
       "quiz_other": "{{count}} Fragen"
     },
     "minutes_one": "{{count}} Min.",
-    "minutes_other": "{{count}} Min."
+    "minutes_other": "{{count}} Min.",
+    "languages": "Verfügbar auf: {{languages}}",
+    "alsoIn": {
+      "en": "Auch auf Englisch",
+      "de": "Auch auf Deutsch"
+    }
   },
   "search": {
     "title": "Suche",
@@ -623,7 +629,14 @@
     "removeTopic": "Entfernen",
     "prUpdate": "Quiz „{{title}}“ aktualisieren",
     "prNew": "Neues Quiz „{{title}}“",
-    "promotedHint": "Dieses Quiz stammt aus dem Link einer teilnehmenden Person. Prüfe Fragen und Antworten, wähle Kurse und Themen und teile es mit einem Batch oder mach es öffentlich, wenn es so weit ist (es startet versteckt). Im Pull Request wird die Person nicht genannt."
+    "promotedHint": "Dieses Quiz stammt aus dem Link einer teilnehmenden Person. Prüfe Fragen und Antworten, wähle Kurse und Themen und teile es mit einem Batch oder mach es öffentlich, wenn es so weit ist (es startet versteckt). Im Pull Request wird die Person nicht genannt.",
+    "setHint": "Listen lassen sich nach Set filtern (content/sets.yml).",
+    "noSet": "Kein Set",
+    "order": "Reihenfolge im Set",
+    "orderHint": "Kleinere Zahlen zuerst.",
+    "translationOf": "Übersetzung von",
+    "translationOfHint": "Dasselbe Quiz in einer anderen Sprache: Listen zeigen beide als eine Karte mit einer Flagge pro Sprache. Die Sprache stellst du oben ein.",
+    "noTranslation": "Keine Übersetzung"
   },
   "publish": {
     "title": "Als Pull Request veröffentlichen",

@@ -6,16 +6,18 @@ export interface CatalogFilter {
   course?: string;
   topic?: string;
   lang?: string;
+  set?: string;
 }
 
-export const FILTER_KEYS = ['type', 'course', 'topic', 'lang'] as const;
+export const FILTER_KEYS = ['type', 'set', 'course', 'topic', 'lang'] as const;
 
 export function matchesFilter(entry: CatalogEntry, filter: CatalogFilter): boolean {
   return (
     (!filter.type || entry.type === filter.type) &&
     (!filter.course || entry.courses.includes(filter.course)) &&
     (!filter.topic || entry.topics.includes(filter.topic)) &&
-    (!filter.lang || entry.lang === filter.lang)
+    (!filter.lang || entry.lang === filter.lang) &&
+    (!filter.set || entry.set === filter.set)
   );
 }
 
@@ -43,10 +45,11 @@ export function createSearch(catalog: Catalog, entries: readonly CatalogEntry[])
   };
 }
 
-/** Pinned first, then by `order`, then by title. */
+/** Pinned first, then by set (items without one last), then by `order`, then by title. */
 export function compareEntries(a: CatalogEntry, b: CatalogEntry): number {
   return (
     Number(b.pinned ?? false) - Number(a.pinned ?? false) ||
+    (a.set ?? '\uffff').localeCompare(b.set ?? '\uffff') ||
     (a.order ?? Infinity) - (b.order ?? Infinity) ||
     a.title.localeCompare(b.title)
   );

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { badgeSchema } from './badgeSchema.ts';
 import { LANGUAGES } from './frontMatter.ts';
-import { courseSchema, topicSchema } from './vocabSchema.ts';
+import { courseSchema, setSchema, topicSchema } from './vocabSchema.ts';
 import { datasetRefSchema } from './warmups/model.ts';
 
 // The build output the app reads: content/catalog.json and content/<type>/<id>.json.
@@ -32,6 +32,10 @@ export const catalogEntrySchema = z.object({
   series: z.string().optional(),
   /** Warmups: the dataset they use. */
   dataset: z.string().optional(),
+  /** The set (sets.yml) the item belongs to; lists can be filtered by it. */
+  set: z.string().optional(),
+  /** The id of the item (same type, another language) this one translates; lists show them as one. */
+  translationOf: z.string().optional(),
 });
 
 export const catalogSchema = z.object({
@@ -40,6 +44,7 @@ export const catalogSchema = z.object({
   defaultLanguage: z.enum(LANGUAGES),
   courses: z.array(courseSchema),
   topics: z.array(topicSchema),
+  sets: z.array(setSchema).default([]),
   /** Datasets warmups can use. */
   datasets: z.array(datasetRefSchema).default([]),
   /** Badges students can earn (content/badges.yml). */

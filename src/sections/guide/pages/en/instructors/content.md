@@ -6,7 +6,7 @@ All practice content lives as files in the `content/` folder of the project's Gi
 
 Open [Publishing](#/publishing). Under **Create** you find the editors for library content:
 
-- **New library quiz**: a form (**Form**) or the quiz file itself (**Markdown**), with question types such as single choice, multiple choice, word cloud, scale, ranking, text and number. Set title, courses, topics, **Visibility** and where the quiz can be used (self-paced, timed, live).
+- **New library quiz**: a form (**Form**) or the quiz file itself (**Markdown**), with question types such as single choice, multiple choice, word cloud, scale, ranking, text and number. Set title, courses, topics, **Visibility** and where the quiz can be used (self-paced, timed, live). **Set** and **Order in the set** put it into a group students can filter by (sets are listed in `content/sets.yml`). For a translation, choose its **Language** and the quiz it translates under **Translation of**: lists then show both as one card with a flag per language.
 - **New material page**: Markdown text; headings make the table of contents, and a link alone in a paragraph becomes a link card. There is a **Preview**.
 - **New library pack** (in [Flashcards](#/flashcards)): subtopics with cards, an introduction and **New cards per day**. The **Images** panel adds pictures, and **Add images** uploads them; show one on a card with `![description](images/name.png)`.
 - **New warmup** (in [Warmups](#/warmups)): details as a form, tasks as Markdown, and **Check solutions**, which runs every solution on the dataset in your browser.
@@ -44,5 +44,5 @@ It validates every file and reports errors as file and line. Leave out ids when 
 
 - Ids never change. Progress, history and reports are stored by id, so a published id stays, even when you rename the item.
 - Correct answers are kept out of what students download: they live in separate key files and are only used when an answer is checked.
-- Hidden content is shown only to batches it is shared with; see [Sharing](#/guide/instructors/sharing).
+- Hidden content is shown only to batches it is shared with; see [Sharing](#/guide/instructors/sharing). Each language version of a quiz is shared on its own.
 - Cards, questions and tasks that students report show up in the [reports inbox](#/guide/instructors/reports) with a link to the right editor.

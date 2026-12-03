@@ -1,0 +1,14 @@
+.flags {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.flag {
+  display: block;
+  width: 1.25rem;
+  height: 0.75rem;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--line);
+}

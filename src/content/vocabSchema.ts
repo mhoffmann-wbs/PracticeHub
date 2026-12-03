@@ -20,6 +20,10 @@ export const topicSchema = z.strictObject({
   courses: z.array(z.string()).min(1, 'needs at least one course'),
 });
 
+/** A named group of items (e.g. one course's practice quizzes) that lists can be filtered by. */
+export const setSchema = z.strictObject({ id: idSchema, name: localized });
+
 export type Site = z.infer<typeof siteSchema>;
 export type Course = z.infer<typeof courseSchema>;
 export type Topic = z.infer<typeof topicSchema>;
+export type ContentSet = z.infer<typeof setSchema>;

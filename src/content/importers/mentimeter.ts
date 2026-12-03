@@ -20,7 +20,8 @@ export interface MentimeterOptions {
   stripHints?: boolean;
 }
 
-const HINT = /\s*\((?:choose one|choose all that apply)\)\s*$/i;
+// "(choose one)", "(Select all that apply)", or after the question: "Choose One", a cut-off "Choose".
+const HINT = /\s*\((?:choose one|(?:choose|select) all that apply)\)\s*$|(?<=[?.:])\s*(?:choose one|(?:choose|select) all that apply|choose)\.?\s*$/i;
 const BLOCK = /^(Question|Slide)\s+\d+$/;
 
 const clean = (cell: unknown) =>
@@ -66,7 +67,18 @@ export function importMentimeter(sheets: Record<string, Rows>, options: Mentimet
   const warnings: string[] = [];
   // Each session sheet repeats the questions; take the one with the most of them.
   const sessions = Object.entries(sheets).filter(([name]) => name.toLowerCase() !== 'voters');
-  const blocks = sessions.map(([, rows]) => readBlocks(rows)).sort((a, b) => b.length - a.length)[0] ?? [];
+  const perSession = sessions.map(([, rows]) => readBlocks(rows));
+  const blocks = [...perSession].sort((a, b) => b.length - a.length)[0] ?? [];
+  // A session nobody voted in lists no choices ("No votes for this session"): take them from
+  // the latest session that has the same question with choices.
+  for (const block of blocks) {
+    if (block.choices.length) continue;
+    const other = [...perSession]
+      .reverse()
+      .flat()
+      .find((b) => b.type === block.type && b.text === block.text && b.choices.length);
+    if (other) block.choices = other.choices;
+  }
   if (!blocks.length) warnings.push('No questions found: is this a Mentimeter results export?');
 
   const taken = new Set<string>();
@@ -80,13 +92,15 @@ export function importMentimeter(sheets: Record<string, Rows>, options: Mentimet
       case 'slide':
         if (title) questions.push({ ...common, type: 'info' });
         break;
+      // `quiz` is Mentimeter's competition question: choices with exactly one correct answer.
+      case 'quiz':
       case 'choices': {
         const seen = new Set<string>();
         const opts = block.choices
           .filter((c) => c.text && !seen.has(optionId(c.text)) && seen.add(optionId(c.text)))
           .map((c) => ({ id: optionId(c.text), text: c.text, correct: c.correct ?? false }));
         const correct = opts.filter((o) => o.correct).length;
-        const multi = correct > 1 || /choose all that apply/i.test(block.text);
+        const multi = correct > 1 || /(?:choose|select) all that apply/i.test(block.text);
         if (opts.length < 2) {
           warnings.push(`Skipped "${block.text}": fewer than two choices.`);
           break;

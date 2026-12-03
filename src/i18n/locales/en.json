@@ -211,7 +211,8 @@
       "course": "Course",
       "topic": "Topic",
       "lang": "Language",
-      "all": "All"
+      "all": "All",
+      "set": "Set"
     },
     "clearFilters": "Clear filters",
     "results_one": "{{count}} item",
@@ -224,7 +225,12 @@
       "quiz_other": "{{count}} questions"
     },
     "minutes_one": "{{count}} min",
-    "minutes_other": "{{count}} min"
+    "minutes_other": "{{count}} min",
+    "languages": "Available in: {{languages}}",
+    "alsoIn": {
+      "en": "Also in English",
+      "de": "Also in German"
+    }
   },
   "search": {
     "title": "Search",
@@ -623,7 +629,14 @@
     "removeTopic": "Remove",
     "prUpdate": "Update quiz \"{{title}}\"",
     "prNew": "New quiz \"{{title}}\"",
-    "promotedHint": "This quiz comes from a student's share link. Check the questions and answers, choose courses and topics, and share it with a batch or make it public when it's ready (it starts hidden). The student isn't named in the pull request."
+    "promotedHint": "This quiz comes from a student's share link. Check the questions and answers, choose courses and topics, and share it with a batch or make it public when it's ready (it starts hidden). The student isn't named in the pull request.",
+    "setHint": "Lists can be filtered by set (content/sets.yml).",
+    "noSet": "No set",
+    "order": "Order in the set",
+    "orderHint": "Lower numbers come first.",
+    "translationOf": "Translation of",
+    "translationOfHint": "The same quiz in another language: lists show both as one card with a flag per language. Set the language above.",
+    "noTranslation": "Not a translation"
   },
   "publish": {
     "title": "Publish as pull request",

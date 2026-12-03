@@ -92,6 +92,40 @@ describe('buildContent', () => {
   });
 });
 
+describe('sets and translations', () => {
+  const sets = { path: 'sets.yml', text: '- id: drills\n  name: { en: Drills, de: Übungen }\n' };
+  const quiz = (id: string, extra: string) => ({
+    path: `quizzes/${id}.md`,
+    text: `---\nid: ${id}\ntitle: ${id}\ncourses: [data-science]\n${extra}\n---\n\n## Yes? {#q-1 .single}\n\n- [x] Yes\n- [ ] No\n`,
+  });
+
+  it('puts sets, set, order and translationOf into the catalog', () => {
+    const { catalog, messages } = build(sets, quiz('one', 'lang: en\nset: drills\norder: 2'), quiz('one-de', 'lang: de\ntranslationOf: one\nset: drills\norder: 2'));
+    expect(messages).toEqual([]);
+    expect(catalog?.sets).toEqual([{ id: 'drills', name: { en: 'Drills', de: 'Übungen' } }]);
+    expect(catalog?.entries).toEqual([
+      expect.objectContaining({ id: 'one', set: 'drills', order: 2, translationOf: undefined }),
+      expect.objectContaining({ id: 'one-de', lang: 'de', translationOf: 'one' }),
+    ]);
+  });
+
+  it('works without sets.yml and reports unknown sets', () => {
+    expect(build(quiz('one', 'set: drills')).messages).toEqual(['quizzes/one.md:5: unknown set "drills" (add it to sets.yml)']);
+  });
+
+  it('checks what translationOf points at', () => {
+    expect(build(quiz('a', 'lang: de\ntranslationOf: missing')).messages).toEqual(['quizzes/a.md: translationOf: no quiz with id "missing"']);
+    expect(build(quiz('a', 'lang: en'), quiz('b', 'lang: en\ntranslationOf: a')).messages).toEqual(['quizzes/b.md: translationOf: "a" is in the same language (en)']);
+    expect(build(quiz('a', 'lang: en'), quiz('b', 'lang: de\ntranslationOf: a'), quiz('c', 'lang: en\ntranslationOf: b')).messages).toEqual([
+      'quizzes/c.md: translationOf: "b" is a translation itself; point at its original "a"',
+    ]);
+    expect(build(quiz('a', 'lang: en'), quiz('b', 'lang: de\ntranslationOf: a'), quiz('c', 'lang: de\ntranslationOf: a')).messages).toEqual([
+      'quizzes/b.md: translationOf: "a" has another de translation',
+      'quizzes/c.md: translationOf: "a" has another de translation',
+    ]);
+  });
+});
+
 describe('addMissingFrontMatterId', () => {
   it('adds an id from the file name, and leaves files with an id alone', () => {
     expect(addMissingFrontMatterId('---\ntitle: X\n---\nBody', 'materials/Exam Prep Apps.md')).toBe('---\nid: exam-prep-apps\ntitle: X\n---\nBody');

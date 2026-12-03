@@ -12,6 +12,7 @@ import styles from './CatalogBrowser.module.css';
 import { useContentAccess } from './access';
 import { CatalogCard } from './CatalogCard';
 import { createSearch, FILTER_KEYS, matchesFilter, type CatalogFilter } from './search';
+import { groupTranslations } from './translations';
 import { useVocabulary } from './useCatalog';
 
 type FilterKey = (typeof FILTER_KEYS)[number];
@@ -30,8 +31,8 @@ export interface CatalogBrowserProps {
 }
 
 /** Filterable list of catalog entries. Filters live in the URL (?course=…&topic=…), so views can be shared. */
-export function CatalogBrowser({ catalog, entries, query = '', filters = ['course', 'topic', 'lang'], sort, showType }: CatalogBrowserProps) {
-  const { t } = useTranslation();
+export function CatalogBrowser({ catalog, entries, query = '', filters = ['set', 'course', 'topic', 'lang'], sort, showType }: CatalogBrowserProps) {
+  const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const vocab = useVocabulary(catalog);
   const contentTypes = useContentTypes();
@@ -45,7 +46,11 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
   const search = useMemo(() => createSearch(catalog, sorted), [catalog, sorted]);
 
   const filter: CatalogFilter = Object.fromEntries(filters.map((k) => [k, params.get(k) ?? undefined]));
-  const results = search(query).filter((e) => matchesFilter(e, filter));
+  // Translations of one item are one card, in the UI language.
+  const results = groupTranslations(
+    search(query).filter((e) => matchesFilter(e, filter)),
+    i18n.language,
+  );
 
   const setFilter = (key: FilterKey, value: string) => {
     const next = new URLSearchParams(params);
@@ -66,13 +71,16 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
     course: vocab.courses.map((c) => ({ value: c.id, label: c.name })),
     topic: vocab.topics.filter((tp) => used((e) => e.topics).has(tp.id)).map((tp) => ({ value: tp.id, label: tp.name })),
     lang: [...used((e) => [e.lang])].sort().map((lang) => ({ value: lang, label: t(`language.${lang}`) })),
+    set: vocab.sets.filter((st) => used((e) => (e.set ? [e.set] : [])).has(st.id)).map((st) => ({ value: st.id, label: st.name })),
   };
+  // A set filter only where sets are used (or one is chosen, e.g. from a shared link).
+  const shown = filters.filter((k) => k !== 'set' || options.set.length > 0 || filter.set);
 
   return (
     <div>
-      {filters.length > 0 && (
+      {shown.length > 0 && (
         <div className={styles.filters} role="group" aria-label={t('catalog.filters')}>
-          {filters.map((key) => (
+          {shown.map((key) => (
             <label key={key} className={styles.filter}>
               <span>{t(`catalog.filter.${key}`)}</span>
               <select value={filter[key] ?? ''} onChange={(e) => setFilter(key, e.target.value)}>
@@ -99,10 +107,11 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['cours
 
       {results.length ? (
         <ul className={styles.grid}>
-          {results.map((entry) => (
+          {results.map(({ entry, langs }) => (
             <CatalogCard
               key={entry.key}
               entry={entry}
+              langs={langs}
               contentType={contentTypes[entry.type]!}
               vocab={vocab}
               showType={showType}

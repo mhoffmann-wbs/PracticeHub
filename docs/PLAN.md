@@ -98,6 +98,8 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 
 ## Ideas not yet scheduled
 
+- Images in quizzes: an `images/` folder for `content/quizzes/` like flashcard packs have (checked and copied by the build, uploaded in the editor). Four Tableau practice questions wait for theirs (`*Image to follow.*`).
+- Sets and translations for the other content types (only quizzes have `set`, `order` and `translationOf` in their front matter so far), and sharing all language versions of an item with a batch at once.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.

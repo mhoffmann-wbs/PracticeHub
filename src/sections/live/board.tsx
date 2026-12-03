@@ -265,7 +265,7 @@ function SizeFields({ size, setSize }: { size: { columns: number; rows: number }
   );
 }
 
-const EMPTY_CATALOG = { version: '', defaultLanguage: 'en' as const, courses: [], topics: [], datasets: [], badges: [], entries: [] };
+const EMPTY_CATALOG = { version: '', defaultLanguage: 'en' as const, courses: [], topics: [], sets: [], datasets: [], badges: [], entries: [] };
 
 // ---- During the game ----
 

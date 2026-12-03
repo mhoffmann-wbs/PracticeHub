@@ -15,6 +15,7 @@ import { ProgressBar, ProgressRing } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tabs } from '../../ui/Tabs';
 import { PersonName } from '../../ui/PersonName';
+import { LanguageFlags } from '../../ui/LanguageFlags';
 import { Tag } from '../../ui/Tag';
 import { useToast } from '../../ui/Toast';
 import styles from './DevUiPage.module.css';
@@ -81,6 +82,8 @@ export function DevUiPage() {
           <CountBadge count={120} label={t('reports.openCount', { count: 120 })} />
           <PersonName name="Ada" />
           <PersonName name="Night Owl" guest />
+          <LanguageFlags langs={['en']} />
+          <LanguageFlags langs={['en', 'de']} />
         </div>
       </section>
 

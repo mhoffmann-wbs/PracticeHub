@@ -141,7 +141,7 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
   const moveCard = (from: string, to: string, card: Card) =>
     setSubtopics((list) => list.map((s) => (s.key === from ? { ...s, cards: s.cards.filter((c) => c.id !== card.id) } : s.key === to ? { ...s, cards: [...s.cards, card] } : s)));
 
-  const vocab = useVocabulary(repo?.catalog ?? { version: '', defaultLanguage: 'en', courses: [], topics: [], datasets: [], badges: [], entries: [] });
+  const vocab = useVocabulary(repo?.catalog ?? { version: '', defaultLanguage: 'en', courses: [], topics: [], sets: [], datasets: [], badges: [], entries: [] });
   const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((x) => x !== value));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
 

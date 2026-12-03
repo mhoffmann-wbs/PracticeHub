@@ -4,6 +4,7 @@ import { datasetRef, DATASETS_DIR, parseDatasets } from './datasets.ts';
 import { hash } from './hash.ts';
 import type { Issue } from './issues.ts';
 import { catalogSchema, itemPath, type Catalog } from './schema.ts';
+import { translationIssues } from './translations.ts';
 import { contentTypes } from './types/index.ts';
 import { parseVocabulary, VOCAB_FILES } from './vocab.ts';
 
@@ -29,6 +30,7 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
     site: byPath.get(VOCAB_FILES.site),
     courses: byPath.get(VOCAB_FILES.courses),
     topics: byPath.get(VOCAB_FILES.topics),
+    sets: byPath.get(VOCAB_FILES.sets),
   });
 
   const badges = parseBadges(byPath.get(BADGES_FILE), vocab);
@@ -66,6 +68,8 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
     return true;
   });
 
+  issues.push(...translationIssues(unique.map((b) => ({ entry: b.entry, file: b.file }))));
+
   const outputs = new Map<string, string>();
   const assets = new Map<string, Uint8Array>();
   if (!vocab) return { outputs, assets, issues };
@@ -81,6 +85,7 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
     defaultLanguage: vocab.site.defaultLanguage,
     courses: vocab.courses,
     topics: vocab.topics,
+    sets: vocab.sets,
     datasets: [...datasets.values()],
     badges: badges.badges,
     entries,
@@ -88,3 +93,4 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   outputs.set('catalog.json', JSON.stringify(catalog));
   return { outputs, assets, issues, catalog };
 }
+

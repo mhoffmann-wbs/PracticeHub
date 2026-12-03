@@ -4,7 +4,7 @@ You do not have to type everything yourself. The app imports quizzes, flashcards
 
 ## Mentimeter quizzes
 
-Export your results from Mentimeter as an Excel file (.xlsx). In the app, go to the quizzes page and choose **Import**; the page also lists it as "Import from Mentimeter" on [Publishing](#/publishing). Choose the file and it opens in the quiz editor. Questions, choices and correct answers are taken over; votes are not. Add courses and topics, check the answers, and use **Publish to library**.
+Export your results from Mentimeter as an Excel file (.xlsx). In the app, go to the quizzes page and choose **Import**; the page also lists it as "Import from Mentimeter" on [Publishing](#/publishing). Choose the file and it opens in the quiz editor. Questions, choices and correct answers are taken over (choice and quiz competition slides); votes are not. A slide nobody voted on in one session gets its choices from another session in the same file. Add courses and topics, check the answers, and use **Publish to library**.
 
 From a terminal you can do the same with a script:
 

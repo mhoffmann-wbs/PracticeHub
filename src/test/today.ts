@@ -57,6 +57,7 @@ export function todayContext(over: Partial<Omit<TodayContext, 'summary'>> & { it
       { id: 'python', name: { en: 'Python', de: 'Python' }, courses: ['data-science'] },
     ],
     datasets: [],
+    sets: [],
     badges: [],
     entries: [...entries],
   };

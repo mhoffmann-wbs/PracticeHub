@@ -7,6 +7,7 @@ import { repoUrl, REPO } from '../../publish/config';
 import styles from './Quizzes.module.css';
 import { usePageTitle } from '../../app/usePageTitle';
 import { CatalogItem } from '../../catalog/CatalogItem';
+import { TranslationLinks } from '../../catalog/TranslationLinks';
 import { useContentItem, useVocabulary } from '../../catalog/useCatalog';
 import { quizItemSchema, type QuizItem } from '../../content/quiz/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
@@ -54,6 +55,8 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       {entry.topics.map((topic) => (
         <Tag key={topic}>{vocab.topicName(topic)}</Tag>
       ))}
+      {entry.set && <Tag color="var(--accent)">{vocab.setName(entry.set)}</Tag>}
+      <TranslationLinks catalog={catalog} entry={entry} />
     </>
   );
   const header = (

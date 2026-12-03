@@ -4,7 +4,7 @@ Du musst nicht alles selbst tippen. Die App importiert Quizze, Karteikarten, War
 
 ## Mentimeter-Quizze
 
-Exportiere deine Ergebnisse aus Mentimeter als Excel-Datei (.xlsx). In der App gehst du auf die Quiz-Seite und wählst **Importieren**; auch auf [Veröffentlichen](#/publishing) steht der Weg als „Aus Mentimeter importieren“. Wähle die Datei, und sie öffnet sich im Quiz-Editor. Fragen, Antworten und richtige Lösungen werden übernommen, Stimmen nicht. Ergänze Kurse und Themen, prüfe die Antworten und nutze **In der Bibliothek veröffentlichen**.
+Exportiere deine Ergebnisse aus Mentimeter als Excel-Datei (.xlsx). In der App gehst du auf die Quiz-Seite und wählst **Importieren**; auch auf [Veröffentlichen](#/publishing) steht der Weg als „Aus Mentimeter importieren“. Wähle die Datei, und sie öffnet sich im Quiz-Editor. Fragen, Antworten und richtige Lösungen werden übernommen (Auswahl- und Quiz-Wettbewerbsfolien), Stimmen nicht. Hat in einer Sitzung niemand zu einer Folie abgestimmt, kommen ihre Antworten aus einer anderen Sitzung derselben Datei. Ergänze Kurse und Themen, prüfe die Antworten und nutze **In der Bibliothek veröffentlichen**.
 
 Im Terminal geht dasselbe mit einem Skript:
 

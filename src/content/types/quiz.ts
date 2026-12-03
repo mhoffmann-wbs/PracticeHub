@@ -38,6 +38,12 @@ export const quizType: ContentTypeDef = {
       quiz.meta.topics.forEach((t, i) => {
         if (!topicIds.has(t)) issues.push({ severity: 'error', file: file.path, line: lineOf(['topics', i]), message: `unknown topic "${t}" (add it to topics.yml)` });
       });
+      if (quiz.meta.set && !ctx.vocab.sets.some((st) => st.id === quiz.meta.set)) {
+        issues.push({ severity: 'error', file: file.path, line: lineOf(['set']), message: `unknown set "${quiz.meta.set}" (add it to sets.yml)` });
+      }
+      if (quiz.meta.translationOf === quiz.meta.id) {
+        issues.push({ severity: 'error', file: file.path, line: lineOf(['translationOf']), message: 'translationOf: a quiz cannot translate itself' });
+      }
       for (const q of quiz.questions) {
         for (const t of q.topics ?? []) {
           if (!topicIds.has(t)) issues.push({ severity: 'error', file: file.path, message: `question ${q.id}: unknown topic "${t}" (add it to topics.yml)` });
@@ -67,6 +73,9 @@ export const quizType: ContentTypeDef = {
           count: answerable,
           minutes: Math.max(1, Math.round(answerable * 0.5 + (quiz.questions.length - answerable) * 0.25)),
           source: file.path,
+          set: quiz.meta.set,
+          order: quiz.meta.order,
+          translationOf: quiz.meta.translationOf,
         },
       });
     }

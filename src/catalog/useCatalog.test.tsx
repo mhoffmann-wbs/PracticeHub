@@ -5,7 +5,7 @@ import { catalogStore } from './store';
 import { useFreshEntry } from './useCatalog';
 
 const entry = { key: 'quiz:new', type: 'quiz', id: 'new' } as CatalogEntry;
-const catalog = (version: string, entries: CatalogEntry[] = []): Catalog => ({ version, defaultLanguage: 'en', courses: [], topics: [], datasets: [], badges: [], entries });
+const catalog = (version: string, entries: CatalogEntry[] = []): Catalog => ({ version, defaultLanguage: 'en', courses: [], topics: [], sets: [], datasets: [], badges: [], entries });
 
 describe('useFreshEntry', () => {
   afterEach(() => vi.restoreAllMocks());

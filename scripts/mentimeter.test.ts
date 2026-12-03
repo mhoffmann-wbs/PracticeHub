@@ -29,4 +29,31 @@ describe('Mentimeter import', () => {
     const strip = (questions: typeof seed.questions) => questions.filter((q) => q.type !== 'info').map(({ id, ...q }) => q);
     expect(strip(seed.questions)).toEqual(strip(quiz.questions));
   });
+
+  it('reads competition questions, taking choices from a session that has them', () => {
+    const block = (n: number, type: string, text: string, choices: string[][]) => [
+      [`Question ${n}`],
+      ['Type', type],
+      ['Question', text],
+      [''],
+      ...(choices.length ? [['Choices', 'Votes', 'Correct answer'], ...choices] : [['No votes for this session']]),
+      [''],
+    ];
+    const choices = [
+      ['Line', '3', 'True'],
+      ['Bar', '0', 'False'],
+    ];
+    const { quiz, warnings } = importMentimeter(
+      {
+        'Session 1': [...block(1, 'quiz', 'Measures over time? Choose One', []), ...block(2, 'choices', 'Which apply? (Select all that apply)', [])],
+        'Session 2': [...block(1, 'quiz', 'Measures over time? Choose One', choices), ...block(2, 'choices', 'Which apply? (Select all that apply)', choices)],
+      },
+      { stripHints: true },
+    );
+    expect(warnings).toEqual([]);
+    expect(quiz.questions.map((q) => [q.type, q.title, 'options' in q && q.options.map((o) => o.correct)])).toEqual([
+      ['single', 'Measures over time?', [true, false]],
+      ['multi', 'Which apply?', [true, false]],
+    ]);
+  });
 });

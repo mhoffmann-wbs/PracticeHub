@@ -39,6 +39,8 @@ export interface Vocabulary {
   topicName: (id: string) => string;
   courses: { id: string; name: string }[];
   topics: { id: string; name: string; courses: string[] }[];
+  sets: { id: string; name: string }[];
+  setName: (id: string) => string;
 }
 
 /** Course and topic names in the current UI language (unknown ids fall back to the id). */
@@ -50,9 +52,13 @@ export function useVocabulary(catalog: Catalog): Vocabulary {
     const topics = catalog.topics.map((t) => ({ id: t.id, name: t.name[lang], courses: t.courses }));
     const courseNames = new Map(courses.map((c) => [c.id, c.name]));
     const topicNames = new Map(topics.map((t) => [t.id, t.name]));
+    const sets = catalog.sets.map((st) => ({ id: st.id, name: st.name[lang] }));
+    const setNames = new Map(sets.map((st) => [st.id, st.name]));
     return {
       courses,
       topics,
+      sets,
+      setName: (id) => setNames.get(id) ?? id,
       courseName: (id) => courseNames.get(id) ?? id,
       topicName: (id) => topicNames.get(id) ?? id,
     };

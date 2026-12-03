@@ -6,7 +6,7 @@ Alle Übungsinhalte liegen als Dateien im Ordner `content/` des GitHub-Repositor
 
 Öffne [Veröffentlichen](#/publishing). Unter **Erstellen** findest du die Editoren für Bibliotheksinhalte:
 
-- **Neues Bibliotheks-Quiz**: ein Formular (**Formular**) oder die Quiz-Datei selbst (**Markdown**), mit Fragetypen wie Einfachauswahl, Mehrfachauswahl, Wortwolke, Skala, Rangfolge, Text und Zahl. Du legst Titel, Kurse, Themen, **Sichtbarkeit** und die Verwendung fest (im eigenen Tempo, mit Zeitfenster, live).
+- **Neues Bibliotheks-Quiz**: ein Formular (**Formular**) oder die Quiz-Datei selbst (**Markdown**), mit Fragetypen wie Einfachauswahl, Mehrfachauswahl, Wortwolke, Skala, Rangfolge, Text und Zahl. Du legst Titel, Kurse, Themen, **Sichtbarkeit** und die Verwendung fest (im eigenen Tempo, mit Zeitfenster, live). **Set** und **Reihenfolge im Set** ordnen es einer Gruppe zu, nach der Teilnehmende filtern können (die Sets stehen in `content/sets.yml`). Für eine Übersetzung wählst du ihre **Sprache** und unter **Übersetzung von** das übersetzte Quiz: Listen zeigen dann beide als eine Karte mit einer Flagge pro Sprache.
 - **Neue Materialseite**: Markdown-Text; Überschriften ergeben das Inhaltsverzeichnis, ein Link allein in einem Absatz wird zur Link-Karte. Es gibt eine **Vorschau**.
 - **Neuer Bibliotheksstapel** (unter [Karteikarten](#/flashcards)): Unterthemen mit Karten, eine Einleitung und **Neue Karten pro Tag**. Das Feld **Bilder** fügt Bilder hinzu, **Bilder hinzufügen** lädt sie hoch; auf einer Karte zeigst du eines mit `![Beschreibung](images/name.png)`.
 - **Neues Warm-up** (unter [Warm-ups](#/warmups)): Angaben als Formular, Aufgaben als Markdown und **Lösungen prüfen**, was jede Lösung auf dem Datensatz in deinem Browser ausführt.
@@ -44,5 +44,5 @@ Das prüft jede Datei und meldet Fehler mit Datei und Zeile. Lass bei neuen Frag
 
 - IDs ändern sich nie. Fortschritt, Verlauf und Meldungen sind an der ID gespeichert, also bleibt eine veröffentlichte ID bestehen, auch wenn du den Inhalt umbenennst.
 - Richtige Antworten stehen nicht in dem, was Teilnehmende herunterladen: Sie liegen in getrennten Lösungsdateien und werden nur beim Prüfen einer Antwort verwendet.
-- Versteckte Inhalte sehen nur Batches, mit denen sie geteilt sind; siehe [Teilen](#/guide/instructors/sharing).
+- Versteckte Inhalte sehen nur Batches, mit denen sie geteilt sind; siehe [Teilen](#/guide/instructors/sharing). Jede Sprachfassung eines Quiz teilst du einzeln.
 - Von Teilnehmenden gemeldete Karten, Fragen und Aufgaben erscheinen im [Meldungseingang](#/guide/instructors/reports) mit einem Link zum passenden Editor.
