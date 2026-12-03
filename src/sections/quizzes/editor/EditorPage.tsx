@@ -10,23 +10,27 @@ import { useVocabulary } from '../../../catalog/useCatalog';
 import { WithCatalog } from '../../../catalog/WithCatalog';
 import type { Issue } from '../../../content/issues';
 import { slugify } from '../../../content/markdown';
+import { MAX_IMAGE_BYTES } from '../../../content/images';
+import { quizImagesDir } from '../../../content/quiz/images';
 import { QUIZ_MODES, type Quiz } from '../../../content/quiz/model';
 import { parseQuiz } from '../../../content/quiz/parse';
 import { serializeQuiz } from '../../../content/quiz/serialize';
 import type { Catalog, CatalogEntry } from '../../../content/schema';
 import type { Topic } from '../../../content/vocabSchema';
 import type { FileChange, GitHub } from '../../../publish/github';
+import { imageChanges, ImagesPanel, useEditImages, useImagesOnMain } from '../../../publish/ImagesPanel';
 import { PublishDialog } from '../../../publish/PublishDialog';
 import { ConnectGitHub, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
 import { quizChanges } from '../../../publish/summary';
 import { useDraft } from '../../../publish/useDraft';
-import { topicsYamlAppend, validateContentFile } from '../../../publish/validate';
+import { topicsYamlAppend, validateContentFiles } from '../../../publish/validate';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Checkbox, Field, FormError, Input, Select } from '../../../ui/Field';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useToast } from '../../../ui/Toast';
 import { getMyQuiz, saveMyQuiz } from '../local';
+import { quizImageUrl } from '../images';
 import { QuizHeader } from '../QuizHeader';
 import { emptyQuiz, idFromTitle, newQuestion } from './drafts';
 import styles from './Editor.module.css';
@@ -43,6 +47,8 @@ type Target =
       sha?: string;
       /** Started from a student's shared quiz: hidden at first, its authors dropped. */
       promoted?: boolean;
+      /** The names of the quiz's images on main (quizzes/images/<id>/). */
+      images?: string[];
     };
 
 /** Own quizzes: /quizzes/mine/new (optionally with an imported draft) and /quizzes/mine/:id/edit. */
@@ -94,10 +100,13 @@ function LoadFromGitHub({ catalog, entry }: { catalog: Catalog; entry: CatalogEn
   const { t } = useTranslation();
   const path = `content/${entry.source}`;
   const file = useGitHubFile(path);
+  const imagesDir = `content/${quizImagesDir(entry.id)}`;
+  const images = useImagesOnMain(imagesDir);
   if (file.status === 'connect') return <ConnectGitHub title={t('editor.editLibraryTitle')} publisher={file.publisher} />;
-  if (file.status === 'loading') return <Skeleton lines={8} />;
+  if (file.status === 'loading' || images === undefined) return <Skeleton lines={8} />;
   if (file.status === 'error') return <FormError>{t('publish.loadFailed', { path })}</FormError>;
-  return <QuizEditor catalog={catalog} target={{ kind: 'repo', path, sha: file.sha }} source={file.text} warnings={[]} />;
+  if (images === 'error') return <FormError>{t('publish.loadFailed', { path: imagesDir })}</FormError>;
+  return <QuizEditor catalog={catalog} target={{ kind: 'repo', path, sha: file.sha, images }} source={file.text} warnings={[]} />;
 }
 
 interface QuizEditorProps {
@@ -141,6 +150,9 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   const [newTopics, setNewTopics] = useState<Topic[]>([]);
   const [sha, setSha] = useState(repo ? target.sha : undefined);
   const [publishing, setPublishing] = useState<{ text: string; quiz: Quiz }>();
+  const onMain = repo ? (target.images ?? []) : [];
+  const loadedId = initial.quiz?.meta.id ?? '';
+  const images = useEditImages(() => onMain.map((name) => ({ name, url: quizImageUrl(loadedId, name) })));
 
   const pageTitle = repo ? (editing ? t('editor.editLibraryTitle') : t('editor.newLibraryTitle')) : editing ? t('editor.editTitle') : t('editor.newTitle');
   usePageTitle(pageTitle);
@@ -180,7 +192,12 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
     if (!parsed.quiz?.meta.title.trim()) problems.unshift(t('editor.needsTitle'));
     if (repo && parsed.quiz && !problems.length) {
       const path = target.path ?? `content/quizzes/${parsed.quiz.meta.id}.md`;
-      problems.push(...validateContentFile(path, currentText, catalog, newTopics).filter((i) => i.severity === 'error').map(lineMessage));
+      const imageFiles = images.images.map((i) => ({ path: `content/${quizImagesDir(parsed.quiz!.meta.id)}/${i.name}`, text: '', bytes: i.bytes }));
+      problems.push(
+        ...validateContentFiles([{ path, text: currentText }, ...imageFiles], catalog, newTopics)
+          .filter((i) => i.severity === 'error')
+          .map(lineMessage),
+      );
     }
     if (problems.length) return setIssues(problems);
     setIssues([]);
@@ -197,8 +214,10 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
     const authors = final.meta.authors.includes(login) ? final.meta.authors : [...final.meta.authors, login];
     const quizFile = { ...final, meta: { ...final.meta, authors } };
     const path = (repo && target.path) || `content/quizzes/${final.meta.id}.md`;
-    const files: FileChange[] = [{ path, content: serializeQuiz(quizFile) }];
-    const changes = quizChanges(original, final);
+    // New images, and the images removed from the quiz.
+    const imaged = imageChanges(images.images, onMain, `content/${quizImagesDir(final.meta.id)}`);
+    const files: FileChange[] = [{ path, content: serializeQuiz(quizFile) }, ...imaged.files];
+    const changes = [...quizChanges(original, final), ...imaged.changes];
     if (promoted) changes.push('Started from a quiz a student shared as a link.');
     if (newTopics.length) {
       const topics = await github.getFile('content/topics.yml');
@@ -467,6 +486,16 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
             {t('editor.addQuestion')}
           </Button>
         </div>
+      )}
+
+      {repo && (
+        <ImagesPanel
+          id="quiz-images"
+          hint={t('editor.imagesHint', { kb: MAX_IMAGE_BYTES / 1024 })}
+          images={images.images}
+          onAdd={(files) => void images.add(files).then(setIssues)}
+          onRemove={images.remove}
+        />
       )}
 
       {publishing && (

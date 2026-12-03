@@ -17,6 +17,7 @@ import { quizPractice } from '../../data/gameModel';
 import { useActiveTime, useItemProgress } from '../../data/progress';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
+import { MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { AttemptList } from './AttemptList';
@@ -28,6 +29,7 @@ import { ReportTarget } from '../reports/ReportButton';
 import { ItemReportButton } from '../reports/ReportButton';
 import { QuizHeader } from './QuizHeader';
 import { TimedQuiz } from './TimedQuiz';
+import { quizImages } from './images';
 import { catalogKeyLoader } from './sources';
 
 export function CatalogQuizPage() {
@@ -98,7 +100,9 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       )}
       {item.status === 'ready' && (
         <ReportTarget.Provider value={entry.key}>
-          <QuizArea item={item.item} version={catalog.version} header={header} />
+          <MarkdownImages.Provider value={quizImages(item.item)}>
+            <QuizArea item={item.item} version={catalog.version} header={header} />
+          </MarkdownImages.Provider>
         </ReportTarget.Provider>
       )}
     </>

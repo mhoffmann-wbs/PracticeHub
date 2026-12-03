@@ -29,9 +29,17 @@ describe('content/README.md', () => {
 describe('validation before publishing', () => {
   it('checks a file like the build does, including ids and new topics', async () => {
     const { readFileSync } = await import('node:fs');
-    const { validateContentFile } = await import('../src/publish/validate.ts');
+    const { validateContentFile, validateContentFiles } = await import('../src/publish/validate.ts');
     const { catalog } = buildContent(readContentFiles(resolve('tests/fixtures/content')));
-    const text = readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8');
+    // The quiz shows an image: checked together with the quiz's images (names only, as the editor knows them).
+    const withImage = readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8');
+    expect(validateContentFile('content/quizzes/uml-clustering.md', withImage, catalog!).map((i) => i.message)).toEqual([
+      'question q-5q6m: image "images/clusters.svg" not found in quizzes/images/uml-clustering/',
+    ]);
+    const image = { path: 'content/quizzes/images/uml-clustering/clusters.svg', text: '' };
+    expect(validateContentFiles([{ path: 'content/quizzes/uml-clustering.md', text: withImage }, image], catalog!)).toEqual([]);
+
+    const text = withImage.replace('![Three clusters of points](images/clusters.svg)\n\n', '');
     expect(validateContentFile('content/quizzes/uml-clustering.md', text, catalog!)).toEqual([]);
 
     const copy = validateContentFile('content/quizzes/copy.md', text, catalog!);

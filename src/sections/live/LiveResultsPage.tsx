@@ -16,7 +16,9 @@ import { fetchAllResponses, useLiveResults, useLiveSession, useParticipants, use
 import type { LiveResponseDoc, LiveResult, LiveScore, Participant } from '../../data/schemas';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
+import { quizImages } from '../quizzes/images';
 import { InlineMarkdown } from '../quizzes/player/inputs';
 import { catalogKeyLoader } from '../quizzes/sources';
 import { liveAttempts, questionOf } from './hostScoring';
@@ -93,7 +95,9 @@ function Results({ catalog, entry, session: s }: { catalog: Catalog; entry: Cata
       ) : item.status !== 'ready' || !key || !responses || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready' ? (
         <Skeleton lines={8} />
       ) : (
-        <ResultsView session={s} item={item.item} keyData={key} participants={participants.data} responses={responses} scores={scores.data} results={results.data} />
+        <MarkdownImages.Provider value={quizImages(item.item)}>
+          <ResultsView session={s} item={item.item} keyData={key} participants={participants.data} responses={responses} scores={scores.data} results={results.data} />
+        </MarkdownImages.Provider>
       )}
     </>
   );

@@ -1,7 +1,9 @@
 import { ArrowDown, ArrowUp, Check, X } from 'lucide-react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Answer, ItemQuestion, KeyEntry } from '../../../content/quiz/model';
 import { normalizeText } from '../../../content/quiz/scoring';
+import { MarkdownImages } from '../../../ui/Markdown';
 import { renderMarkdown } from '../../../ui/renderMarkdown';
 import styles from './Player.module.css';
 
@@ -20,7 +22,8 @@ export interface InputProps<Q extends ItemQuestion = ItemQuestion> {
 
 /** Inline Markdown (code, bold, links) in option texts, without a wrapping paragraph. */
 export function InlineMarkdown({ text }: { text: string }) {
-  const html = renderMarkdown(text).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
+  const images = useContext(MarkdownImages);
+  const html = renderMarkdown(text, images).trim().replace(/^<p>([\s\S]*)<\/p>$/, '$1');
   return <span className={styles.inlineMd} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 

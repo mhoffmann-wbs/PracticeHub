@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { buildContent, type BuildResult } from '../src/content/build.ts';
-import { extensionOf, IMAGE_TYPES } from '../src/content/cards/images.ts';
+import { extensionOf, IMAGE_TYPES } from '../src/content/images.ts';
 import { formatIssue, hasErrors } from '../src/content/issues.ts';
 import { readContentFiles } from './contentFiles.ts';
 import { buildDatasetAssets } from './datasets.ts';

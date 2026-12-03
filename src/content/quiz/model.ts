@@ -103,6 +103,8 @@ export const quizItemSchema = z.object({
   passPercent: z.number().optional(),
   intro: z.string(),
   questions: z.array(itemQuestionSchema),
+  /** Names of the images in quizzes/images/<id>/ (docs/plan/34-quiz-images.md). */
+  images: z.array(z.string()).optional(),
 });
 export type QuizItem = z.infer<typeof quizItemSchema>;
 

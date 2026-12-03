@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { isImagePath } from '../src/content/cards/images.ts';
+import { isImagePath } from '../src/content/images.ts';
 import type { SourceFile } from '../src/content/contentType.ts';
 
 /** All files under `dir` (dotfiles skipped), with paths relative to it and Unix line endings; images as bytes. */

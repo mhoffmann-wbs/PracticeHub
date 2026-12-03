@@ -1,5 +1,6 @@
 import type { BuiltItem, ContentTypeDef, SourceFile } from '../contentType.ts';
-import { checkPackImages, IMAGES_DIR, isImagePath } from '../cards/images.ts';
+import { checkPackImages } from '../cards/images.ts';
+import { IMAGES_DIR, isImagePath } from '../images.ts';
 import { cardCount, newCardId, toCardsItem } from '../cards/model.ts';
 import { parsePack } from '../cards/parse.ts';
 import { addMissingHeadingIds } from '../ids.ts';

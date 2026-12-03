@@ -26,7 +26,9 @@ describe('Mentimeter import', () => {
     const { quiz } = importMentimeter(await readWorkbook(readFileSync(FIXTURE)), { stripHints: true });
     // The frozen copy of the seed quiz: the real one may be edited since.
     const seed = parseQuiz(readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8'), 'seed').quiz!;
-    const strip = (questions: typeof seed.questions) => questions.filter((q) => q.type !== 'info').map(({ id, ...q }) => q);
+    // Images were added to the seed quiz in the app; Mentimeter exports have none.
+    const strip = (questions: typeof seed.questions) =>
+      questions.filter((q) => q.type !== 'info').map(({ id, ...q }) => ({ ...q, body: q.body.replace(/!\[[^\]]*\]\(images\/[^)]+\)\s*/g, '') }));
     expect(strip(seed.questions)).toEqual(strip(quiz.questions));
   });
 

@@ -3,7 +3,7 @@ import type { SourceFile } from '../contentType.ts';
 import type { Issue } from '../issues.ts';
 import { eachLine, splitFrontMatter, splitSections } from '../markdown.ts';
 import { parseYaml, type YamlPath } from '../yaml.ts';
-import { IMAGES_DIR, isImagePath } from './images.ts';
+import { IMAGES_DIR, isImagePath } from '../images.ts';
 import { packDraftFrontMatterSchema, packFrontMatterSchema, subtopicFrontMatterSchema, type Card, type Pack, type PackMeta, type Subtopic } from './model.ts';
 
 // Pack folder → Pack (format: content/README.md, "Flashcard packs"). serialize.ts is the inverse.

@@ -7,9 +7,12 @@ import { signIn } from './helpers';
 // The fake GitHub serves the test content under the repository paths the catalog points to.
 const QUIZ_FILE = 'content/quizzes/uml-clustering.md';
 const quizText = () => readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8');
+// The quiz's image, so the editor finds it on main.
+const IMAGE_FILE = 'content/quizzes/images/uml-clustering/clusters.svg';
+const quizFiles = () => ({ [QUIZ_FILE]: quizText(), [IMAGE_FILE]: readFileSync('tests/fixtures/content/quizzes/images/uml-clustering/clusters.svg', 'utf8') });
 
 test('an instructor edits a library quiz and publishes a minimal pull request', async ({ page }) => {
-  const github = await fakeGitHub(page, { [QUIZ_FILE]: quizText() });
+  const github = await fakeGitHub(page, quizFiles());
   await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering');
   await page.getByRole('button', { name: 'Edit' }).click();
 
@@ -39,7 +42,7 @@ test('an instructor edits a library quiz and publishes a minimal pull request', 
 });
 
 test('a change on GitHub meanwhile is shown instead of being overwritten', async ({ page }) => {
-  const github = await fakeGitHub(page, { [QUIZ_FILE]: quizText() });
+  const github = await fakeGitHub(page, quizFiles());
   await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
   await page.getByLabel('Title', { exact: true }).fill('My title');
   github.changeOnMain(QUIZ_FILE, quizText().replace('title: Unsupervised learning and clustering', 'title: Their title'));
@@ -51,6 +54,30 @@ test('a change on GitHub meanwhile is shown instead of being overwritten', async
   await page.getByRole('button', { name: 'Load the GitHub version into the editor' }).click();
   await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Their title');
   expect(github.recorded.pulls).toEqual([]);
+});
+
+test('adding an image to a library quiz publishes it with the quiz', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles());
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
+  const images = page.getByRole('region', { name: 'Images' });
+  await expect(images.getByText('images/clusters.svg')).toBeVisible();
+  await images.locator('input[type=file]').setInputFiles({ name: 'Venn Diagram.PNG', mimeType: 'image/png', buffer: readFileSync('public/icons/icon-192.png') });
+  await expect(images.getByText('images/venn-diagram.png')).toBeVisible();
+
+  // A question can't show an image the quiz doesn't have.
+  const body = page.getByLabel('More text or code (optional)').nth(1);
+  await body.fill('![Missing](images/missing.png)');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await expect(page.getByText(/image "images\/missing.png" not found/)).toBeVisible();
+  await body.fill('![Venn](images/venn-diagram.png)');
+
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  expect(github.recorded.trees[0]!.map((f) => f.path)).toEqual([QUIZ_FILE, 'content/quizzes/images/uml-clustering/venn-diagram.png']);
+  expect(github.recorded.encodings).toContain('base64');
+  expect(github.recorded.blobs.join('\n')).toContain('![Venn](images/venn-diagram.png)');
+  expect(github.recorded.pulls[0]!.body).toContain('New image(s): venn-diagram.png.');
 });
 
 test('a new material page with a new topic goes into one pull request', async ({ page }) => {

@@ -38,7 +38,9 @@ import {
 import type { LiveResponseDoc, LiveResult, LiveScore, Participant } from '../../data/schemas';
 import { useSession } from '../../data/session';
 import { EmptyState } from '../../ui/EmptyState';
+import { MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
+import { quizImages } from '../quizzes/images';
 import { useAction } from '../../ui/useAction';
 import { catalogKeyLoader } from '../quizzes/sources';
 import { applyMoves, boardNextAction, withBoard } from './boardHost';
@@ -153,7 +155,11 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
     teamSecrets: secrets.status === 'ready' ? secrets.data : {},
     cards: cards.status === 'ready' ? cards.data : {},
   };
-  return <WithActions ctx={ctx} render={render} />;
+  return (
+    <MarkdownImages.Provider value={quizImages(item.item)}>
+      <WithActions ctx={ctx} render={render} />
+    </MarkdownImages.Provider>
+  );
 }
 
 function WithActions({ ctx, render }: { ctx: HostContext; render: Render }) {

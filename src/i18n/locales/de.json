@@ -636,7 +636,8 @@
     "orderHint": "Kleinere Zahlen zuerst.",
     "translationOf": "Übersetzung von",
     "translationOfHint": "Dasselbe Quiz in einer anderen Sprache: Listen zeigen beide als eine Karte mit einer Flagge pro Sprache. Die Sprache stellst du oben ein.",
-    "noTranslation": "Keine Übersetzung"
+    "noTranslation": "Keine Übersetzung",
+    "imagesHint": "Füge Bilder hinzu und zeige sie in einer Frage, einer Antwortoption oder einer Erklärung mit ![Beschreibung](images/name.png) (die Zeile kopiert der Button). PNG, JPG, GIF, WebP oder SVG, je bis {{kb}} KB. Neue Bilder landen nicht im Entwurf: Veröffentliche, bevor du die Seite schließt."
   },
   "publish": {
     "title": "Als Pull Request veröffentlichen",
@@ -1228,15 +1229,17 @@
     "needsFrontBack": "{{subtopic}}, Karte {{n}}: Vorder- und Rückseite sind nötig.",
     "prNew": "Neuer Karteikartenstapel: {{title}}",
     "prUpdate": "Karteikartenstapel aktualisieren: {{title}}",
-    "images": "Bilder",
-    "imagesHint": "Füge Bilder hinzu und zeige sie auf einer Karte mit ![Beschreibung](images/name.png) (die Zeile kopiert der Button). PNG, JPG, GIF, WebP oder SVG, je bis {{kb}} KB. Neue Bilder landen nicht im Entwurf: Veröffentliche, bevor du die Seite schließt.",
-    "addImages": "Bilder hinzufügen",
-    "copyImage": "Markdown für {{name}} kopieren",
-    "removeImage": "{{name}} entfernen",
-    "imageCopied": "Kopiert. Füge es in eine Karte ein.",
+    "imagesHint": "Füge Bilder hinzu und zeige sie auf einer Karte mit ![Beschreibung](images/name.png) (die Zeile kopiert der Button). PNG, JPG, GIF, WebP oder SVG, je bis {{kb}} KB. Neue Bilder landen nicht im Entwurf: Veröffentliche, bevor du die Seite schließt."
+  },
+  "images": {
+    "title": "Bilder",
+    "add": "Bilder hinzufügen",
+    "copy": "Markdown für {{name}} kopieren",
+    "remove": "{{name}} entfernen",
+    "copied": "Kopiert. Füge es dort ein, wo das Bild erscheinen soll.",
     "copyFailed": "Kopieren hat nicht geklappt. Schreib stattdessen ![](images/name).",
-    "imageType": "{{name}}: Nimm eine PNG-, JPG-, GIF-, WebP- oder SVG-Datei.",
-    "imageTooBig": "{{name}} ist zu groß: Bilder dürfen bis zu {{kb}} KB haben."
+    "type": "{{name}}: Nimm eine PNG-, JPG-, GIF-, WebP- oder SVG-Datei.",
+    "tooBig": "{{name}} ist zu groß: Bilder dürfen bis zu {{kb}} KB haben."
   },
   "cardSource": {
     "title": "Quelle",
