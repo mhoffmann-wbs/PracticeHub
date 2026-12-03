@@ -41,3 +41,18 @@
 - id: dimensionality-reduction
   name: { en: Dimensionality reduction, de: Dimensionsreduktion }
   courses: [data-science]
+- id: supervised-learning
+  name: { en: Supervised learning, de: Überwachtes Lernen }
+  courses: [data-science]
+- id: cross-validation
+  name: { en: Cross-validation, de: Kreuzvalidierung }
+  courses: [data-science]
+- id: model-evaluation
+  name: { en: Model evaluation, de: Modellbewertung }
+  courses: [data-science]
+- id: feature-engineering
+  name: { en: Feature engineering, de: Feature Engineering }
+  courses: [data-science]
+- id: ensemble-methods
+  name: { en: Ensemble methods, de: Ensemble-Methoden }
+  courses: [data-science]

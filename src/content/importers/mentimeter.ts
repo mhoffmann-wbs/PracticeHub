@@ -70,15 +70,15 @@ export function importMentimeter(sheets: Record<string, Rows>, options: Mentimet
   const perSession = sessions.map(([, rows]) => readBlocks(rows));
   const blocks = [...perSession].sort((a, b) => b.length - a.length)[0] ?? [];
   // A session nobody voted in lists no choices ("No votes for this session"): take them from
-  // the latest session that has the same question with choices.
-  for (const block of blocks) {
-    if (block.choices.length) continue;
-    const other = [...perSession]
-      .reverse()
-      .flat()
-      .find((b) => b.type === block.type && b.text === block.text && b.choices.length);
+  // the latest session that has the same question with choices, preferring the slide at the same
+  // position (two slides can share a title but not their choices).
+  const later = [...perSession].reverse();
+  const same = (a: Block, b: Block | undefined) => !!b && b.type === a.type && b.text === a.text && b.choices.length > 0;
+  blocks.forEach((block, i) => {
+    if (block.choices.length) return;
+    const other = later.map((s) => s[i]).find((b) => same(block, b)) ?? later.flat().find((b) => same(block, b));
     if (other) block.choices = other.choices;
-  }
+  });
   if (!blocks.length) warnings.push('No questions found: is this a Mentimeter results export?');
 
   const taken = new Set<string>();

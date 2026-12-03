@@ -58,4 +58,22 @@ describe('Mentimeter import', () => {
       ['multi', 'Which apply?', [true, false]],
     ]);
   });
+
+  it('takes choices from the slide at the same position when two slides share a title', () => {
+    const block = (n: number, choices: string[][]) => [
+      [`Question ${n}`],
+      ['Type', 'choices'],
+      ['Question', 'Which combination is best?'],
+      [''],
+      ...(choices.length ? [['Choices', 'Votes', 'Correct answer'], ...choices] : [['No votes for this session']]),
+      [''],
+    ];
+    const first = [['A', '1', 'True'], ['B', '0', 'False']];
+    const second = [['C', '0', 'False'], ['D', '1', 'True']];
+    const { quiz } = importMentimeter({
+      'Session 1': [...block(1, []), ...block(2, [])],
+      'Session 2': [...block(1, first), ...block(2, second)],
+    });
+    expect(quiz.questions.map((q) => 'options' in q && q.options.map((o) => o.text))).toEqual([['A', 'B'], ['C', 'D']]);
+  });
 });

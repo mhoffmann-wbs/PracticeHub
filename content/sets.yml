@@ -4,3 +4,7 @@
   name: { en: Tableau practice, de: Tableau-Übungen }
 - id: advanced-sql
   name: { en: Advanced SQL, de: Fortgeschrittenes SQL }
+- id: supervised-ml
+  name: { en: Supervised ML, de: Überwachtes ML }
+- id: sml-instructor-quizzes
+  name: { en: "Supervised ML: instructor quizzes", de: "Überwachtes ML: Quizze von Lehrkräften" }
