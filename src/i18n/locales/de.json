@@ -2025,6 +2025,68 @@
       "starterHint": "Optional: eine Datei zum Herunterladen für Studierende (bis 1 MB komprimiert).",
       "save": "Speichern",
       "saveDraft": "Als Entwurf speichern"
+    },
+    "checks": {
+      "title": "Automatische Checks",
+      "column": "Checks",
+      "summary_one": "{{count}} automatischer {{language}}-Check",
+      "summary_other": "{{count}} automatische {{language}}-Checks",
+      "languages": {
+        "python": "Python",
+        "sql": "SQL"
+      },
+      "running_one": "laufen, noch {{count}} Abgabe",
+      "running_other": "laufen, noch {{count}} Abgaben",
+      "runningShort": "Läuft…",
+      "runningThis": "Die Checks laufen…",
+      "waitingForOwner_one": "{{count}} Abgabe wartet, bis eine bewertende Lehrkraft diese Seite öffnet",
+      "waitingForOwner_other": "{{count}} Abgaben warten, bis eine bewertende Lehrkraft diese Seite öffnet",
+      "tally": "{{passed}}/{{total}}",
+      "problem": {
+        "noCode": "Kein Code",
+        "codeError": "Code scheitert",
+        "timeout": "Zeit überschritten",
+        "failed": "Nicht gelaufen"
+      },
+      "problemLong": {
+        "noCode": "Kein Code gefunden: keine .py-, .ipynb- oder .sql-Datei (wie die Checks sie brauchen) und kein Codeblock im Text.",
+        "codeError": "Der abgegebene Code bricht mit einem Fehler ab, deshalb liefen die Checks nicht.",
+        "timeout": "Der Code lief länger als 30 Sekunden.",
+        "failed": "Die Checks konnten nicht laufen (Datensatz oder Python wurden nicht geladen)."
+      },
+      "reason": {
+        "passed": "Bestanden",
+        "assert": "Ein Assert ist fehlgeschlagen",
+        "error": "Fehler",
+        "columns": "{{expected}} Spalten erwartet, {{actual}} erhalten",
+        "rows": "{{expected}} Zeilen erwartet, {{actual}} erhalten (oder andere Werte)",
+        "noStatement": "Anweisung {{expected}} fehlt (gefunden: {{actual}})",
+        "solutionError": "Die Referenzlösung scheitert: Prüfe den Check"
+      },
+      "rerun": "Erneut ausführen",
+      "onlyYou": "Nur Lehrkräfte sehen die Checks und ihre Ergebnisse. Sie schlagen eine Bewertung vor; du entscheidest.",
+      "notYet": "Noch nicht gelaufen.",
+      "notYetOwner": "Noch nicht gelaufen: Sie laufen, wenn eine bewertende Lehrkraft die Aufgabe öffnet.",
+      "editorHint": "Laufen automatisch bei jeder Abgabe in deinem Browser, wenn du die Aufgabe oder eine Abgabe öffnest. Studierende sehen weder die Checks noch ihre Ergebnisse.",
+      "language": "Checks",
+      "none": "Keine automatischen Checks",
+      "dataset": "Datensatz",
+      "noDataset": "Kein Datensatz",
+      "datasetPython": "Seine Dateien liegen unter /data/, während der Code der Studierenden läuft.",
+      "datasetSql": "Die Abfragen der Studierenden und deine Lösungen laufen auf dieser Datenbank.",
+      "packages": "Pakete",
+      "packagesHint": "Werden vor dem Code geladen, durch Kommas getrennt (z. B. pandas, numpy, scikit-learn).",
+      "pythonHow": "Zuerst läuft der Code der Studierenden (die .py-Dateien, sonst die Codezellen des Notebooks, sonst Python-Codeblöcke im Text); dann prüfen die Asserts jedes Checks seine Variablen.",
+      "sqlHow": "Das SQL der Studierenden (die .sql-Dateien, sonst SQL-Codeblöcke im Text) wird in Anweisungen zerlegt; jeder Check vergleicht das Ergebnis einer Anweisung mit dem deiner Lösung.",
+      "checkTitle": "Check {{n}}: Titel",
+      "asserts": "Check {{n}}: Asserts",
+      "statement": "Anweisung",
+      "solution": "Check {{n}}: Lösung",
+      "ordered": "Reihenfolge der Zeilen zählt",
+      "byName": "Spalten nach Namen zuordnen",
+      "remove": "Check {{n}} entfernen",
+      "add": "Check hinzufügen",
+      "needCode": "Jeder Check braucht Code: Asserts oder eine Lösungsabfrage."
     }
   }
 }

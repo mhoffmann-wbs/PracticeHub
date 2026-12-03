@@ -21,7 +21,9 @@ import { useNow } from '../../ui/useNow';
 import { fromLocalInput, toLocalInput } from './dates';
 import { AnswerView, DueText, RatingTag, TaskTags, taskHref } from './parts';
 import { taskRows, type Person } from './rows';
+import { ChecksPanel } from './checks';
 import { Rounds } from './TaskPage';
+import { useAutoChecks } from './useChecks';
 import styles from './Tasks.module.css';
 
 export function ReviewPage() {
@@ -62,6 +64,7 @@ function Review({ task, subId, sub, people }: { task: Task; subId: string; sub: 
   const next = at >= 0 ? rows[at + 1] : undefined;
   const name = task.groups ? (task.groups[subId]?.name ?? subId) : (people.find((p) => p.uid === subId)?.name ?? sub?.name ?? subId);
   const current = ratings.status === 'ready' ? ratings.data[subId] : undefined;
+  const auto = useAutoChecks(task, sub ? [sub] : [], owner);
   // The next submission waiting for review, after this one.
   const nextWaiting = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0))].find((r) => r.sub?.status === 'submitted');
 
@@ -98,6 +101,7 @@ function Review({ task, subId, sub, people }: { task: Task; subId: string; sub: 
               <p className={styles.muted}>{sub?.status === 'reopened' ? t('tasks.waitingForRound') : t('tasks.nothingHandedIn')}</p>
             )}
           </Card>
+          <ChecksPanel auto={auto} subId={subId} owner={owner} handedIn={sub?.submittedAt != null} />
           {sub && task.peerReview > 0 && <PeerReviewsOf sub={sub} people={people} />}
           {sub && sub.round > 1 && <Rounds sub={sub} />}
         </div>

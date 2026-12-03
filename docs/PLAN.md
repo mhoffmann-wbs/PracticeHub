@@ -76,7 +76,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 33 | [Tutorials for students and instructors](plan/33-tutorials.md) | done ✅ |
 | 34 | [Images in quizzes](plan/34-quiz-images.md) | done ✅ |
 | 35 | [Assignments: text and file submissions, rating, sending back, groups and peer review](plan/35-assignments.md) | done ✅ |
-| 36 | [Automatic Python and SQL checks on assignment submissions](plan/35-assignments.md#step-36--automatic-checks-later) | planned |
+| 36 | [Automatic Python and SQL checks on assignment submissions](plan/35-assignments.md#step-36--automatic-checks) | done ✅ |
 
 Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md). Step 35 adds the Assignments page; step 36 (automatic checks on submissions) builds on it.
 
@@ -101,7 +101,7 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 
 ## Ideas not yet scheduled
 
-- Assignments: "Delete files" for archived assignments (after an export) to free Firestore storage, a storage estimate per assignment, peer reviews with a rating suggestion, and reminders before a due date (needs a server for email or push).
+- Assignments: "Delete files" for archived assignments (after an export) to free Firestore storage, a storage estimate per assignment, peer reviews with a rating suggestion, public checks students can run before handing in (like the warmups' checks), and reminders before a due date (needs a server for email or push).
 - Images for the four Tableau practice questions marked `*Image to follow.*` (quizzes can show images since step 34).
 - Sets for flashcard packs and material, and translations for the other content types (quizzes have `set`, `order` and `translationOf`; warmups have `set` since December 2026), and sharing all language versions of an item with a batch at once.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.

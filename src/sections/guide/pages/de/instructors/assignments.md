@@ -39,6 +39,15 @@ Die Aufgabenseite zeigt alle Studierenden oder alle Gruppen mit einem Status: **
 
 Das Beispiel zeigt, wie Studierende ihre Liste sehen, mit denselben Markierungen. Im Batch hat die Übersicht eine Karte **Aufgaben**, und die Seite jeder Person listet ihre Aufgaben mit Status und Bewertung. Siehe [das Dashboard](#/guide/instructors/dashboard).
 
+## Automatische Checks
+
+Bei Python- und SQL-Aufgaben kann die App jede Abgabe prüfen. Wähle im Formular unter **Automatische Checks** **Python** oder **SQL**, einen **Datensatz** und bei Python die **Pakete**, und füge dann Checks hinzu:
+
+- **Python:** Zuerst läuft der Code der Person (ihre `.py`-Dateien, sonst die Codezellen ihres Notebooks, sonst Python-Codeblöcke im Text, mit den Dateien des Datensatzes unter `/data/`). Danach prüfen die Asserts jedes Checks ihre Variablen, zum Beispiel `assert len(df) == 120, "120 Zeilen erwartet"`.
+- **SQL:** Das SQL der Person (ihre `.sql`-Dateien, sonst SQL-Codeblöcke im Text) wird in Anweisungen zerlegt. Jeder Check nennt eine **Anweisung** und vergleicht ihr Ergebnis mit deiner Lösungsabfrage; hake bei Bedarf **Reihenfolge der Zeilen zählt** oder **Spalten nach Namen zuordnen** an.
+
+Die Checks laufen in deinem Browser, eine Abgabe nach der anderen, wenn eine bewertende Lehrkraft die Aufgabe oder eine Abgabe öffnet; sie laufen erneut, wenn jemand eine neue Runde abgibt oder du die Checks änderst. Die Aufgabenseite zeigt eine Spalte **Checks** (zum Beispiel 3/4), und die Bewertungsseite listet jeden Check mit dem fehlgeschlagenen Assert oder dem Unterschied auf, dazu einen Button **Erneut ausführen**. Studierende sehen weder die Checks noch ihre Ergebnisse: Sie schlagen eine Bewertung vor, du entscheidest.
+
 ## Bewerten
 
 Die Bewertungsseite zeigt die Antwort: Text wird dargestellt, und Dateien lassen sich in der App anzeigen (Code hervorgehoben, Notebooks mit ihren Ausgaben, CSV als Tabelle, Markdown, Bilder) oder herunterladen. Wähle eine **Bewertung**, schreibe **Feedback** und drücke **Bewertung speichern**.

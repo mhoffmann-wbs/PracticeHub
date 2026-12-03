@@ -3,6 +3,7 @@ import {
   collection,
   collectionGroup,
   doc,
+  FieldPath,
   getDoc,
   getDocs,
   onSnapshot,
@@ -21,6 +22,7 @@ import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
 import { useLive, type Live } from './live';
 import { currentSession } from './session';
+import { CHECK_LANGUAGES, type SubmissionChecks, type TaskChecks } from './taskCheckModel';
 import { metaOf, unzipFiles, zipFiles, type NamedFile } from './taskFiles';
 import {
   assignPeerReviews,
@@ -102,6 +104,30 @@ const peerReviewSchema = z.object({ comment: z.string(), updatedAt: timestamp })
 const instructorSchema = z.object({ name: z.string() });
 const bytesSchema = z.object({ data: z.custom<Bytes>((v) => v instanceof Bytes) });
 
+const pythonCheckSchema = z.object({ id: z.string(), title: z.string(), code: z.string() });
+const sqlCheckSchema = z.object({ id: z.string(), title: z.string(), statement: z.number().int(), solution: z.string(), ordered: z.boolean(), byName: z.boolean() });
+const checksSchema = z.discriminatedUnion('language', [
+  z.object({ language: z.literal(CHECK_LANGUAGES[0]), dataset: z.string().nullable(), packages: z.array(z.string()), checks: z.array(pythonCheckSchema) }),
+  z.object({ language: z.literal(CHECK_LANGUAGES[1]), dataset: z.string().nullable(), checks: z.array(sqlCheckSchema) }),
+]);
+const checkResultSchema = z.object({
+  id: z.string(),
+  ok: z.boolean(),
+  reason: z.enum(['passed', 'assert', 'error', 'columns', 'rows', 'noStatement', 'solutionError']),
+  detail: z.string().optional(),
+  expected: z.number().optional(),
+  actual: z.number().optional(),
+});
+const submissionChecksSchema = z.object({
+  round: z.number().int(),
+  submittedAt: z.number(),
+  version: z.string(),
+  results: z.array(checkResultSchema),
+  problem: z.enum(['noCode', 'codeError', 'timeout', 'failed']).optional(),
+  problemDetail: z.string().optional(),
+});
+const checkResultsSchema = z.object({ results: z.record(z.string(), z.unknown()) });
+
 const estimate = (snap: DocumentSnapshot) => snap.data({ serverTimestamps: 'estimate' });
 
 /** batchId and taskId from a document below a task: batches/{b}/tasks/{t}/... */
@@ -128,6 +154,8 @@ const subRef = (batchId: string, taskId: string, subId: string) => doc(taskRef(b
 const filesRef = (batchId: string, taskId: string, subId: string, round: number) => doc(subRef(batchId, taskId, subId), 'files', `r${round}`);
 const starterRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t.id), 'files', 'starter');
 const ratingsRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t.id), 'private', 'ratings');
+const checksRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t.id), 'private', 'checks');
+const checkResultsRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t.id), 'private', 'checkResults');
 const peerRef = (t: Pick<Task, 'batchId' | 'id'>, uid: string) => doc(taskRef(t.batchId, t.id), 'peers', uid);
 
 function me() {
@@ -157,6 +185,8 @@ export interface TaskInput {
   status: Task['status'];
   /** A new starter file, null to remove it, undefined to keep it. */
   starter?: NamedFile | null;
+  /** Automatic checks (step 36): new ones, null to remove them, undefined to keep them. */
+  checks?: TaskChecks | null;
 }
 
 const taskFields = (input: TaskInput) => ({
@@ -185,6 +215,8 @@ export const saveTask = (input: TaskInput, existing?: Task) =>
     const starter = input.starter === undefined ? (existing?.starter ?? null) : input.starter && metaOf([input.starter])[0];
     if (input.starter) batch.set(starterRef(target), { data: Bytes.fromUint8Array(zipFiles([input.starter])) });
     if (input.starter === null && existing?.starter) batch.delete(starterRef(target));
+    if (input.checks) batch.set(checksRef(target), { ...input.checks, updatedAt: serverTimestamp() });
+    if (input.checks === null && existing) batch.delete(checksRef(target));
     const owners = input.owners.includes(existing?.createdBy ?? uid) ? input.owners : [existing?.createdBy ?? uid, ...input.owners];
     if (existing) batch.update(ref, { ...taskFields({ ...input, owners }), starter });
     else batch.set(ref, { ...taskFields({ ...input, owners }), starter, peerStarted: false, createdBy: uid, createdAt: serverTimestamp() });
@@ -199,6 +231,7 @@ export const deleteDraft = (t: Task) =>
   guarded(async () => {
     const batch = writeBatch(db());
     if (t.starter) batch.delete(starterRef(t));
+    batch.delete(checksRef(t));
     batch.delete(taskRef(t.batchId, t.id));
     await batch.commit();
   });
@@ -207,7 +240,8 @@ export const deleteDraft = (t: Task) =>
 export const copyTask = (t: Task, batchId: string, dueAt: number | null) =>
   guarded(async () => {
     const starter = t.starter ? await loadStarter(t) : null;
-    return saveTask({ ...t, batchId, dueAt, groups: null, status: 'draft', starter });
+    const checks = parseChecks((await getDoc(checksRef(t))).data()) ?? undefined;
+    return saveTask({ ...t, batchId, dueAt, groups: null, status: 'draft', starter, checks });
   });
 
 export async function loadStarter(t: Task): Promise<NamedFile | null> {
@@ -397,6 +431,46 @@ export function useSubmissionsOf(tasks: readonly Pick<Task, 'batchId' | 'id'>[])
     [key],
   );
 }
+
+// ---- Automatic checks (step 36) ----
+
+function parseChecks(data: unknown): TaskChecks | null {
+  const parsed = checksSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Instructors: a task's checks, or null without any. */
+export function useTaskChecks(t: Pick<Task, 'batchId' | 'id'> | undefined): Live<TaskChecks | null> {
+  return useLive<TaskChecks | null>(t ? (next, fail) => onSnapshot(checksRef(t), (snap) => next(parseChecks(snap.data())), fail) : undefined, [t?.batchId, t?.id]);
+}
+
+/** Instructors: the check results by submission id. */
+export function useCheckResults(t: Pick<Task, 'batchId' | 'id'>): Live<Record<string, SubmissionChecks>> {
+  return useLive<Record<string, SubmissionChecks>>(
+    (next, fail) =>
+      onSnapshot(
+        checkResultsRef(t),
+        (snap) => {
+          const parsed = checkResultsSchema.safeParse(snap.data());
+          const results: Record<string, SubmissionChecks> = {};
+          if (parsed.success) {
+            for (const [id, value] of Object.entries(parsed.data.results)) {
+              const one = submissionChecksSchema.safeParse(value);
+              if (one.success) results[id] = one.data;
+            }
+          }
+          next(results);
+        },
+        fail,
+      ),
+    [t.batchId, t.id],
+  );
+}
+
+/** Owners: stores a submission's check results. */
+export const saveCheckResults = (t: Pick<Task, 'batchId' | 'id'>, subId: string, results: SubmissionChecks) =>
+  // mergeFields replaces this submission's entry as a whole (a deep merge would keep an old `problem`).
+  guarded(() => setDoc(checkResultsRef(t), { results: { [subId]: JSON.parse(JSON.stringify(results)) as unknown } }, { mergeFields: [new FieldPath('results', subId)] }));
 
 // ---- Peer review ----
 

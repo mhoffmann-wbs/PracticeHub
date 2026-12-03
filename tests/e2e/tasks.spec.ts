@@ -1,4 +1,4 @@
-import { expect, test, type Browser } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { SEED } from '../../scripts/emulatorSeed';
 import { expectNoOverflow, newBatch, signIn, signUp, uniqueEmail } from './helpers';
 
@@ -21,6 +21,7 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await signIn(page, SEED.instructor.email, `./#/assignments/new?batch=${batch.id}`);
   await page.getByLabel('Title').fill(title);
   await page.getByLabel('Task (Markdown)').fill('Read the **article** and write what you think.');
+  await page.getByLabel('Starter file').setInputFiles({ name: 'article.md', mimeType: 'text/markdown', buffer: Buffer.from('# The article\n') });
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
   await expect(page.getByRole('row', { name: /Ada/ })).toContainText('To do');
@@ -30,7 +31,8 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await ada.goto('./#/assignments');
   await expect(ada.getByRole('link', { name: /Assignments/ }).first()).toContainText('1');
   await ada.getByRole('link', { name: title }).click();
-  await expect(ada.getByText('article')).toBeVisible();
+  await expect(ada.getByText('article', { exact: true })).toBeVisible();
+  await expect(ada.getByRole('region', { name: 'Starter file' }).getByText('article.md')).toBeVisible();
   await ada.getByLabel('Text', { exact: true }).fill('I liked it.');
   await ada.getByLabel('Add files').setInputFiles({ name: 'answer.py', mimeType: 'text/x-python', buffer: Buffer.from('print("hello from ada")\n') });
   await expect(ada.getByText('answer.py')).toBeVisible();
@@ -73,4 +75,91 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await ada.reload();
   await expect(ada.getByRole('heading', { name: 'Rated' })).toBeVisible();
   await expect(ada.getByText('Correct/Complete').first()).toBeVisible();
+});
+
+/** Replaces the code in a CodeMirror editor in one input (key by key drops keys on Android). */
+async function write(page: Page, label: string, code: string) {
+  const editor = page.getByRole('textbox', { name: label });
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Delete');
+  await page.keyboard.insertText(code);
+  await page.keyboard.press('Escape');
+}
+
+test('automatic SQL checks run in the reviewer’s browser and only instructors see them', async ({ page, browser }) => {
+  const batch = await newBatch('checks');
+  const ada = await studentIn(browser, batch.code, 'Ada');
+  const title = `Museum queries ${batch.name}`;
+
+  await signIn(page, SEED.instructor.email, `./#/assignments/new?batch=${batch.id}`);
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Task (Markdown)').fill('Count the museums, then list the artists.');
+  await page.getByLabel('Checks', { exact: true }).selectOption('sql');
+  await page.getByLabel('Check 1: title').fill('Museum count');
+  await write(page, 'Check 1: solution', 'SELECT COUNT(*) FROM museums');
+  await page.getByRole('button', { name: 'Add check' }).click();
+  await page.getByLabel('Check 2: title').fill('Artist names');
+  await write(page, 'Check 2: solution', 'SELECT 42');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+
+  // The student hands in a .sql file: the first statement is right, the second isn't.
+  await ada.goto('./#/assignments');
+  await ada.getByRole('link', { name: title }).click();
+  await ada.getByLabel('Add files').setInputFiles({ name: 'answer.sql', mimeType: 'text/plain', buffer: Buffer.from('SELECT COUNT(*) FROM museums;\nSELECT 1;\n') });
+  await expect(ada.getByText('answer.sql')).toBeVisible();
+  await ada.getByRole('button', { name: 'Hand in' }).click();
+  await expect(ada.getByText('Handed in.')).toBeVisible();
+  await expect(ada.getByText('Automatic checks')).toHaveCount(0);
+
+  // Opening the assignment runs the checks; the review page shows each one.
+  await page.reload();
+  await expect(page.getByRole('row', { name: /Ada/ })).toContainText('1/2', { timeout: 60_000 });
+  await page.getByRole('row', { name: /Ada/ }).getByRole('link', { name: 'Review' }).click();
+  const panel = page.getByRole('region', { name: 'Automatic checks' });
+  await expect(panel.getByText('Museum count')).toBeVisible();
+  await expect(panel.getByText('Passed')).toBeVisible();
+  await expect(panel.getByText(/Expected 1 rows, got 1|or different values/)).toBeVisible();
+  await expectNoOverflow(page);
+});
+
+test('automatic Python checks run on a notebook’s code with the dataset under /data/', async ({ page, browser }, testInfo) => {
+  // Pyodide and pandas come from the CDN (tens of MB); the phone project would only download them again.
+  test.skip(testInfo.project.name === 'phone', 'same code path as desktop');
+  test.setTimeout(240_000);
+  const batch = await newBatch('pychecks');
+  const ada = await studentIn(browser, batch.code, 'Ada');
+  const title = `Grades ${batch.name}`;
+
+  await signIn(page, SEED.instructor.email, `./#/assignments/new?batch=${batch.id}`);
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Checks', { exact: true }).selectOption('python');
+  await page.getByLabel('Dataset').selectOption({ label: 'Grades' });
+  await page.getByLabel('Check 1: title').fill('All rows read');
+  await write(page, 'Check 1: asserts', 'assert len(df) == 5, f"got {len(df)} rows"');
+  await page.getByRole('button', { name: 'Add check' }).click();
+  await page.getByLabel('Check 2: title').fill('Mean grade');
+  await write(page, 'Check 2: asserts', 'assert mean_grade < 1.5, f"mean_grade is {mean_grade}"');
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+
+  const notebook = JSON.stringify({
+    cells: [
+      { cell_type: 'code', source: ['%matplotlib inline\n', 'import pandas as pd\n', "df = pd.read_csv('/data/grades.csv')"] },
+      { cell_type: 'code', source: "mean_grade = df['grade'].mean()" },
+    ],
+  });
+  await ada.goto('./#/assignments');
+  await ada.getByRole('link', { name: title }).click();
+  await ada.getByLabel('Add files').setInputFiles({ name: 'grades.ipynb', mimeType: 'application/json', buffer: Buffer.from(notebook) });
+  await ada.getByRole('button', { name: 'Hand in' }).click();
+  await expect(ada.getByText('Handed in.')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('row', { name: /Ada/ })).toContainText('1/2', { timeout: 180_000 });
+  await page.getByRole('row', { name: /Ada/ }).getByRole('link', { name: 'Review' }).click();
+  const panel = page.getByRole('region', { name: 'Automatic checks' });
+  await expect(panel.getByText('An assert failed')).toBeVisible();
+  await expect(panel.getByText(/mean_grade is/)).toBeVisible();
 });
