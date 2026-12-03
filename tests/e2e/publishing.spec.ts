@@ -59,7 +59,7 @@ test('a new material page with a new topic goes into one pull request', async ({
   await signIn(page, SEED.instructor.email, './#/material/repo/new');
 
   await page.getByLabel('Title', { exact: true }).fill('Window functions');
-  await expect(page.getByLabel('Id')).toHaveValue('window-functions');
+  await expect(page.getByLabel('Id', { exact: true })).toHaveValue('window-functions');
   await page.getByRole('button', { name: 'New topic' }).click();
   await page.getByLabel('Topic name (English)').fill('Window functions');
   await page.getByLabel('Topic name (German)').fill('Fensterfunktionen');

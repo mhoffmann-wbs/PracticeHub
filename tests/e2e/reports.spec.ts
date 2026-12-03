@@ -125,12 +125,13 @@ test('a report is fixed by itself once the pull request that answers it is merge
   await expect(report.getByRole('link', { name: `Fix in review: pull request #${pull}` })).toBeVisible();
 
   // Merged: the next visit to the inbox closes the report with a reply.
+  // Stay on the open tab (the only one that checks pull requests) until the reporter sees the
+  // answer; right after the reload the report is hidden only because the list is still loading.
   github.merge(pull);
   await instructor.reload();
+  await expect(page.getByRole('button', { name: `Account menu for ${name} (1 new answer to your reports)` })).toBeVisible();
   await expect(report).toBeHidden();
   await instructor.getByRole('tab', { name: 'Answered' }).click();
   await expect(report.getByText(`Fixed in the library (pull request #${pull}). Thanks for reporting it!`)).toBeVisible();
   await instructor.close();
-
-  await expect(page.getByRole('button', { name: `Account menu for ${name} (1 new answer to your reports)` })).toBeVisible();
 });

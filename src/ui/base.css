@@ -6,6 +6,14 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Elements scrolled into view (focus, anchors) stop clear of the sticky top bar and the phone nav. */
+  scroll-padding-top: var(--topbar-h);
+}
+
+@media (max-width: 720px) {
+  html {
+    scroll-padding-bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom));
+  }
 }
 
 body {
