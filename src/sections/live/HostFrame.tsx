@@ -9,7 +9,7 @@ import { WithCatalog } from '../../catalog/WithCatalog';
 import { afterResult, boardQuestion, endBoard, openTile, pick, resolveFinal, resolveSteal, resolveTile, skipTurn, startBoard, STEAL_SECONDS, undo as undoBoard } from '../../content/quiz/board';
 import { finishBoss } from '../../content/quiz/boss';
 import { usesTeams, type CardSize, type GameState } from '../../content/quiz/games';
-import { quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
+import { isAnswerable, quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { defaultTeams, placeLatecomers, shuffleTeams } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { closesAt, nextAction, type HostAction, type LiveSession } from '../../data/liveModel';
@@ -18,6 +18,7 @@ import {
   endLiveSession,
   extendQuestion,
   fetchAllResponses,
+  fetchResponses,
   openQuestion,
   publishLive,
   saveLiveAttempts,
@@ -75,7 +76,6 @@ export interface HostActions {
   /** What "Next" does now. */
   next: HostAction | undefined;
   advance: () => void;
-  close: () => void;
   extend: () => void;
   end: () => void;
   pending: boolean;
@@ -85,6 +85,9 @@ export interface HostActions {
 
 /** Seconds "+ time" adds to the open question. */
 export const EXTEND_SEC = 15;
+
+/** Once everyone has answered, the question closes after this long (the last answer shows first). */
+const ALL_ANSWERED_MS = 1500;
 
 /** The host's views (presenter, controls): the session, its quiz and answers, and the actions. */
 export function HostFrame({ sessionId, children }: { sessionId: string; children: (ctx: HostContext, actions: HostActions) => ReactNode }) {
@@ -182,18 +185,30 @@ function useHostActions(ctx: HostContext): HostActions {
   /** Whether a team's majority got the question right (from the game's rounds). */
   const rightIn = (game: GameState, q: string | null) => (team: string) => !!q && !!game.rounds[q]?.[team]?.correct;
 
-  // Answers to a question are scored when the host leaves it (not at the close), so answers the
-  // server accepted just before the close have reached this browser by then.
-  const scoreLeaving = () => (s.phase === 'closed' ? scoreCurrentQuestion(item, key, s, participants, responses, scores) : { results: {}, scores: {} });
-  // Bingo: the cells right taps mark, and new bingos; the changed cards are written with the results.
-  const bingoLeaving = () => (bingoGame && s.phase === 'closed' ? markQuestion(item, key, s, cards, taps) : undefined);
-  const gameLeaving = () => {
-    const marked = bingoLeaving();
+  // A closed question is scored with the answers the server took: the listener's (`taps`) when
+  // the host leaves it, or fetched right after this window closed it (`closeAndReveal`).
+  const scoreLeaving = (at = s, tapped = taps) =>
+    at.phase === 'closed' ? scoreCurrentQuestion(item, key, at, participants, bingoGame ? tapsAsAnswers(item, key, cards, tapped) : tapped, scores) : { results: {}, scores: {} };
+  const gameLeaving = (at = s, tapped = taps) => {
+    if (at.phase !== 'closed') return undefined;
+    // Bingo: the cells right taps mark, and new bingos; the changed cards are written with the results.
+    const marked = bingoGame ? markQuestion(item, key, at, cards, tapped) : undefined;
     if (marked) {
-      void writeCards(s, marked.cards).catch(() => undefined);
-      return { ...s.game, bingo: marked.bingo };
+      void writeCards(at, marked.cards).catch(() => undefined);
+      return { ...at.game, bingo: marked.bingo };
     }
-    return s.phase === 'closed' ? gameAfterQuestion(item, key, s, responses, participants.length) : undefined;
+    return gameAfterQuestion(item, key, at, bingoGame ? tapsAsAnswers(item, key, cards, tapped) : tapped, participants.length);
+  };
+  /** Publishes a closed question's results (board: and settles the tile or the final). */
+  const reveal = async (at: LiveSession, tapped: LiveResponseDoc[]) => {
+    const writes = scoreLeaving(at, tapped);
+    let game = gameLeaving(at, tapped);
+    if (game && board && (board.stage === 'question' || board.stage === 'final')) {
+      const q = boardQuestion(board);
+      const settled = (board.stage === 'final' ? resolveFinal : resolveTile)(board, game.scores, rightIn(game, q), s.teams);
+      game = withBoard(game, settled.board, settled.scores);
+    }
+    await publishLive(at, writes.results, writes.scores, 'revealed', game);
   };
 
   const perform = (action: HostAction) =>
@@ -210,21 +225,17 @@ function useHostActions(ctx: HostContext): HostActions {
           await openQuestion(s, action.index, timeFor(questionOf(item, s.questionIds[action.index] ?? null), s));
           break;
         }
-        case 'close':
-          await closeQuestion(s);
-          break;
-        case 'reveal': {
-          const writes = scoreLeaving();
-          let game = gameLeaving();
-          // Board: the tile (or the final) is settled with the team majorities.
-          if (game && board && (board.stage === 'question' || board.stage === 'final')) {
-            const q = boardQuestion(board);
-            const settled = (board.stage === 'final' ? resolveFinal : resolveTile)(board, game.scores, rightIn(game, q), s.teams);
-            game = withBoard(game, settled.board, settled.scores);
-          }
-          await publishLive(s, writes.results, writes.scores, 'revealed', game);
+        case 'close': {
+          // Closing shows the results at once (when they're shown after each question). Only the
+          // window whose close went through scores, with the answers the server took until then.
+          const closed = await closeQuestion(s);
+          if (!closed || s.settings.resultsMode !== 'each' || !s.questionId) break;
+          await reveal({ ...s, phase: 'closed' }, await fetchResponses(s.id, s.questionId));
           break;
         }
+        case 'reveal':
+          await reveal(s, taps);
+          break;
         case 'showBoard': {
           if (!board) break;
           let teams = s.teams;
@@ -331,20 +342,31 @@ function useHostActions(ctx: HostContext): HostActions {
     endBoard: () => board && void run(() => setGame(s, withBoard(s.game, endBoard(board)), board.round)),
   };
 
-  // Time's up: close the question (every host window does it; the second write changes nothing).
+  // Time's up, or everyone has answered: close the question and show its results (every host
+  // window tries; only the first close goes through).
+  const latest = useRef(perform);
+  useEffect(() => {
+    latest.current = perform;
+  });
   const deadline = closesAt(s);
-  const sessionForClose = s;
   useEffect(() => {
     if (deadline === null) return;
-    const id = window.setTimeout(() => void closeQuestion(sessionForClose).catch(() => undefined), Math.max(0, deadline - Date.now()));
+    const id = window.setTimeout(() => latest.current({ kind: 'close' }), Math.max(0, deadline - Date.now()));
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deadline, s.id]);
+  }, [deadline]);
+  const current = questionOf(item, s.questionId);
+  const answeredBy = new Set(taps.map((r) => r.uid));
+  const allAnswered = s.phase === 'open' && !!current && isAnswerable(current) && participants.length > 0 && participants.every((p) => answeredBy.has(p.uid));
+  const allAnsweredKey = allAnswered ? s.questionId : null;
+  useEffect(() => {
+    if (!allAnsweredKey) return;
+    const id = window.setTimeout(() => latest.current({ kind: 'close' }), ALL_ANSWERED_MS);
+    return () => window.clearTimeout(id);
+  }, [allAnsweredKey]);
 
   return {
     next,
     advance: () => next && !pending && perform(next),
-    close: () => s.phase === 'open' && !pending && perform({ kind: 'close' }),
     extend: () => void (s.phase === 'open' && s.questionTimeSec !== null && run(() => extendQuestion(s, EXTEND_SEC))),
     end: () => !pending && perform({ kind: 'end' }),
     pending,

@@ -2,7 +2,7 @@
 
 Game modes turn a live quiz into a team game, a board, a race, a boss fight or bingo. You pick the mode in the start dialog under **How to play**. For the basics of starting and running a session, see [Running a live quiz](#/guide/instructors/live). What students see is described in [Game modes](#/guide/students/games).
 
-Games need questions that can be scored (single choice, multiple choice, numbers, ranking, open text with accepted answers). Polls, scales, word clouds and info slides give no points.
+Games need questions that can be scored (single choice, multiple choice, numbers, ranking, open text with accepted answers). Polls, scales, word clouds and info slides give no points, so games leave them out; the dialog tells you how many. Bingo plays only single-choice and number questions.
 
 ## Teams
 

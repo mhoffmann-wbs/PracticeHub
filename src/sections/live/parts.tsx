@@ -1,8 +1,9 @@
-import { Check, EyeOff, Eye, FileQuestion, RotateCw, ThumbsUp } from 'lucide-react';
+import { Check, EyeOff, Eye, FileQuestion, RotateCw, ThumbsUp, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LeaderboardEntry } from '../../content/quiz/live';
-import { askQuestion, moderateQuestion, upvoteQuestion, useQna, watchReactions } from '../../data/liveSessions';
+import { askQuestion, deleteLiveSession, moderateQuestion, upvoteQuestion, useQna, watchReactions } from '../../data/liveSessions';
+import type { LiveSession } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { FormError } from '../../ui/Field';
@@ -28,6 +29,24 @@ export function QuizMissing() {
     >
       <p>{t('live.quizMissingHint')}</p>
     </EmptyState>
+  );
+}
+
+/** The host deletes a session and its results, after asking; `onDeleted` runs once it's gone. */
+export function DeleteSessionButton({ session, onDeleted }: { session: LiveSession; onDeleted?: () => void }) {
+  const { t } = useTranslation();
+  const { pending, error, run } = useAction();
+  const remove = () => {
+    if (!window.confirm(t('live.confirmDelete', { title: session.title }))) return;
+    void run(() => deleteLiveSession(session)).then((r) => r.ok && onDeleted?.());
+  };
+  return (
+    <>
+      <Button size="s" variant="ghost" icon={<Trash2 size={16} />} onClick={remove} disabled={pending}>
+        {t('live.delete')}
+      </Button>
+      <FormError>{error}</FormError>
+    </>
   );
 }
 

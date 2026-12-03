@@ -70,6 +70,11 @@
   margin-left: auto;
 }
 
+.stageActions .lookSelect {
+  width: auto;
+  font-size: var(--text-s);
+}
+
 .stageLink {
   display: inline-flex;
   align-items: center;
@@ -84,7 +89,7 @@
 }
 
 .stageBody[data-with-aside] {
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
 }
 
 .stageMain {
@@ -92,6 +97,7 @@
 }
 
 .stageAside {
+  min-width: 0;
   border-left: 1px solid var(--line);
   padding-left: var(--space-5);
 }
@@ -142,32 +148,63 @@
   margin: 0 0 var(--space-4);
   font-size: clamp(1.5rem, 1rem + 2vw, 2.75rem);
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
+/* With the results below, the question takes less room. */
+.questionStage[data-revealed] .stageQuestion {
+  font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
+}
+
+/* Answer tiles, all the same size: the columns (--columns) suit the number of answers, every row
+   is as tall as the tallest, and long answers get smaller text. */
 .stageOptions {
   margin: var(--space-4) 0;
   padding: 0;
   list-style: none;
   counter-reset: option;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: var(--space-3);
   font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.stageOptions[data-length='long'] {
+  font-size: var(--text-l);
+}
+
+.stageOptions[data-length='longer'] {
+  font-size: var(--text-m);
 }
 
 .stageOptions li {
   counter-increment: option;
   display: flex;
   gap: var(--space-3);
-  align-items: baseline;
+  align-items: center;
+  min-width: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-l);
   background: var(--surface);
   border: 1px solid var(--line);
 }
 
+.stageOptions li > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .stageOptions li::before {
-  content: counter(option);
+  content: counter(option, upper-alpha);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: var(--radius-m);
+  background: var(--accent-soft);
   font-weight: 700;
   color: var(--accent);
 }
@@ -246,14 +283,16 @@
   gap: var(--space-2);
 }
 
+/* A bar per answer: the answer and its count on one line, the bar below. */
 .bars li {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 6em;
-  align-items: center;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-1) var(--space-3);
 }
 
-.chartLarge .bars {
+.chartLarge .bars,
+.chartLarge .legend {
   font-size: var(--text-l);
   gap: var(--space-3);
 }
@@ -261,24 +300,50 @@
 .barLabel {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.bars li[data-right] .barLabel {
+.barLabel svg,
+.legend svg {
+  flex: none;
+}
+
+.barText {
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.3;
+}
+
+.mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars li[data-right] .barLabel,
+.legend li[data-right] {
   color: var(--good);
   font-weight: 600;
 }
 
 .bar {
+  grid-column: 1 / -1;
   height: 14px;
   border-radius: var(--radius-s);
   background: linear-gradient(to right, var(--accent) var(--share), var(--surface-2) var(--share));
 }
 
 .chartLarge .bar {
-  height: 28px;
+  height: 24px;
 }
 
 .bars li[data-right] .bar {
@@ -289,6 +354,91 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Columns and pie: the chart, and the answers in full beside it (below it on narrow screens). */
+.columnsChart {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-2);
+}
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-3);
+  height: 260px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chartLarge .columns {
+  height: 340px;
+}
+
+.columns li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  max-width: 96px;
+  height: 100%;
+}
+
+.column {
+  width: 100%;
+  height: max(4px, var(--share));
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: var(--accent);
+}
+
+.columns li[data-right] .column {
+  background: var(--good);
+}
+
+.pie {
+  justify-self: center;
+  width: min(100%, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+
+.chartLarge .pie {
+  width: min(100%, 340px);
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend .barText {
+  flex: 1;
+}
+
+.swatch {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: var(--radius-s);
 }
 
 .cloud {
@@ -714,13 +864,23 @@
     padding-left: 0;
   }
 
-  .bars li {
-    grid-template-columns: minmax(0, 1fr) 5.5em;
+  .stageOptions {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
   }
 
-  .bars .bar {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .columnsChart {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pie,
+  .chartLarge .pie {
+    width: min(100%, 220px);
+  }
+
+  .columns,
+  .chartLarge .columns {
+    height: 200px;
   }
 
   .podium li {

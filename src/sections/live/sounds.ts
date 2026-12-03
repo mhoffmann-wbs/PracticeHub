@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { readStored, writeStored } from '../../lib/storage';
 
 // Short sound effects for the presenter view (docs/plan/27-game-foundation.md), synthesised with
-// Web Audio, so there are no audio files. Off by default; the host's choice is kept per browser.
+// Web Audio, so there are no audio files. On by default; the host's choice is kept per browser.
 
-export type SoundKind = 'start' | 'reveal' | 'win';
+export type SoundKind = 'start' | 'reveal' | 'win' | 'tick' | 'timeUp';
 
 /** Notes per effect: frequency (Hz), start and length (s). */
 const NOTES: Record<SoundKind, [number, number, number][]> = {
@@ -16,6 +16,11 @@ const NOTES: Record<SoundKind, [number, number, number][]> = {
   reveal: [
     [659, 0, 0.1],
     [880, 0.1, 0.22],
+  ],
+  tick: [[988, 0, 0.08]],
+  timeUp: [
+    [440, 0, 0.18],
+    [330, 0.18, 0.35],
   ],
   win: [
     [523, 0, 0.14],
@@ -53,7 +58,7 @@ const KEY = 'liveSounds';
 
 /** Whether this browser plays the presenter's sounds, and a setter. */
 export function useSoundSetting(): [boolean, (on: boolean) => void] {
-  const [on, setOn] = useState(() => readStored(KEY, z.boolean()) ?? false);
+  const [on, setOn] = useState(() => readStored(KEY, z.boolean()) ?? true);
   return [
     on,
     (next) => {
@@ -71,4 +76,22 @@ export function useSoundOn(enabled: boolean, trigger: string, kind: SoundKind | 
     last.current = trigger;
     if (enabled && kind) playSound(kind);
   }, [enabled, trigger, kind]);
+}
+
+/** Seconds before the end of a question when a tick plays; at the end, the time-up sound. */
+const TICKS = [5, 4, 3, 2, 1];
+
+/** The last seconds of a question's timer: ticks, then the time-up sound (rescheduled when the time is extended). */
+export function useCountdownSounds(enabled: boolean, deadline: number | null): void {
+  useEffect(() => {
+    if (!enabled || deadline === null) return;
+    const ids: number[] = [];
+    const at = (secondsLeft: number, kind: SoundKind) => {
+      const delay = deadline - secondsLeft * 1000 - Date.now();
+      if (delay >= 0) ids.push(window.setTimeout(() => playSound(kind), delay));
+    };
+    TICKS.forEach((n) => at(n, 'tick'));
+    at(0, 'timeUp');
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [enabled, deadline]);
 }

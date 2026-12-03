@@ -34,6 +34,14 @@
   --team-green: var(--course-cloud-computing);
   --team-purple: var(--course-data-science);
 
+  /* Slices of live charts (step 27 on): the course colours and two mixed from them, so they follow dark mode. */
+  --chart-1: var(--course-data-analytics);
+  --chart-2: var(--course-cloud-engineering);
+  --chart-3: var(--course-cloud-computing);
+  --chart-4: var(--course-data-science);
+  --chart-5: color-mix(in srgb, var(--bad) 70%, var(--course-data-science));
+  --chart-6: color-mix(in srgb, var(--course-cloud-computing) 50%, var(--warn));
+
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --text-xs: 0.75rem;

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { asAdmin, SEED } from '../../scripts/emulatorSeed';
-import { newBatch, signIn, signUp, uniqueEmail } from './helpers';
+import { newBatch, showResults, signIn, signUp, uniqueEmail } from './helpers';
 
 // Live games (docs/plan/27-game-foundation.md): teams, team answers by majority, team chat.
 
@@ -75,8 +75,7 @@ test('a team game: the host sets up two teams, teams answer by majority, chat in
   await answer(bob, 'WHERE');
   await answer(cleo, 'WHERE');
   await answer(dan, 'HAVING');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByRole('list', { name: 'Team answers' })).toContainText('Tied');
   await expect(ada.getByText('Your team got it: +1,000')).toBeVisible();
   await expect(panelOf(ada).getByRole('radio', { name: 'Class' })).toHaveAttribute('aria-checked', 'true');
@@ -86,13 +85,11 @@ test('a team game: the host sets up two teams, teams answer by majority, chat in
   // Question 2: only Lambdas are right. Question 3: only Pandas.
   await next('Next question');
   for (const [student, option] of [[ada, 'WHERE'], [bob, 'WHERE'], [cleo, 'HAVING'], [dan, 'HAVING']] as const) await answer(student, option);
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(cleo.getByText('Your team got it: +1,000')).toBeVisible();
   await next('Next question');
   for (const [student, option] of [[ada, 'COUNT(column)'], [bob, 'COUNT(column)'], [cleo, 'COUNT(*)'], [dan, 'COUNT(*)']] as const) await answer(student, option);
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
 
   await next('Final results');
   await expect(host.getByText(`${first} wins!`)).toBeVisible();
@@ -177,8 +174,7 @@ test('a quiz board: setup, picks, a steal, a wager tile and the final question',
   await ada.getByRole('button', { name: 'SQL for 100' }).click();
   await answer(ada, 'ORDER BY');
   await answer(cleo, 'GROUP BY');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('Pandas wins 100 points')).toBeVisible();
   await next('Continue');
 
@@ -186,8 +182,7 @@ test('a quiz board: setup, picks, a steal, a wager tile and the final question',
   await cleo.getByRole('button', { name: 'SQL for 200' }).click();
   await answer(ada, 'LIMIT');
   await answer(cleo, 'DISTINCT');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('Lambdas loses 200 points')).toBeVisible();
   await next('Continue');
   await ada.getByRole('button', { name: 'Steal for 100 points' }).click();
@@ -204,8 +199,7 @@ test('a quiz board: setup, picks, a steal, a wager tile and the final question',
   await next('Open the question');
   await answer(ada, 'def');
   await answer(cleo, 'func');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('Pandas wins 200 points')).toBeVisible();
   await next('Continue');
 
@@ -213,8 +207,7 @@ test('a quiz board: setup, picks, a steal, a wager tile and the final question',
   await cleo.getByRole('button', { name: 'Python for 100' }).click();
   await answer(ada, 'len()');
   await answer(cleo, 'len()');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await next('Continue');
   await expect(host.getByText('Final question: every team bets')).toBeVisible();
   await ada.getByLabel(/Your team bets/).fill('400');
@@ -223,8 +216,7 @@ test('a quiz board: setup, picks, a steal, a wager tile and the final question',
   await next('Open the question');
   await answer(ada, 'Median');
   await answer(cleo, 'Mean');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await next('Final results');
   // Pandas: 100 + 100 (steal) + 200 (wager) + 400 (final) = 800; Lambdas: −200 + 100.
   await expect(host.getByText('Pandas wins!')).toBeVisible();
@@ -274,14 +266,12 @@ test('a tug of war: teams pull by their share of right answers, and a side that 
   // Three questions: the knot must move 2 towards a side. Ada is right twice, Bob wrong twice.
   await answer(ada, 'WHERE');
   await answer(bob, 'HAVING');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('The knot is 1 towards Pandas (2 wins).')).toBeVisible();
   await next('Next question');
   await answer(ada, 'HAVING');
   await answer(bob, 'WHERE');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('Pandas pulled the knot over!')).toBeVisible();
   await expect(bob.getByText('Pandas pulled the knot over!')).toBeVisible();
   // The third question is skipped.
@@ -323,16 +313,14 @@ test('a boss fight: right answers hit the monster, and the class wins before the
   // Tuned for 2 players and 3 questions: 380 hit points; two right answers deal 200.
   await answer(ada, 'WHERE');
   await answer(bob, 'WHERE');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('200 damage (2 of 2 right)')).toBeVisible();
   await expect(host.getByText('180 of 380 hit points')).toBeVisible();
   await expect(ada.getByText('Your hits: 100 damage')).toBeVisible();
   await next('Next question');
   await answer(ada, 'HAVING');
   await answer(bob, 'HAVING');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('The Null Gremlin is defeated!').first()).toBeVisible();
   await expect(bob.getByText('The Null Gremlin is defeated!')).toBeVisible();
   await next('Final results');
@@ -391,8 +379,7 @@ test('bingo: students tap answers on their own cards, "not on my card" counts, a
   await tap(ada, 'ORDER BY');
   await bob.getByRole('button', { name: 'Not on my card' }).click();
   await expect(bob.getByText('Answer locked in')).toBeVisible();
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(ada.getByText('You got it.')).toBeVisible();
   await expect(bob.getByText('You got it.')).toBeVisible();
 
@@ -400,8 +387,7 @@ test('bingo: students tap answers on their own cards, "not on my card" counts, a
     await next('Next question');
     await tap(ada, adaTap);
     await tap(bob, bobTap);
-    await next('Close answers');
-    await next('Show results');
+    await showResults(host);
   }
   // Ada's first row is complete.
   await expect(host.getByText(`Bingo! ${adaName}`)).toBeVisible();

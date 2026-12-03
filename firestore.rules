@@ -353,6 +353,9 @@ service cloud.firestore {
           || request.resource.data.questionOpenedAt == request.time
           || request.resource.data.questionOpenedAt == null)
         && (request.resource.data.phase == 'ended') == (request.resource.data.endedAt != null);
+      // The host deletes a session with everything in it: the subcollections first (each allows
+      // the host's delete), then the session.
+      allow delete: if isHost();
 
       // Who joined (through which of the session's batches). Display name as the student chose
       // it; `anonymous` keeps them off the leaderboard. Guests join under their alias, with `guest`.
@@ -376,7 +379,7 @@ service cloud.firestore {
         allow get: if isSelf(uid) || isInstructor();
         allow list: if isInstructor();
         allow create: if isSelf(uid) && validJoin();
-        allow delete: if isSelf(uid);
+        allow delete: if isSelf(uid) || isHost();
       }
 
       // One answer per student and question, while the question is open (server time).
@@ -400,7 +403,7 @@ service cloud.firestore {
 
         allow get, list: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
         allow create: if isParticipant() && validResponse();
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isHost();
       }
 
       // What the host reveals per question: answer distribution, the right answer and the
@@ -420,6 +423,7 @@ service cloud.firestore {
 
         allow read: if isInstructor() || isParticipant();
         allow create, update: if isHost() && validResult();
+        allow delete: if isHost();
       }
 
       // Each student's points per question, total and rank; only they and instructors read them.
@@ -438,7 +442,7 @@ service cloud.firestore {
         allow get: if isSelf(uid) || isInstructor();
         allow list: if isInstructor();
         allow create, update: if isHost() && validScore();
-        allow delete: if isSelf(uid);
+        allow delete: if isSelf(uid) || isHost();
       }
 
       // One document per student, rewritten with each reaction: at most one every 3 seconds.
@@ -458,7 +462,7 @@ service cloud.firestore {
         allow create: if isSelf(uid) && isParticipant() && validReaction();
         allow update: if isSelf(uid) && isParticipant() && validReaction()
           && request.time > resource.data.at + duration.value(3, 's');
-        allow delete: if isSelf(uid);
+        allow delete: if isSelf(uid) || isHost();
       }
 
       // A team's peer-to-peer room (step 27): its secret, readable only by the team's members and
@@ -475,6 +479,7 @@ service cloud.firestore {
         allow get: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members);
         allow list: if isInstructor();
         allow create, update: if isHost() && validTeam();
+        allow delete: if isHost();
       }
 
       // A student's bingo card (step 32): made and marked by the host; the student reads their own.
@@ -490,7 +495,7 @@ service cloud.firestore {
         allow get: if isSelf(uid) || isInstructor();
         allow list: if isInstructor();
         allow create, update: if isHost() && validCard();
-        allow delete: if isSelf(uid);
+        allow delete: if isSelf(uid) || isHost();
       }
 
       // A student's move in a board game (step 28): picking a tile when it's their team's turn,
@@ -517,7 +522,7 @@ service cloud.firestore {
         allow get: if isSelf(uid) || isInstructor();
         allow list: if isInstructor();
         allow create, update: if isSelf(uid) && isParticipant() && validMove();
-        allow delete: if isSelf(uid);
+        allow delete: if isSelf(uid) || isHost();
       }
 
       // How a team votes on the open question: counts only, for the team's members.
@@ -534,6 +539,7 @@ service cloud.firestore {
 
         allow get: if isInstructor() || (isParticipant() && session().teamOf.get(request.auth.uid, '') == teamId);
         allow create, update: if isHost() && validVotes();
+        allow delete: if isHost();
       }
 
       // Anonymous questions to the host. The author is stored for moderation; students see the

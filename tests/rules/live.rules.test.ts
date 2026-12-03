@@ -367,6 +367,35 @@ describe('reactions and Q&A', () => {
   });
 });
 
+describe('deleting a session', () => {
+  it('the host deletes the session with everything in it; other instructors and students cannot', async () => {
+    await seed({ ...openQuestion(5), teams: [{ id: 't1', name: 'Red', color: 'blue' }], teamOf: { ada: 't1' } });
+    await setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada'));
+    await setDoc(doc(as('ada'), `${S}/reactions/ada`), { emoji: '👍', at: serverTimestamp() });
+    await setDoc(doc(as('ada'), `${S}/qna/q1`), { text: 'Why?', authorUid: 'ada', createdAt: serverTimestamp(), votes: 0, voters: [], answered: false, hidden: false });
+    await admin(async (db) => {
+      await setDoc(doc(db, `${S}/scores/ada`), { points: {}, correct: {}, total: 0, rank: 1, updatedAt: Timestamp.now() });
+      await setDoc(doc(db, `${S}/results/q-1`), { stats: { answered: 1, correct: 1 }, key: null, participants: 1, leaderboard: null, updatedAt: Timestamp.now() });
+      await setDoc(doc(db, `${S}/teams/t1`), { secret: '0123456789abcdef0123456789abcdef', members: ['ada'] });
+      await setDoc(doc(db, `${S}/teamVotes/t1`), { questionId: 'q-1', counts: {}, answered: 0, members: 1, updatedAt: Timestamp.now() });
+      await setDoc(doc(db, `${S}/cards/ada`), { cells: [], marked: [] });
+      await setDoc(doc(db, `${S}/moves/ada`), { kind: 'pick', round: 1 });
+    });
+    const paths = ['participants/ada', 'responses/q-1_ada', 'results/q-1', 'scores/ada', 'reactions/ada', 'teams/t1', 'teamVotes/t1', 'cards/ada', 'moves/ada', 'qna/q1'];
+
+    await assertFails(deleteDoc(doc(as('other', '1002'), `${S}/results/q-1`)));
+    await assertFails(deleteDoc(doc(as('ada'), `${S}/results/q-1`)));
+    await assertFails(deleteDoc(doc(as('other', '1002'), S)));
+
+    const db = host();
+    const batch = writeBatch(db);
+    for (const path of paths) batch.delete(doc(db, `${S}/${path}`));
+    await assertSucceeds(batch.commit());
+    await assertFails(deleteDoc(doc(as('ada'), S)));
+    await assertSucceeds(deleteDoc(doc(db, S)));
+  });
+});
+
 describe('a student’s own live data', () => {
   it('can be found, read and deleted by the student (export and account deletion)', async () => {
     await seed(openQuestion(5));

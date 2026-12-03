@@ -876,7 +876,8 @@
     "noTeam": "Kein Team",
     "talkTo": "Sprechen mit:",
     "talkClass": "Klasse",
-    "talkTeam": "Team {{team}}"
+    "talkTeam": "Team {{team}}",
+    "hostCamOn": "Die Kamera der Lehrkraft ist an: Tritt bei, um sie zu sehen."
   },
   "live": {
     "title": "Live-Quizze",
@@ -1044,7 +1045,20 @@
     "yourTeamWon": "{{team}} hat gewonnen!",
     "yourTeamRank": "{{team}} ist {{rank}}. geworden, mit {{points}} Punkten.",
     "teamColumn": "Team",
-    "teamsTie": "Unentschieden: {{teams}}!"
+    "teamsTie": "Unentschieden: {{teams}}!",
+    "noGameQuestions": "Dieses Quiz hat keine Fragen mit richtiger Antwort und lässt sich daher nur klassisch spielen.",
+    "gameQuestionsNote_one": "{{count}} Frage kann gespielt werden ({{left}} andere ohne richtige Antwort, etwa Folien, Umfragen und Wortwolken, fallen weg).",
+    "gameQuestionsNote_other": "{{count}} Fragen können gespielt werden ({{left}} andere ohne richtige Antwort, etwa Folien, Umfragen und Wortwolken, fallen weg).",
+    "delete": "Löschen",
+    "confirmDelete": "Die Live-Session „{{title}}“ mit allen Antworten und Ergebnissen löschen? Ihr eigenes Ergebnis behalten die Studierenden in ihrer Historie.",
+    "hostPanels": "Steuerung",
+    "chartLook": "Darstellung der Ergebnisse",
+    "chartLooks": {
+      "bars": "Balken",
+      "columns": "Säulen",
+      "pie": "Torte"
+    },
+    "hostPage": "Steuerungsseite"
   },
   "cards": {
     "tab": {

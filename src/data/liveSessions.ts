@@ -2,9 +2,11 @@ import {
   addDoc,
   arrayUnion,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   increment,
   limit,
   onSnapshot,
@@ -114,12 +116,17 @@ export const openQuestion = (s: LiveSession, index: number, timeSec: number | nu
     updateDoc(sessionRef(s.id), { phase: 'open', questionIndex: index, questionId: s.questionIds[index], questionOpenedAt: serverTimestamp(), questionTimeSec: timeSec }),
   );
 
-/** Closes the open question; a no-op once the session has moved on (e.g. from another host window). */
+/**
+ * Closes the open question; a no-op once the session has moved on (e.g. from another host
+ * window). True when this call closed it, so only one window goes on to score it.
+ */
 export const closeQuestion = (s: LiveSession) =>
   guarded(() =>
     runTransaction(firebase().db, async (tx) => {
       const current = await tx.get(sessionRef(s.id));
-      if (current.data()?.phase === 'open' && current.data()?.questionId === s.questionId) tx.update(sessionRef(s.id), { phase: 'closed' });
+      if (current.data()?.phase !== 'open' || current.data()?.questionId !== s.questionId) return false;
+      tx.update(sessionRef(s.id), { phase: 'closed' });
+      return true;
     }),
   );
 
@@ -307,8 +314,37 @@ export const endLiveSession = (s: LiveSession) =>
     await batch.commit();
   });
 
-export const moderateQuestion = (sessionId: string, questionId: string, patch: { answered?: boolean; hidden?: boolean }) =>
+/** Subcollections the host can list (team votes are found through the session's teams). */
+const LISTED = ['participants', 'responses', 'results', 'scores', 'reactions', 'teams', 'cards', 'moves', 'qna'] as const;
+
+/**
+ * Deletes a session with everything in it (the host): ends it first if it still runs, so no
+ * invitation points to it. Students' history entries of it stay theirs.
+ */
+export const deleteLiveSession = (s: LiveSession) =>
+  guarded(async () => {
+    const { db } = firebase();
+    if (s.phase !== 'ended') await endLiveSession(s);
+    const refs = [...(await Promise.all(LISTED.map(async (name) => (await getDocs(sub(s.id, name))).docs.map((d) => d.ref)))).flat(), ...s.teams.map((team) => doc(sub(s.id, 'teamVotes'), team.id))];
+    for (let i = 0; i < refs.length; i += 450) {
+      const batch = writeBatch(db);
+      refs.slice(i, i + 450).forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    }
+    await deleteDoc(sessionRef(s.id));
+  });
+
+export const moderateQuestion =(sessionId: string, questionId: string, patch: { answered?: boolean; hidden?: boolean }) =>
   guarded(() => updateDoc(doc(sub(sessionId, 'qna'), questionId), patch));
+
+/** The responses to one question, from the server (the host, right after closing it: the rules take no more answers then). */
+export async function fetchResponses(sessionId: string, questionId: string): Promise<LiveResponseDoc[]> {
+  const snap = await getDocsFromServer(query(sub(sessionId, 'responses'), where('questionId', '==', questionId)));
+  return snap.docs.flatMap((d) => {
+    const parsed = liveResponseSchema.safeParse(data(d));
+    return parsed.success ? [parsed.data] : [];
+  });
+}
 
 /** Every response of the session (the host, to score everything at the end). */
 export async function fetchAllResponses(sessionId: string): Promise<LiveResponseDoc[]> {

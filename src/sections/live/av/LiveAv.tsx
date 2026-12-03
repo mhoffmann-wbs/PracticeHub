@@ -1,5 +1,5 @@
 import { Hand, Maximize, Mic, MicOff, MonitorUp, MonitorX, PanelRightClose, MessagesSquare, PhoneOff, Send, Settings, Video, VideoOff, Volume2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usesTeams } from '../../../content/quiz/games';
 import type { LiveSession } from '../../../data/liveModel';
@@ -28,23 +28,30 @@ interface Props {
   name: string;
   /** The host's controls page (moderation, transcript). */
   host: boolean;
+  /** Whether the panel starts open (default: on wide screens). */
+  startOpen?: boolean;
   children: ReactNode;
 }
+
+const LocalAvContext = createContext<LocalMedia | null>(null);
+
+/** Our microphone and camera in the session's room, for the page inside `LiveAv` (null without a room). */
+export const useLocalAv = () => useContext(LocalAvContext);
 
 /**
  * A live page with the session's voice, video and chat in a collapsible side panel. Sessions
  * started before voice and video existed (no room secret) show just the page.
  */
-export function LiveAv({ session, name, host, children }: Props) {
+export function LiveAv({ session, name, host, startOpen, children }: Props) {
   if (!session.avSecret) return <>{children}</>;
   return (
-    <WithRoom session={session} name={name} host={host}>
+    <WithRoom session={session} name={name} host={host} startOpen={startOpen}>
       {children}
     </WithRoom>
   );
 }
 
-function WithRoom({ session: s, name, host, children }: Props) {
+function WithRoom({ session: s, name, host, startOpen, children }: Props) {
   const { t } = useTranslation();
   const room = useLiveRoom(s, { name, host });
   // Team games: students are in their team's room too; the host can join one team's room.
@@ -55,7 +62,7 @@ function WithRoom({ session: s, name, host, children }: Props) {
   const teamId = teamGame ? (host ? hostTeam : uid && s.teamOf[uid]) : undefined;
   const team = s.teams.find((x) => x.id === teamId);
   const teamRoom = useTeamRoom(s, team?.id, { name, host });
-  const [open, setOpen] = useState(() => window.matchMedia?.(WIDE_QUERY).matches ?? true);
+  const [open, setOpen] = useState(() => startOpen ?? window.matchMedia?.(WIDE_QUERY).matches ?? true);
   const [local, setLocal] = useState<LocalMedia | null>(null);
   const ended = s.phase === 'ended';
 
@@ -75,7 +82,7 @@ function WithRoom({ session: s, name, host, children }: Props) {
     <div className={styles.layout} data-open={open || undefined}>
       <div className={styles.main}>
         {room.status === 'ready' && !host && !ended && <SharedScreen room={room.room} />}
-        {children}
+        <LocalAvContext.Provider value={room.status === 'ready' ? local : null}>{children}</LocalAvContext.Provider>
       </div>
       {room.status === 'ready' && local ? (
         <Panel
@@ -133,6 +140,9 @@ function Panel({ room, team, hostTeam, local, session: s, host, ended, open, set
   const entries = useEmitterValue(room.chat.events, 'entries', () => room.chat.list());
   const problems = useEmitterValue(room.events, 'problems', () => room.problems());
   const hands = useEmitterValue(room.hands.events, 'hands', () => room.hands.list());
+  const avStates = useEmitterValue(room.media.events, 'states', () => room.media.peerStates());
+  // Video comes only to those who joined: tell the others when the host's camera is on.
+  const hostCam = !host && peers.some((p) => p.host && avStates.get(p.id)?.on && avStates.get(p.id)?.cam);
   const [seen, setSeen] = useState(0);
   const live = !ended && !room.isLeft;
   // Whose voice is loud right now (ours as SELF), measured in this browser.
@@ -203,6 +213,7 @@ function Panel({ room, team, hostTeam, local, session: s, host, ended, open, set
         {open ? t('liveAv.hide') : t('liveAv.show')}
         {!open && <CountBadge count={unread} label={t('liveAv.unread', { count: unread })} />}
         {!open && host && <CountBadge count={raised.length} label={t('liveAv.handsRaised', { count: raised.length })} />}
+        {!open && hostCam && state.status !== 'on' && <Video size={14} role="img" aria-label={t('liveAv.hostCamOn')} />}
       </Button>
       <aside className={styles.panel} aria-label={t('liveAv.title')} hidden={!open}>
         <header className={styles.header}>
@@ -219,7 +230,7 @@ function Panel({ room, team, hostTeam, local, session: s, host, ended, open, set
             {(team || hostTeam) && (
               <TalkTo session={s} team={team?.name} target={voice === room ? 'class' : 'team'} setTarget={setTarget} hostTeam={hostTeam} />
             )}
-            <Controls local={local} room={room} host={host} camFull={camFull} alone={state.status === 'on' && remotes.length === 0} />
+            <Controls local={local} room={room} host={host} camFull={camFull} alone={state.status === 'on' && remotes.length === 0} hostCam={hostCam} />
             <ClassControls room={room} host={host} raised={raised.length} />
           </>
         )}
@@ -316,7 +327,7 @@ function TalkTo({
   );
 }
 
-function Controls({ local, room, host, camFull, alone }: { local: LocalMedia; room: LiveRoom; host: boolean; camFull: boolean; alone: boolean }) {
+function Controls({ local, room, host, camFull, alone, hostCam }: { local: LocalMedia; room: LiveRoom; host: boolean; camFull: boolean; alone: boolean; hostCam: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const state = useEmitterValue(local.events, 'state', () => local.get());
@@ -329,6 +340,7 @@ function Controls({ local, room, host, camFull, alone }: { local: LocalMedia; ro
           {t('liveAv.join')}
         </Button>
         <p className={styles.hint}>{host ? t('liveAv.joinHintHost') : t('liveAv.joinHint', { count: MAX_PARTICIPANT_VIDEOS })}</p>
+        {hostCam && <p className={styles.note}>{t('liveAv.hostCamOn')}</p>}
       </div>
     );
   }

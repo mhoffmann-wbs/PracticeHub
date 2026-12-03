@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Expand, MessageCircleQuestion, Plus, SlidersHorizontal, Video, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowRight, Check, Expand, ExternalLink, MessageCircleQuestion, PanelRight, Plus, Square, Video, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -10,17 +10,21 @@ import { leaderboard, rankings } from '../../content/quiz/live';
 import { teamRanks } from '../../content/quiz/teams';
 import { isAnswerable, type ItemQuestion } from '../../content/quiz/model';
 import { closesAt } from '../../data/liveModel';
+import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
+import { Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
 import { useNow } from '../../ui/useNow';
 import { InlineMarkdown } from '../quizzes/player/inputs';
 import { HostFrame, EXTEND_SEC, type HostActions, type HostContext } from './HostFrame';
 import { questionOf } from './hostScoring';
-import { LiveChart } from './LiveChart';
+import { CHART_LOOKS, LiveChart, useChartLook, type ChartLook } from './LiveChart';
 import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
-import { PresenterCamera } from './av/PresenterCamera';
+import { HostPanels } from './HostPanels';
+import { LiveAv } from './av/LiveAv';
+import { usePresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
-import { useSoundOn, useSoundSetting } from './sounds';
+import { useCountdownSounds, useSoundOn, useSoundSetting } from './sounds';
 import { PresenterBoard, showsBoard, TileResult } from './board';
 import { BingoWinners } from './bingo';
 import { BossView } from './boss';
@@ -30,10 +34,25 @@ import { TeamScores, TeamTag } from './teams';
 import styles from './Live.module.css';
 import { PersonName } from '../../ui/PersonName';
 
-/** The projector view: big question, countdown, results, leaderboard, reactions and Q&A. */
+/**
+ * The projector view: big question, countdown, results, leaderboard, reactions and Q&A, with
+ * everything the host needs (steps, time, the host's panels, voice, video and chat), so it is the
+ * only page the host has to open.
+ */
 export function PresenterPage() {
   const { sessionId = '' } = useParams();
-  return <HostFrame sessionId={sessionId}>{(ctx, actions) => <Presenter ctx={ctx} actions={actions} />}</HostFrame>;
+  return <HostFrame sessionId={sessionId}>{(ctx, actions) => <WithRoom ctx={ctx} actions={actions} />}</HostFrame>;
+}
+
+function WithRoom({ ctx, actions }: { ctx: HostContext; actions: HostActions }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const myName = session.status === 'signedIn' ? session.profile?.displayName || session.user.displayName : '';
+  return (
+    <LiveAv session={ctx.session} name={myName || t('liveAv.host')} host startOpen={false}>
+      <Presenter ctx={ctx} actions={actions} />
+    </LiveAv>
+  );
 }
 
 function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions }) {
@@ -41,12 +60,19 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
   const { session: s, item } = ctx;
   usePageTitle(t('live.presenterTitle', { title: s.title }));
   const stage = useRef<HTMLDivElement>(null);
-  const [showQna, setShowQna] = useState(false);
-  const [camera, setCamera] = useState(false);
+  // Beside the stage: the Q&A as the class sees it, or the host's panels.
+  const [aside, setAside] = useState<'qna' | 'controls' | null>(null);
+  const toggleAside = (which: 'qna' | 'controls') => setAside((now) => (now === which ? null : which));
+  const camera = usePresenterCamera();
   const [sounds, setSounds] = useSoundSetting();
-  const label = useActionLabel(actions.next);
+  const [look, setLook] = useChartLook();
+  const label = useActionLabel(actions.next, s);
   const teams = usesTeams(s.settings.game?.mode) && s.teams.length > 0;
   useSoundOn(sounds, `${s.phase}|${s.questionId}`, s.phase === 'open' ? 'start' : s.phase === 'revealed' ? 'reveal' : s.phase === 'final' ? 'win' : null);
+  useCountdownSounds(sounds, closesAt(s));
+  const end = () => {
+    if (window.confirm(t('live.confirmEnd'))) actions.end();
+  };
 
   // Keyboard (and presentation clickers, which send PageDown): next, more time, Q&A, full screen.
   useEffect(() => {
@@ -56,7 +82,7 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
         e.preventDefault();
         actions.advance();
       } else if (e.key === '+') actions.extend();
-      else if (e.key === 'q' && s.settings.qna) setShowQna((v) => !v);
+      else if (e.key === 'q' && s.settings.qna) toggleAside('qna');
       else if (e.key === 'f') void toggleFullscreen(stage.current);
     };
     window.addEventListener('keydown', onKey);
@@ -76,22 +102,37 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
             </Button>
           )}
           {s.settings.qna && (
-            <Button size="s" icon={<MessageCircleQuestion size={16} />} aria-pressed={showQna} onClick={() => setShowQna((v) => !v)}>
+            <Button size="s" icon={<MessageCircleQuestion size={16} />} aria-pressed={aside === 'qna'} onClick={() => toggleAside('qna')}>
               {t('live.qna')}
             </Button>
           )}
+          <Button size="s" icon={<PanelRight size={16} />} aria-pressed={aside === 'controls'} onClick={() => toggleAside('controls')}>
+            {t('live.hostPanels')}
+          </Button>
           <Button size="s" icon={sounds ? <Volume2 size={16} /> : <VolumeX size={16} />} aria-pressed={sounds} onClick={() => setSounds(!sounds)}>
             {t('live.sounds')}
           </Button>
-          <Button size="s" icon={<Video size={16} />} aria-pressed={camera} onClick={() => setCamera((v) => !v)}>
+          <Button size="s" icon={<Video size={16} />} aria-pressed={camera.on} onClick={camera.toggle}>
             {t('liveAv.presenterCamera')}
           </Button>
+          <Select aria-label={t('live.chartLook')} className={styles.lookSelect} value={look} onChange={(e) => setLook(e.target.value as ChartLook)}>
+            {CHART_LOOKS.map((l) => (
+              <option key={l} value={l}>
+                {t(`live.chartLooks.${l}`)}
+              </option>
+            ))}
+          </Select>
           <Button size="s" icon={<Expand size={16} />} onClick={() => void toggleFullscreen(stage.current)}>
             {t('live.fullscreen')}
           </Button>
           <Link to={`/live/${s.id}/host`} className={styles.stageLink} target="_blank" rel="noopener">
-            <SlidersHorizontal size={16} aria-hidden="true" /> {t('live.hostControls')}
+            <ExternalLink size={16} aria-hidden="true" /> {t('live.hostPage')}
           </Link>
+          {s.phase !== 'ended' && actions.next?.kind !== 'end' && (
+            <Button size="s" variant="ghost" icon={<Square size={16} />} onClick={end} disabled={actions.pending}>
+              {t('live.action.end')}
+            </Button>
+          )}
           {actions.next && (
             <Button variant="primary" size="s" icon={<ArrowRight size={16} />} onClick={actions.advance} disabled={actions.pending}>
               {label}
@@ -102,26 +143,31 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
       {actions.error && <p role="alert">{actions.error}</p>}
       {teams && s.phase !== 'lobby' && s.phase !== 'final' && s.phase !== 'ended' && <TeamScores session={s} />}
 
-      <div className={styles.stageBody} data-with-aside={showQna || undefined}>
+      <div className={styles.stageBody} data-with-aside={aside || undefined}>
         <div className={styles.stageMain}>
           {showsBoard(s) ? (
             <PresenterBoard session={s} />
           ) : (
             <>
               {s.phase === 'lobby' && <Lobby ctx={ctx} />}
-              {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && <QuestionStage ctx={ctx} question={q} />}
+              {(s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') && q && <QuestionStage ctx={ctx} question={q} look={look} />}
             </>
           )}
-          {(s.phase === 'final' || s.phase === 'ended') && <Final ctx={ctx} />}
+          {(s.phase === 'final' || s.phase === 'ended') && <Final ctx={ctx} look={look} />}
         </div>
-        {showQna && (
+        {aside === 'qna' && (
           <aside className={styles.stageAside}>
             <QnaPanel sessionId={s.id} mode="projector" />
           </aside>
         )}
+        {aside === 'controls' && (
+          <aside className={styles.stageAside} aria-label={t('live.hostPanels')}>
+            <HostPanels ctx={ctx} actions={actions} onStage />
+          </aside>
+        )}
       </div>
       {s.settings.reactions && s.phase !== 'ended' && <FloatingReactions sessionId={s.id} />}
-      {camera && <PresenterCamera />}
+      {camera.view}
     </div>
   );
 }
@@ -165,7 +211,7 @@ function Lobby({ ctx }: { ctx: HostContext }) {
   );
 }
 
-function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQuestion }) {
+function QuestionStage({ ctx, question, look }: { ctx: HostContext; question: ItemQuestion; look: ChartLook }) {
   const { t } = useTranslation();
   const { session: s } = ctx;
   const now = useNow(250);
@@ -175,20 +221,14 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
   const board = s.settings.leaderboard && result?.leaderboard;
 
   return (
-    <section className={styles.questionStage} aria-labelledby="stage-question">
+    <section className={styles.questionStage} aria-labelledby="stage-question" data-revealed={revealed || undefined}>
       <p className={styles.counter}>{tileLabel(s, t) ?? t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length })}</p>
       <h2 id="stage-question" className={styles.stageQuestion}>
         <InlineMarkdown text={question.title} />
       </h2>
       {question.body && !revealed && <Markdown source={question.body} />}
       {!revealed && s.settings.game?.mode !== 'bingo' && (question.type === 'single' || question.type === 'multi' || question.type === 'rank') && (
-        <ol className={styles.stageOptions}>
-          {(question.type === 'rank' ? question.items : question.options).map((o) => (
-            <li key={o.id}>
-              <InlineMarkdown text={o.text} />
-            </li>
-          ))}
-        </ol>
+        <AnswerTiles texts={(question.type === 'rank' ? question.items : question.options).map((o) => o.text)} />
       )}
       {isAnswerable(question) && !revealed && (
         <p className={styles.stageStatus}>
@@ -226,7 +266,7 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
       )}
       {revealed && (
         <div className={board ? styles.revealGrid : undefined}>
-          <LiveChart question={question} result={result} large />
+          <LiveChart question={question} result={result} look={look} large />
           {board && (
             <div>
               <h3>{t('live.leaderboard')}</h3>
@@ -236,6 +276,23 @@ function QuestionStage({ ctx, question }: { ctx: HostContext; question: ItemQues
         </div>
       )}
     </section>
+  );
+}
+
+/** The answers as same-sized tiles, lettered as in the results; long ones in smaller text. */
+function AnswerTiles({ texts }: { texts: string[] }) {
+  const longest = Math.max(0, ...texts.map((x) => x.length));
+  const length = longest > 140 ? 'longer' : longest > 60 ? 'long' : undefined;
+  // Two columns, or three for three answers (and for five or more short ones).
+  const columns = texts.length === 3 || (texts.length >= 5 && !length) ? 3 : 2;
+  return (
+    <ol className={styles.stageOptions} data-length={length} style={{ ['--columns' as string]: columns }}>
+      {texts.map((text, i) => (
+        <li key={i}>
+          <InlineMarkdown text={text} />
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -256,7 +313,7 @@ function winnersText(s: HostContext['session'], t: TFunction): string {
   return winners.length === 1 ? t('live.teamWins', { team: winners[0] }) : t('live.teamsTie', { teams: winners.join(' & ') });
 }
 
-function Final({ ctx }: { ctx: HostContext }) {
+function Final({ ctx, look }: { ctx: HostContext; look: ChartLook }) {
   const { t } = useTranslation();
   const { session: s, item } = ctx;
   const totals = Object.fromEntries(ctx.participants.map((p) => [p.uid, ctx.scores[p.uid]?.total ?? 0]));
@@ -292,7 +349,7 @@ function Final({ ctx }: { ctx: HostContext }) {
             <h3>
               <InlineMarkdown text={q.title} />
             </h3>
-            {ctx.results[q.id] ? <LiveChart question={q} result={ctx.results[q.id]!} /> : <p className={styles.muted}>{t('live.noResults')}</p>}
+            {ctx.results[q.id] ? <LiveChart question={q} result={ctx.results[q.id]!} look={look} /> : <p className={styles.muted}>{t('live.noResults')}</p>}
           </li>
         ))}
       </ol>

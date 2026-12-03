@@ -12,6 +12,7 @@ import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { Skeleton } from '../../ui/Skeleton';
 import { phaseKey } from './labels';
+import { DeleteSessionButton } from './parts';
 import styles from './Live.module.css';
 
 /** Instructors: recent live sessions. Students: the sessions they're invited to now. */
@@ -25,6 +26,8 @@ export function LiveListPage() {
 function Sessions() {
   const { t, i18n } = useTranslation();
   const sessions = useLiveSessions();
+  const session = useSession();
+  const me = session.status === 'signedIn' ? session.user.uid : undefined;
   return (
     <>
       <h1>{t('live.title')}</h1>
@@ -52,6 +55,7 @@ function Sessions() {
                   </>
                 )}
                 <Link to={`/live/${s.id}/results`}>{t('live.toResults')}</Link>
+                {s.hostUid === me && <DeleteSessionButton session={s} />}
               </li>
             ))}
           </ul>

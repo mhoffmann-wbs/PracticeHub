@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SEED } from '../../scripts/emulatorSeed';
-import { newBatch, signIn, signUp, uniqueEmail } from './helpers';
+import { newBatch, showResults, signIn, signUp, uniqueEmail } from './helpers';
 
 const QUIZ = SEED.hiddenQuiz;
 
@@ -57,9 +57,7 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
     await answer(ada, adaAnswer);
     await answer(bob, bobAnswer);
     await expect(host.getByText('2 of 2 answered')).toBeVisible();
-    await next('Close answers');
-    await expect(host.getByText("Time's up")).toBeVisible();
-    await next('Show results');
+    await showResults(host);
     await expect(host.getByText(/2 of 2 answered · \d+ % right/)).toBeVisible();
     // Each student sees whether they were right, their points and the group's answers.
     await expect(ada.getByText('Correct', { exact: true })).toBeVisible();
@@ -91,6 +89,13 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
   await host.goto(host.url().replace(/present$/, 'results'));
   await expect(host.getByRole('row', { name: new RegExp(names.ada) })).toContainText('3 / 3 (100 %)');
   await expect(host.getByRole('row', { name: new RegExp(names.bob) })).toContainText('1 / 3 (33 %)');
+
+  // The host deletes the session; Ada keeps her own result.
+  host.once('dialog', (d) => void d.accept());
+  await host.getByRole('button', { name: 'Delete' }).click();
+  await expect(host).toHaveURL(/#\/live$/);
+  await ada.reload();
+  await expect(ada.getByText('3 of 3 points')).toBeVisible();
 
   await ada.close();
   await bob.close();
@@ -160,8 +165,7 @@ test('confidence bets: students bet before the options, points follow the bet, a
   await expect(ada.getByText('Your bet: Certain (×3)')).toBeVisible();
   await bob.getByRole('button', { name: 'Certain ×3' }).click();
   await answer(bob, 'HAVING');
-  await next('Close answers');
-  await next('Show results');
+  await showResults(host);
   await expect(host.getByText('Certain: right 1 of 2 times')).toBeVisible();
   await expect(ada.getByText('3,000 points in total · place 1')).toBeVisible();
   await expect(bob.getByText('-2,000 points in total · place 2')).toBeVisible();
@@ -174,8 +178,7 @@ test('confidence bets: students bet before the options, points follow the bet, a
       await answer(student, adaAnswer);
     }
     await expect(host.getByRole('heading', { name: new RegExp(question) })).toBeVisible();
-    await next('Close answers');
-    await next('Show results');
+    await showResults(host);
   }
   await next('Final results');
   await next('End session');

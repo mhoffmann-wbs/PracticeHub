@@ -15,42 +15,44 @@ Ein Live-Quiz macht aus jedem Quiz mit Live-Modus eine Unterrichtssession: Du ze
 
 Drücke auf **Lobby öffnen**. Teilnehmende der gewählten Batches sehen das Banner und machen mit einem Klick mit; die Lobby zeigt, wer da ist. Die Einstellungen sind nach dem Start fest.
 
-## Zwei Bildschirme
+## Die Präsentationsansicht
 
-Eine Session hat zwei Seiten, die du aus der Lobby öffnest. Nutze die **Steuerung** auf deinem Laptop oder Handy und die **Präsentationsansicht** für den Bildschirm, den du im Call oder per Beamer zeigst, damit die Klasse die Bedienelemente nicht sieht.
+Beim Start einer Session öffnet sich die **Präsentationsansicht**, und mehr brauchst du nicht: Sie zeigt die große Frage, den Countdown, wie viele geantwortet haben, die Ergebnisse, die Bestenliste, schwebende Reaktionen und die Fragen, und sie hat alle Knöpfe, um das Quiz zu leiten. Tastatur: Leertaste oder Pfeil nach rechts für den nächsten Schritt, + für mehr Zeit, Q für Fragen und F für Vollbild (im Vollbild nur die Bühne, ohne Chatbereich).
 
-Die Präsentationsansicht zeigt die große Frage, den Countdown, wie viele geantwortet haben, das Diagramm bei sichtbaren Ergebnissen, die Bestenliste, schwebende Reaktionen und die Fragen. Tastatur: Leertaste oder Pfeil nach rechts für den nächsten Schritt, + für mehr Zeit, Q für Fragen und F für Vollbild. Mit dem Schalter **Töne** spielen kurze Töne, wenn eine Frage öffnet und Ergebnisse erscheinen; wenn du den Bildschirm mit Ton teilst, hören die Teilnehmenden sie.
+- **Steuerung** öffnet einen Bereich neben der Bühne: wer noch nicht geantwortet hat, den Zwischenstand, die Moderation der Fragen und in Spielen die Teams und das Board. Schließ ihn wieder, wenn die Klasse nur die Bühne sehen soll.
+- **Töne** spielt kurze Töne, wenn eine Frage öffnet, ein Ticken in ihren letzten fünf Sekunden, einen Ton, wenn die Zeit um ist, und Töne für Ergebnisse und das Ende. Die Töne sind zu Beginn an; schaltest du sie einmal aus, bleiben sie in diesem Browser aus. Wenn du den Bildschirm mit Ton teilst, hören die Teilnehmenden sie.
+- Im Menü **Balken**, **Säulen** oder **Torte** wählst du, wie Antworten auf Auswahl-, Skalen- und Zahlenfragen dargestellt werden. Die Optionen tragen Buchstaben (A, B, C …) auf den Antwortkacheln und in den Ergebnissen, und neben Säulen und Torte stehen die Antworten ausgeschrieben.
+- **Steuerungsseite** öffnet die Steuerung auf einer eigenen Seite, etwa auf deinem Handy, während der Laptop die Präsentationsansicht zeigt.
 
 ::example live-chart
 
 ## Das Quiz steuern
 
-Die Steuerung zeigt den Hauptknopf für den aktuellen Schritt. Eine Session läuft so:
+Der Hauptknopf zeigt immer den nächsten Schritt. Eine Session läuft so:
 
 - **Quiz starten** öffnet die erste Frage.
-- **Antworten schließen** beendet eine Frage früher. Sie schließt auch von selbst, wenn die Zeit abläuft.
 - **+15 s** gibt allen mehr Zeit.
-- **Ergebnisse zeigen** blendet das Diagramm und, mit Bestenliste, den Zwischenstand ein.
+- **Ergebnisse zeigen** schließt die Antworten und blendet in einem Schritt das Diagramm und, mit Bestenliste, den Zwischenstand ein. Das passiert von selbst, wenn die Zeit abläuft, und kurz nach der letzten Antwort, wenn alle geantwortet haben. Kommen die Ergebnisse erst am Ende, heißt der Knopf stattdessen **Antworten schließen**.
 - **Nächste Frage** geht weiter. Nach der letzten Frage zeigt **Endergebnis** das Siegertreppchen.
 - **Session beenden** schließt für alle ab (du bestätigst vorher).
 
-Du siehst auch, wer noch nicht geantwortet hat („Noch nicht geantwortet: N“). Die Punkte werden in deinem Browser berechnet, wenn du eine Frage verlässt. Lass die Steuerungsseite also während des Quiz offen. Wer später beitritt, steigt bei der aktuellen Frage ein.
+Unter **Steuerung** siehst du auch, wer noch nicht geantwortet hat („Noch nicht geantwortet: N“). Die Punkte werden in deinem Browser berechnet. Lass die Präsentationsansicht (oder die Steuerungsseite) also während des Quiz offen. Wer später beitritt, steigt bei der aktuellen Frage ein.
 
 ::example live-leaderboard
 
 ## Fragen aus der Klasse
 
-Sind Fragen eingeschaltet, stellen Teilnehmende anonym Fragen und unterstützen die der anderen. Sie erscheinen ohne Namen, auch bei dir. In der Steuerung kannst du eine Frage **Als beantwortet markieren**, **Wieder öffnen** oder **Ausblenden**; ausgeblendete Fragen verschwinden aus der Liste der Teilnehmenden. Die Präsentationsansicht zeigt die Fragen auf Wunsch.
+Sind Fragen eingeschaltet, stellen Teilnehmende anonym Fragen und unterstützen die der anderen. Sie erscheinen ohne Namen, auch bei dir. Unter **Steuerung** kannst du eine Frage **Als beantwortet markieren**, **Wieder öffnen** oder **Ausblenden**; ausgeblendete Fragen verschwinden aus der Liste der Teilnehmenden. Die Präsentationsansicht zeigt die Fragen auf Wunsch.
 
 ## Sprache, Video und Chat
 
-Der Bereich **Chat und Sprache** gilt auch für dich. Drücke auf **Sprache beitreten**; Teilnehmende treten stummgeschaltet bei, und alle, die der Sprache beitreten, hören dich.
+Der Bereich **Chat und Sprache** ist auch in der Präsentationsansicht (zunächst eingeklappt). Drücke auf **Sprache beitreten**; Teilnehmende treten stummgeschaltet bei, und alle, die der Sprache beitreten, hören dich.
 
 - **Alle stummschalten** bittet alle Teilnehmenden, sich stummzuschalten. Sie können sich wieder einschalten.
 - **Bildschirm teilen** zeigt deinen Bildschirm, ein Fenster oder einen Tab allen in der Session. Wenn du nur ein Fenster teilst, bleiben Benachrichtigungen privat.
 - Gehobene Hände stehen oben in der Liste. Nutze **Senken** neben einem Namen oder **Alle senken**.
 - Ein Ring an einer Kachel und ein Balken in der Personenliste zeigen, wer gerade spricht.
-- **Meine Kamera** in der Präsentationsansicht zeigt deine Kamera in einer Ecke, für Klassen, die den Beamer per Call ansehen.
+- **Meine Kamera** in der Präsentationsansicht schaltet deine Kamera ein: Sie erscheint in einer Ecke der Bühne und geht an die Klasse, mit ausgeschaltetem Mikrofon, bis du es im Bereich einschaltest. Teilnehmende sehen Video, sobald sie der Sprache beigetreten sind; bis dahin weist ihr Bereich darauf hin, dass deine Kamera an ist.
 - **Chat herunterladen** speichert das Protokoll als CSV, auch nach der Session. Der Chat wird sonst nirgends gespeichert.
 
 Video funktioniert für dich und bis zu sechs Teilnehmende. Manche Firmen- oder Schulnetze sperren diese direkten Verbindungen; der Bereich weist dann darauf hin.
@@ -58,3 +60,5 @@ Video funktioniert für dich und bis zu sechs Teilnehmende. Manche Firmen- oder 
 ## Nach dem Quiz
 
 Drücke auf **Ergebnisse**, um die Ergebnisseite zu öffnen: die Rangliste, die Ergebnisse jeder Frage und bei Wetten die Kalibrierung der Klasse. Mit **CSV herunterladen** exportierst du sie. Mit dem Ende der Session gilt das Quiz für die Teilnehmenden als erledigt und erscheint in ihrem Verlauf. Wer seinen Namen in Bestenlisten ausgeblendet hat, wird dir trotzdem angezeigt.
+
+**Löschen** auf der Ergebnisseite oder neben deinen Sessions in der Liste entfernt eine Session mit allen Antworten und Ergebnissen, etwa nach einem Probelauf. Ihr eigenes Ergebnis behalten die Teilnehmenden in ihrem Verlauf; nur die Diagramme der Klasse verschwinden daraus.

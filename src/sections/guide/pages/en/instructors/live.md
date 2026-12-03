@@ -15,42 +15,44 @@ Open the quiz's page and press **Start live session**. The dialog asks for:
 
 Press **Open the lobby**. Students in the chosen batches see the banner and join with one click; the lobby shows who is in. The settings are fixed once the session has started.
 
-## Two screens
+## The presenter view
 
-A session has two pages you open from the lobby. Use **Host controls** on your laptop or phone and **Presenter view** for the screen you share in the call or on the projector, so the class doesn't see the controls.
+Starting a session opens the **Presenter view**, and it is the only page you need: it shows the big question, the countdown, how many answered, the results, the leaderboard, floating reactions and the Q&A, and it has every button for running the quiz. Keyboard: Space or the right arrow for the next step, + for more time, Q for Q&A and F for full screen (full screen shows only the stage, without the chat panel).
 
-The presenter view shows the big question, the countdown, how many answered, the chart when results are shown, the leaderboard, floating reactions and the Q&A. Keyboard: Space or the right arrow for the next step, + for more time, Q for Q&A and F for full screen. There is a **Sounds** switch there for short sounds when a question opens and results appear; when you share the screen with sound, students hear them.
+- **Controls** opens a panel beside the stage: who hasn't answered yet, the standings, Q&A moderation, and in games the teams and the board. Close it again before the class should see the stage alone.
+- **Sounds** plays short sounds when a question opens, a tick in its last five seconds, a sound when time is up, and sounds for results and the end. It is on at first; switch it off once and it stays off in this browser. When you share the screen with sound, students hear them.
+- The **Bars**, **Columns** or **Pie** menu sets how answers to choice, scale and number questions are drawn. Options carry letters (A, B, C …) on the answer tiles and in the results, and the full answers stand next to columns and pies.
+- **Controls page** opens the controls on another page, for example on your phone while the laptop shows the presenter view.
 
 ::example live-chart
 
 ## Driving the quiz
 
-The host controls show the main button for the current step. A session moves through these steps:
+The main button always shows the next step. A session moves through these steps:
 
 - **Start the quiz** opens the first question.
-- **Close answers** ends a question early. It also closes by itself when the time runs out.
 - **+15 s** gives everyone more time.
-- **Show results** shows the chart and, with a leaderboard, the standings.
+- **Show results** closes the answers and shows the chart and, with a leaderboard, the standings, in one step. This happens by itself when the time runs out and, a moment after the last answer, when everyone has answered. With results at the end, the button is **Close answers** instead.
 - **Next question** moves on. After the last question, **Final results** shows the podium.
 - **End session** finishes for everyone (you confirm first).
 
-You also see who hasn't answered yet ("Not answered yet: N"). Points are calculated in your browser when you leave a question, so keep the host page open during the quiz. Students who joined late get the current question.
+Under **Controls** you also see who hasn't answered yet ("Not answered yet: N"). Points are calculated in your browser, so keep the presenter view (or the controls page) open during the quiz. Students who joined late get the current question.
 
 ::example live-leaderboard
 
 ## Q&A
 
-When Q&A is on, students ask questions anonymously and upvote each other's. They appear without names, for you too. On the host controls you can **Mark answered**, **Mark open** again, or **Hide** a question, which removes it from the students' list. The presenter view shows the questions on request.
+When Q&A is on, students ask questions anonymously and upvote each other's. They appear without names, for you too. Under **Controls** you can **Mark answered**, **Mark open** again, or **Hide** a question, which removes it from the students' list. The presenter view shows the questions on request.
 
 ## Voice, video and chat
 
-The **Chat and voice** panel works for you too. Press **Join voice**; students join muted, and everyone who joins voice hears you.
+The **Chat and voice** panel is on the presenter view too (closed at first). Press **Join voice**; students join muted, and everyone who joins voice hears you.
 
 - **Mute everyone** asks all students to mute. They can unmute again.
 - **Share screen** shows your screen, window or tab to everyone in the session. Sharing one window keeps notifications private.
 - Raised hands are listed first. Use **Lower** next to a name, or **Lower all**.
 - A ring on a tile and a bar in the people list show who is speaking.
-- **My camera** on the presenter view shows your camera in a corner, for classes that watch the projector over a call.
+- **My camera** on the presenter view turns your camera on: it appears in a corner of the stage and goes to the class, with your microphone off until you unmute in the panel. Students see video once they have joined voice; until then their panel tells them your camera is on.
 - **Download chat** saves the transcript as CSV, also after the session. Chat is not stored anywhere else.
 
 Video works for you plus up to six students. Some company or school networks block these direct connections; the panel then says so.
@@ -58,3 +60,5 @@ Video works for you plus up to six students. Some company or school networks blo
 ## After the quiz
 
 Press **Results** to open the results page: the ranking, each question's results and, for bets, the class's calibration. **Download CSV** exports it. Finishing a session marks the quiz done for the participants and adds it to their history. Students who hid their name from leaderboards are still listed for you.
+
+**Delete**, on the results page or next to your sessions in the list, removes a session with all its answers and results, for example after a practice run. Students keep their own result in their history; only the class's charts disappear from it.

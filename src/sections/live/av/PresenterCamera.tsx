@@ -1,40 +1,81 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { openCamera } from '../../../live/av/localMedia';
+import { Emitter } from '../../../lib/emitter';
+import { openCamera, type LocalMedia, type LocalState } from '../../../live/av/localMedia';
+import { useLocalAv } from './LiveAv';
+import { useEmitterValue } from './useLiveRoom';
 import styles from './PresenterCamera.module.css';
 
+const NO_EVENTS = new Emitter<{ state: LocalState }>();
+
 /**
- * The instructor's own camera in a corner of the projector view (for a class that watches the
- * screen remotely). Local only: nothing is sent, and the camera turns off with the picture.
+ * The instructor's camera in a corner of the projector view. Inside the session's room (`LiveAv`)
+ * it is the room's camera, so the class sees it too; without one (old sessions) it is shown
+ * here only.
  */
-export function PresenterCamera() {
+export function usePresenterCamera(): { on: boolean; toggle: () => void; view: React.ReactNode } {
+  const local = useLocalAv();
+  const state = useEmitterValue(local?.events ?? NO_EVENTS, 'state', () => local?.get() ?? null);
+  const [preview, setPreview] = useState(false);
+  if (!local || !state) {
+    return { on: preview, toggle: () => setPreview(!preview), view: preview && <LocalPreview /> };
+  }
+  const on = state.status !== 'off' && state.cam;
+  return {
+    on,
+    toggle: () => void toggleRoomCamera(local, on),
+    view: on && state.stream ? <CameraVideo stream={state.stream} /> : state.error === 'noCam' || state.error === 'denied' ? <CameraError /> : null,
+  };
+}
+
+/** Turns the camera on or off; from off, joins the room with the camera only (the microphone stays off until unmuted in the panel). */
+async function toggleRoomCamera(local: LocalMedia, on: boolean) {
+  const joining = !on && local.get().status === 'off';
+  if (joining) local.setMic(false);
+  await local.setCam(!on);
+  if (joining) await local.start();
+}
+
+function CameraVideo({ stream }: { stream: MediaStream }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={ref} className={styles.camera} autoPlay playsInline muted aria-label={t('liveAv.presenterCamera')} />;
+}
+
+function CameraError() {
+  const { t } = useTranslation();
+  return (
+    <p className={styles.error} role="alert">
+      {t('liveAv.presenterCameraError')}
+    </p>
+  );
+}
+
+/** The camera shown on this screen only; it turns off with the picture. */
+function LocalPreview() {
+  const [stream, setStream] = useState<MediaStream>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    let stream: MediaStream | undefined;
+    let opened: MediaStream | undefined;
     let cancelled = false;
     openCamera().then(
       (s) => {
         if (cancelled) return s.getTracks().forEach((track) => track.stop());
-        stream = s;
-        if (ref.current) ref.current.srcObject = s;
+        opened = s;
+        setStream(s);
       },
       () => !cancelled && setFailed(true),
     );
     return () => {
       cancelled = true;
-      stream?.getTracks().forEach((track) => track.stop());
+      opened?.getTracks().forEach((track) => track.stop());
     };
   }, []);
 
-  if (failed) {
-    return (
-      <p className={styles.error} role="alert">
-        {t('liveAv.presenterCameraError')}
-      </p>
-    );
-  }
-  return <video ref={ref} className={styles.camera} autoPlay playsInline muted aria-label={t('liveAv.presenterCamera')} />;
+  if (failed) return <CameraError />;
+  return stream ? <CameraVideo stream={stream} /> : null;
 }

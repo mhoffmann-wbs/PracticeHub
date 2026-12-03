@@ -2,7 +2,7 @@
 
 Spielarten machen aus einem Live-Quiz ein Teamspiel, ein Board, ein Rennen, einen Bosskampf oder Bingo. Du wählst sie im Startdialog unter **Spielart**. Zu den Grundlagen vom Starten und Leiten einer Session siehe [Ein Live-Quiz leiten](#/guide/instructors/live). Was die Teilnehmenden sehen, steht unter [Spielarten](#/guide/students/games).
 
-Spiele brauchen Fragen, die sich werten lassen (Einfachauswahl, Mehrfachauswahl, Zahlen, Reihenfolge, offener Text mit akzeptierten Antworten). Umfragen, Skalen, Wortwolken und Infofolien geben keine Punkte.
+Spiele brauchen Fragen, die sich werten lassen (Einfachauswahl, Mehrfachauswahl, Zahlen, Reihenfolge, offener Text mit akzeptierten Antworten). Umfragen, Skalen, Wortwolken und Infofolien geben keine Punkte, deshalb lassen Spiele sie weg; der Dialog sagt dir, wie viele. Bingo spielt nur Einfachauswahl- und Zahlenfragen.
 
 ## Teams
 

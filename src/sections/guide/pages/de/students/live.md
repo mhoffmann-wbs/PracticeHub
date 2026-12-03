@@ -32,7 +32,7 @@ Manche Sessions nutzen Sicherheitswetten. Eine solche Frage zeigt zuerst nur den
 
 ## Chat, Sprache und Video
 
-Neben der Seite (auf dem Handy hinter dem Knopf **Chat und Sprache**) findest du den Chat und die Personenliste. Mit **Sprache beitreten** kannst du sprechen: Du trittst stummgeschaltet bei und schaltest dich ein, wenn du etwas sagen möchtest. Die Spielleitung und einige Teilnehmende können Video zeigen. Der Chat wird nicht gespeichert, du siehst nur, was geschrieben wird, solange du da bist.
+Neben der Seite (auf dem Handy hinter dem Knopf **Chat und Sprache**) findest du den Chat und die Personenliste. Mit **Sprache beitreten** kannst du sprechen: Du trittst stummgeschaltet bei und schaltest dich ein, wenn du etwas sagen möchtest. Die Spielleitung und einige Teilnehmende können Video zeigen; du siehst es, sobald du der Sprache beigetreten bist (der Bereich sagt dir, wenn die Kamera der Lehrkraft an ist). Der Chat wird nicht gespeichert, du siehst nur, was geschrieben wird, solange du da bist.
 
 - Mit **Hand heben** meldest du dich, ohne zu unterbrechen. Die Lehrkraft sieht gehobene Hände zuerst und kann sie senken.
 - Ein Ring um eine Videokachel und ein Balken in der Personenliste zeigen, wer gerade spricht.

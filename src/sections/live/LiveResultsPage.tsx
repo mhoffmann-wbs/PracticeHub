@@ -1,7 +1,7 @@
 import { ArrowLeft, Download } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
@@ -23,7 +23,8 @@ import { liveAttempts, questionOf } from './hostScoring';
 import { phaseKey } from './labels';
 import { downloadCsv, preferredSeparator } from '../../lib/csv';
 import { LiveChart } from './LiveChart';
-import { QuizMissing } from './parts';
+import { DeleteSessionButton, QuizMissing } from './parts';
+import { useSession } from '../../data/session';
 import { usesTeams } from '../../content/quiz/games';
 import { BossView } from './boss';
 import { RaceView } from './race';
@@ -60,6 +61,9 @@ function Loader({ catalog, sessionId }: { catalog: Catalog; sessionId: string })
 function Results({ catalog, entry, session: s }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession }) {
   const { t } = useTranslation();
   usePageTitle(t('results.title', { title: s.title }));
+  const navigate = useNavigate();
+  const session = useSession();
+  const mine = session.status === 'signedIn' && session.user.uid === s.hostUid;
   const item = useContentItem(catalog, entry, quizItemSchema);
   const [key, setKey] = useState<QuizKey | 'error'>();
   const [responses, setResponses] = useState<LiveResponseDoc[] | 'error'>();
@@ -80,7 +84,10 @@ function Results({ catalog, entry, session: s }: { catalog: Catalog; entry: Cata
         <ArrowLeft size={16} aria-hidden="true" />
         {t('live.sessions')}
       </Link>
-      <h1>{t('results.title', { title: s.title })}</h1>
+      <div className={styles.cardHeader}>
+        <h1>{t('results.title', { title: s.title })}</h1>
+        {mine && <DeleteSessionButton session={s} onDeleted={() => void navigate('/live')} />}
+      </div>
       {[item.status, participants.status, scores.status, results.status].includes('error') || key === 'error' || responses === 'error' ? (
         <p role="alert">{t('results.loadError')}</p>
       ) : item.status !== 'ready' || !key || !responses || participants.status !== 'ready' || scores.status !== 'ready' || results.status !== 'ready' ? (

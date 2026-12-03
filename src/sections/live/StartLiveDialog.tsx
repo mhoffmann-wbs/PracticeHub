@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { CARD_SIZES, maybeBingo, type CardSize } from '../../content/quiz/bingo';
 import { monsterFor, MONSTERS, type Monster } from '../../content/quiz/boss';
 import { GAME_MODES, type GameMode } from '../../content/quiz/games';
-import type { QuizItem } from '../../content/quiz/model';
+import { isScorable, type QuizItem } from '../../content/quiz/model';
 import { RACE_LOOKS, type RaceLook } from '../../content/quiz/race';
 import { useAllBatches } from '../../data/batches';
 import type { LiveSettings } from '../../data/liveModel';
@@ -45,6 +45,9 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const [size, setSize] = useState<CardSize>(5);
   // Bingo plays single-choice and number questions only.
   const bingoQuestions = item.questions.filter(maybeBingo);
+  // The other games play only questions with a right answer (no info slides, polls, word clouds or scales).
+  const gameQuestions = item.questions.filter((q) => isScorable(q));
+  const played = mode === 'classic' ? item.questions : mode === 'bingo' ? bingoQuestions : gameQuestions;
   const [settings, setSettings] = useState<Omit<LiveSettings, 'timePerQuestion' | 'game'>>({ resultsMode: 'each', leaderboard: true, speedPoints: true, qna: false, reactions: true });
   // Bets don't fit the board (its own bets are on tiles and the final).
   const withBets = mode !== 'board' && settings.bets ? { bets: true } : {};
@@ -58,12 +61,13 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
     if (batchIds.size > 10) return setProblem(t('live.tooManyBatches'));
     if (!Number.isInteger(timePerQuestion) || timePerQuestion < 5 || timePerQuestion > 600) return setProblem(t('live.badTime'));
     if (mode === 'bingo' && !bingoQuestions.length) return setProblem(t('bingo.noQuestions'));
+    if (!played.length) return setProblem(t('live.noGameQuestions'));
     void run(() =>
       startLiveSession({
         contentKey: item.key,
         title: item.title,
         batchIds: [...batchIds],
-        questionIds: (mode === 'bingo' ? bingoQuestions : item.questions).map((q) => q.id),
+        questionIds: played.map((q) => q.id),
         // The board shows each tile's result before the next pick.
         // The board and the race show each question's result before going on.
         settings: {
@@ -132,6 +136,9 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
               </label>
             ))}
           </fieldset>
+          {mode !== 'classic' && mode !== 'bingo' && played.length < item.questions.length && (
+            <p className={styles.muted}>{t('live.gameQuestionsNote', { count: played.length, left: item.questions.length - played.length })}</p>
+          )}
           {mode === 'race' && (
             <fieldset className={styles.fieldset}>
               <legend>{t('race.look')}</legend>

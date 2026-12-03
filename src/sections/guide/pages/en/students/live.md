@@ -32,7 +32,7 @@ Some sessions use confidence bets. Such a question first shows only its text and
 
 ## Chat, voice and video
 
-Next to the page (or behind the **Chat and voice** button on a phone) you find chat and a people list. Press **Join voice** to talk: you join muted, and you unmute when you want to speak. The instructor and a few participants can show video. Chat is not saved, and you only see what is written while you are there.
+Next to the page (or behind the **Chat and voice** button on a phone) you find chat and a people list. Press **Join voice** to talk: you join muted, and you unmute when you want to speak. The instructor and a few participants can show video; you see it once you have joined voice (the panel tells you when the instructor's camera is on). Chat is not saved, and you only see what is written while you are there.
 
 - **Raise hand** asks to speak without interrupting. The instructor sees raised hands first and can lower them.
 - A ring around a video tile and a bar in the people list show who is speaking.

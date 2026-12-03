@@ -876,7 +876,8 @@
     "noTeam": "No team",
     "talkTo": "Talk to:",
     "talkClass": "Class",
-    "talkTeam": "Team {{team}}"
+    "talkTeam": "Team {{team}}",
+    "hostCamOn": "The instructor's camera is on: join to see it."
   },
   "live": {
     "title": "Live quizzes",
@@ -1044,7 +1045,20 @@
     "yourTeamWon": "{{team}} won!",
     "yourTeamRank": "{{team}} came {{rank}}. with {{points}} points.",
     "teamColumn": "Team",
-    "teamsTie": "It's a tie: {{teams}}!"
+    "teamsTie": "It's a tie: {{teams}}!",
+    "noGameQuestions": "This quiz has no questions with a right answer, so it can only be played as a classic quiz.",
+    "gameQuestionsNote_one": "{{count}} question can be played ({{left}} others without a right answer, like slides, polls and word clouds, are left out).",
+    "gameQuestionsNote_other": "{{count}} questions can be played ({{left}} others without a right answer, like slides, polls and word clouds, are left out).",
+    "delete": "Delete",
+    "confirmDelete": "Delete the live session “{{title}}” with all its answers and results? Students keep their own result in their history.",
+    "hostPanels": "Controls",
+    "chartLook": "How results are shown",
+    "chartLooks": {
+      "bars": "Bars",
+      "columns": "Columns",
+      "pie": "Pie"
+    },
+    "hostPage": "Controls page"
   },
   "cards": {
     "tab": {

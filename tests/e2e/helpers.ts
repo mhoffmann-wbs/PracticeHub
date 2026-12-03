@@ -37,3 +37,13 @@ export async function newBatch(prefix: string) {
   });
   return batch;
 }
+
+/**
+ * The host closes the open question, which shows its results; once everyone has answered it
+ * closes by itself (after a moment), so the button may be gone before the click.
+ */
+export async function showResults(host: Page) {
+  const button = host.getByRole('button', { name: 'Show results' });
+  await button.click({ timeout: 2500 }).catch(() => undefined);
+  await expect(button).toBeHidden();
+}
