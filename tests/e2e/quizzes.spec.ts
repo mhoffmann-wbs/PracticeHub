@@ -145,6 +145,16 @@ test('importing a Mentimeter export opens it in the editor', async ({ page }) =>
   await expect(page.getByText('22 questions')).toBeVisible();
 });
 
+test("the editor's Import tab loads a Mentimeter export into the form", async ({ page }) => {
+  await signUp(page, uniqueEmail('tab-importer'), 'Tab importer');
+  await page.goto('./#/quizzes/mine/new');
+  await page.getByRole('tab', { name: 'Import' }).click();
+  await page.getByLabel('Choose file').setInputFiles('tests/fixtures/quizzes/mentimeter-uml.xlsx');
+  await expect(page.getByRole('tab', { name: 'Form' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('mentimeter uml');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Question 23' })).toBeVisible();
+});
+
 test("an instructor adds a student's shared quiz to the library, hidden and without the student's claims", async ({ page }) => {
   // What a student's share link carries; it claims a GitHub author and public visibility.
   const source = readFileSync('tests/fixtures/content/quizzes/sql-checkpoint.md', 'utf8')

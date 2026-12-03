@@ -106,8 +106,11 @@
       "live": "Run live quizzes and games with your class, with voice and chat.",
       "batches": "Your classes: students, shared content and their progress.",
       "reports": "Problems students reported in questions, cards and tasks.",
-      "publishing": "Create content in the app and publish it as pull requests."
-    }
+      "publishing": "Create content in the app and publish it as pull requests.",
+      "tasks": "Hand in tasks, get them rated and see feedback from your instructors.",
+      "guide": "How every part of the app works, step by step."
+    },
+    "instructorTiles": "For instructors"
   },
   "today": {
     "title": "Today",
@@ -684,7 +687,6 @@
   "publishing": {
     "lead": "Create and edit library content. Every change becomes a pull request on GitHub, checked by CI and merged by a reviewer.",
     "create": "Create",
-    "importHint": "Import from Mentimeter (then \"Publish to library\")",
     "offline": "You can also edit the files directly in the repository; the formats are described in",
     "myPulls": "Your pull requests",
     "allPulls": "all pull requests",

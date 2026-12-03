@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import type { NavEntry } from '../../app/section';
 import { useNavEntries } from '../../app/SectionsContext';
 import { usePageTitle } from '../../app/usePageTitle';
 import { useSession } from '../../data/session';
@@ -17,6 +18,7 @@ export function HomePage() {
   usePageTitle();
   const session = useSession();
   const entries = useNavEntries().filter((entry) => entry.id !== 'home');
+  const instructorEntries = entries.filter((entry) => entry.group === 'instructor');
   const signedIn = session.status === 'signedIn';
   const name = signedIn ? session.profile?.displayName || session.user.displayName : '';
 
@@ -30,17 +32,31 @@ export function HomePage() {
         </Suspense>
       )}
       <h2 className={signedIn ? styles.explore : 'visually-hidden'}>{t('today.explore')}</h2>
-      <ul className={styles.grid}>
-        {entries.map((entry) => (
-          <Card as="li" interactive key={entry.id} className={styles.card}>
-            <entry.icon size={28} className={styles.icon} aria-hidden="true" />
-            <h3 className={styles.cardTitle}>
-              <Link to={entry.to}>{t(entry.labelKey)}</Link>
-            </h3>
-            <p className={styles.cardText}>{t(`home.sections.${entry.id}`, { defaultValue: '' })}</p>
-          </Card>
-        ))}
-      </ul>
+      <SectionTiles entries={entries.filter((entry) => entry.group !== 'instructor')} />
+      {instructorEntries.length > 0 && (
+        <>
+          <hr className={styles.separator} />
+          <h2 className="visually-hidden">{t('home.instructorTiles')}</h2>
+          <SectionTiles entries={instructorEntries} />
+        </>
+      )}
     </>
+  );
+}
+
+function SectionTiles({ entries }: { entries: NavEntry[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className={styles.grid}>
+      {entries.map((entry) => (
+        <Card as="li" interactive key={entry.id} className={styles.card}>
+          <entry.icon size={28} className={styles.icon} aria-hidden="true" />
+          <h3 className={styles.cardTitle}>
+            <Link to={entry.to}>{t(entry.labelKey)}</Link>
+          </h3>
+          <p className={styles.cardText}>{t(`home.sections.${entry.id}`, { defaultValue: '' })}</p>
+        </Card>
+      ))}
+    </ul>
   );
 }

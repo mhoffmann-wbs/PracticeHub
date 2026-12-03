@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Card } from '../../ui/Card';
 import { FormError } from '../../ui/Field';
+import { quizFromFile } from './importFile';
 import { QuizHeader } from './QuizHeader';
 import styles from './Quizzes.module.css';
 
@@ -13,6 +14,18 @@ export function ImportPage() {
   const { t } = useTranslation();
   usePageTitle(t('quiz.import'));
   const navigate = useNavigate();
+
+  return (
+    <>
+      <QuizHeader title={t('quiz.import')} backTo="/quizzes?tab=mine" />
+      <QuizFileImport onImport={(state) => navigate('/quizzes/mine/new', { state })} />
+    </>
+  );
+}
+
+/** The file picker for a quiz import, also the editor's Import tab. */
+export function QuizFileImport({ onImport }: { onImport: (result: { source: string; warnings: string[] }) => void }) {
+  const { t } = useTranslation();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -20,42 +33,35 @@ export function ImportPage() {
     setError(undefined);
     setBusy(true);
     try {
-      if (file.name.toLowerCase().endsWith('.md')) {
-        navigate('/quizzes/mine/new', { state: { source: await file.text() } });
-      } else {
-        // Loaded only here: SheetJS is large.
-        const [{ readWorkbook }, { importMentimeter }, { serializeQuiz }] = await Promise.all([
-          import('../../content/importers/xlsx'),
-          import('../../content/importers/mentimeter'),
-          import('../../content/quiz/serialize'),
-        ]);
-        const title = file.name.replace(/\.xlsx$/i, '').replace(/[_-]+/g, ' ').trim();
-        const { quiz, warnings } = importMentimeter(await readWorkbook(await file.arrayBuffer()), { title, stripHints: true });
-        if (!quiz.questions.length) throw new Error(warnings[0] ?? 'empty');
-        navigate('/quizzes/mine/new', { state: { source: serializeQuiz(quiz), warnings } });
-      }
+      onImport(await quizFromFile(file));
     } catch {
       setError(t('quiz.importFailed'));
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   return (
-    <>
-      <QuizHeader title={t('quiz.import')} backTo="/quizzes?tab=mine" />
-      <Card as="section" className={styles.history}>
-        <p>{t('quiz.importIntro')}</p>
-        <ul>
-          <li>{t('quiz.importMentimeter')}</li>
-          <li>{t('quiz.importMarkdown')}</li>
-        </ul>
-        <label className={styles.fileButton}>
-          <FileUp size={18} aria-hidden="true" />
-          {busy ? t('quiz.importing') : t('quiz.chooseFile')}
-          <input type="file" accept=".xlsx,.md" disabled={busy} onChange={(e) => e.target.files?.[0] && void onFile(e.target.files[0])} />
-        </label>
-        <FormError>{error}</FormError>
-      </Card>
-    </>
+    <Card as="section" className={styles.history}>
+      <p>{t('quiz.importIntro')}</p>
+      <ul>
+        <li>{t('quiz.importMentimeter')}</li>
+        <li>{t('quiz.importMarkdown')}</li>
+      </ul>
+      <label className={styles.fileButton}>
+        <FileUp size={18} aria-hidden="true" />
+        {busy ? t('quiz.importing') : t('quiz.chooseFile')}
+        <input
+          type="file"
+          accept=".xlsx,.md"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void onFile(file);
+          }}
+        />
+      </label>
+      <FormError>{error}</FormError>
+    </Card>
   );
 }

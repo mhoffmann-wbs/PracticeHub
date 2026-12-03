@@ -4,7 +4,7 @@ Du musst nicht alles selbst tippen. Die App importiert Quizze, Karteikarten, War
 
 ## Mentimeter-Quizze
 
-Exportiere deine Ergebnisse aus Mentimeter als Excel-Datei (.xlsx). In der App gehst du auf die Quiz-Seite und wählst **Importieren**; auch auf [Veröffentlichen](#/publishing) steht der Weg als „Aus Mentimeter importieren“. Wähle die Datei, und sie öffnet sich im Quiz-Editor. Fragen, Antworten und richtige Lösungen werden übernommen (Auswahl- und Quiz-Wettbewerbsfolien), Stimmen nicht. Hat in einer Sitzung niemand zu einer Folie abgestimmt, kommen ihre Antworten aus einer anderen Sitzung derselben Datei. Ergänze Kurse und Themen, prüfe die Antworten und nutze **In der Bibliothek veröffentlichen**.
+Exportiere deine Ergebnisse aus Mentimeter als Excel-Datei (.xlsx). In der App öffnest du auf [Veröffentlichen](#/publishing) **Neues Bibliotheks-Quiz** und wechselst zum Reiter **Importieren**, neben **Formular** und **Markdown**. Wähle die Datei, und das Quiz öffnet sich im Formular. Fragen, Antworten und richtige Lösungen werden übernommen (Auswahl- und Quiz-Wettbewerbsfolien), Stimmen nicht. Hat in einer Sitzung niemand zu einer Folie abgestimmt, kommen ihre Antworten aus einer anderen Sitzung derselben Datei. Ergänze Kurse und Themen, prüfe die Antworten und nutze **In der Bibliothek veröffentlichen**.
 
 Im Terminal geht dasselbe mit einem Skript:
 
@@ -12,7 +12,7 @@ Im Terminal geht dasselbe mit einem Skript:
 npm run import:mentimeter -- export.xlsx content/quizzes/my-quiz.md --title "My quiz" --strip-hints
 ```
 
-Danach setzt du Kurse und Themen im Kopf der Datei und führst `npm run content:check` aus. Dieselbe Seite **Importieren** nimmt auch eine Quiz-Datei (.md) an, zum Beispiel eine, die jemand mit dir geteilt hat.
+Danach setzt du Kurse und Themen im Kopf der Datei und führst `npm run content:check` aus. Der Reiter **Importieren** nimmt auch eine Quiz-Datei (.md) an, zum Beispiel eine, die jemand mit dir geteilt hat. **Importieren** auf der Quiz-Seite macht dasselbe für deine eigenen Quizze; von dort übernimmt **In der Bibliothek veröffentlichen** ein Quiz in die Bibliothek.
 
 ## Quiz einer teilnehmenden Person
 

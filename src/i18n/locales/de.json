@@ -106,8 +106,11 @@
       "live": "Live-Quizze und Spiele mit der Klasse, mit Sprache und Chat.",
       "batches": "Deine Klassen: Teilnehmende, geteilte Inhalte, Fortschritt.",
       "reports": "Probleme, die Teilnehmende in Fragen, Karten und Aufgaben melden.",
-      "publishing": "Inhalte in der App erstellen und als Pull Request veröffentlichen."
-    }
+      "publishing": "Inhalte in der App erstellen und als Pull Request veröffentlichen.",
+      "tasks": "Aufgaben abgeben, bewerten lassen und Feedback der Dozent:innen lesen.",
+      "guide": "Wie jeder Teil der App funktioniert, Schritt für Schritt."
+    },
+    "instructorTiles": "Für Dozent:innen"
   },
   "today": {
     "title": "Heute",
@@ -684,7 +687,6 @@
   "publishing": {
     "lead": "Bibliotheksinhalte erstellen und bearbeiten. Jede Änderung wird ein Pull Request auf GitHub, von der CI geprüft und von einer Reviewer:in gemergt.",
     "create": "Erstellen",
-    "importHint": "Aus Mentimeter importieren (dann „In der Bibliothek veröffentlichen“)",
     "offline": "Du kannst die Dateien auch direkt im Repository bearbeiten; die Formate stehen in",
     "myPulls": "Deine Pull Requests",
     "allPulls": "alle Pull Requests",

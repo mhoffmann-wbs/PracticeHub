@@ -1,4 +1,4 @@
-import { BookOpen, ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, Link2, ListChecks } from 'lucide-react';
+import { BookOpen, Database, ExternalLink, GitMerge, GitPullRequest, GitPullRequestClosed, Layers, Link2, ListChecks, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -31,13 +31,23 @@ export function PublishingPage() {
               </Link>
             </li>
             <li>
-              <Link to="/material/repo/new">
-                <BookOpen size={18} aria-hidden="true" /> {t('materialEditor.newTitle')}
+              <Link to="/flashcards/repo/new">
+                <Layers size={18} aria-hidden="true" /> {t('cardEditor.newTitle')}
               </Link>
             </li>
             <li>
-              <Link to="/quizzes/mine/import">
-                <ListChecks size={18} aria-hidden="true" /> {t('publishing.importHint')}
+              <Link to="/warmups/repo/new">
+                <SquareTerminal size={18} aria-hidden="true" /> {t('warmupEditor.newTitle')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/warmups/datasets/new">
+                <Database size={18} aria-hidden="true" /> {t('datasets.newTitle')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/material/repo/new">
+                <BookOpen size={18} aria-hidden="true" /> {t('materialEditor.newTitle')}
               </Link>
             </li>
           </ul>

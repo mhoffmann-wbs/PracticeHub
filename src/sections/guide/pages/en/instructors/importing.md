@@ -4,7 +4,7 @@ You do not have to type everything yourself. The app imports quizzes, flashcards
 
 ## Mentimeter quizzes
 
-Export your results from Mentimeter as an Excel file (.xlsx). In the app, go to the quizzes page and choose **Import**; the page also lists it as "Import from Mentimeter" on [Publishing](#/publishing). Choose the file and it opens in the quiz editor. Questions, choices and correct answers are taken over (choice and quiz competition slides); votes are not. A slide nobody voted on in one session gets its choices from another session in the same file. Add courses and topics, check the answers, and use **Publish to library**.
+Export your results from Mentimeter as an Excel file (.xlsx). In the app, open **New library quiz** on [Publishing](#/publishing) and switch to the **Import** tab, next to **Form** and **Markdown**. Choose the file and the quiz opens in the form. Questions, choices and correct answers are taken over (choice and quiz competition slides); votes are not. A slide nobody voted on in one session gets its choices from another session in the same file. Add courses and topics, check the answers, and use **Publish to library**.
 
 From a terminal you can do the same with a script:
 
@@ -12,7 +12,7 @@ From a terminal you can do the same with a script:
 npm run import:mentimeter -- export.xlsx content/quizzes/my-quiz.md --title "My quiz" --strip-hints
 ```
 
-Then set courses and topics in the file's header and run `npm run content:check`. The same **Import** page also accepts a quiz file (.md), for example one someone shared with you.
+Then set courses and topics in the file's header and run `npm run content:check`. The **Import** tab also accepts a quiz file (.md), for example one someone shared with you. **Import** on the quizzes page does the same for your own quizzes; from there, **Publish to library** takes a quiz into the library.
 
 ## A student's shared quiz
 

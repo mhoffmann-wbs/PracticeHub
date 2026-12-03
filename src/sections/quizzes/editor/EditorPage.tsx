@@ -29,6 +29,7 @@ import { Card } from '../../../ui/Card';
 import { Checkbox, Field, FormError, Input, Select } from '../../../ui/Field';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useToast } from '../../../ui/Toast';
+import { QuizFileImport } from '../ImportPage';
 import { getMyQuiz, saveMyQuiz } from '../local';
 import { quizImageUrl } from '../images';
 import { QuizHeader } from '../QuizHeader';
@@ -116,7 +117,7 @@ interface QuizEditorProps {
   warnings: string[];
 }
 
-function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
+function QuizEditor({ catalog, target, source, warnings: initialWarnings }: QuizEditorProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
@@ -141,7 +142,9 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   }, [source, vocab.courses, promoted]);
 
   // The form edits `quiz`; the Markdown tab edits `text`. Without a valid quiz, only Markdown works.
-  const [view, setView] = useState<'form' | 'markdown'>(initial.quiz ? 'form' : 'markdown');
+  // New quizzes also have an Import tab, which replaces both with an imported file.
+  const [view, setView] = useState<'form' | 'markdown' | 'import'>(initial.quiz ? 'form' : 'markdown');
+  const [warnings, setWarnings] = useState(initialWarnings);
   const [quiz, setQuiz] = useState<Quiz | undefined>(initial.quiz);
   const [text, setText] = useState(initial.text);
   const [issues, setIssues] = useState<string[]>([]);
@@ -175,9 +178,14 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
   };
 
   const toMarkdown = () => {
-    if (quiz) setText(serializeQuiz(withId(quiz)));
+    if (quiz && view === 'form') setText(serializeQuiz(withId(quiz)));
     setIssues([]);
     setView('markdown');
+  };
+  const toImport = () => {
+    if (quiz && view === 'form') setText(serializeQuiz(withId(quiz)));
+    setIssues([]);
+    setView('import');
   };
   const toForm = () => {
     const parsed = parseQuiz(text, 'quiz.md', { draft: true });
@@ -284,6 +292,11 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
         <button type="button" role="tab" aria-selected={view === 'markdown'} onClick={() => view !== 'markdown' && toMarkdown()}>
           {t('editor.markdown')}
         </button>
+        {!editing && (
+          <button type="button" role="tab" aria-selected={view === 'import'} onClick={() => view !== 'import' && toImport()}>
+            {t('quiz.import')}
+          </button>
+        )}
       </div>
       <FormError>
         {issues.length > 0 && (
@@ -295,7 +308,14 @@ function QuizEditor({ catalog, target, source, warnings }: QuizEditorProps) {
         )}
       </FormError>
 
-      {view === 'markdown' || !quiz ? (
+      {view === 'import' ? (
+        <QuizFileImport
+          onImport={(result) => {
+            load(result.source);
+            setWarnings(result.warnings);
+          }}
+        />
+      ) : view === 'markdown' || !quiz ? (
         <Field label={t('editor.markdownLabel')} hint={t('editor.markdownHint')}>
           {(p) => <textarea {...p} className={styles.source} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
