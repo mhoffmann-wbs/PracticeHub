@@ -74,6 +74,13 @@ authors: [mhoffmann-wbs]
 - [ ] Whether the coefficients are interpretable as probabilities
 - [x] How stable each feature's effect is across different training folds
 
+## Which of the following machine learning applications would require group-aware cross-validation? {#q-grp1 .multi}
+
+- [x] Predicting house prices in new neighborhoods that weren't in the training set
+- [ ] Predicting customer churn using demographic and transaction history data
+- [ ] Recommending products to users based on their purchase history
+- [x] Predicting hospital readmissions based on patient health records from only a subset of hospitals
+
 ## Which cross validation method is important when there are infrequent classes in the target feature? {#q-7fs9 .single}
 
 - [ ] ShuffleSplit

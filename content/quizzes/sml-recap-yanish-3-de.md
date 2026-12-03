@@ -75,6 +75,13 @@ authors: [mhoffmann-wbs]
 - [ ] Ob sich die Koeffizienten als Wahrscheinlichkeiten interpretieren lassen
 - [x] Wie stabil der Effekt jedes Features über verschiedene Trainings-Folds hinweg ist
 
+## Welche der folgenden Anwendungen des maschinellen Lernens erfordern eine gruppenbewusste Kreuzvalidierung? {#q-grp1 .multi}
+
+- [x] Hauspreise in neuen Vierteln vorhersagen, die nicht in den Trainingsdaten vorkamen
+- [ ] Kundenabwanderung (Churn) anhand demografischer Daten und der Transaktionshistorie vorhersagen
+- [ ] Nutzer:innen Produkte auf Basis ihrer Kaufhistorie empfehlen
+- [x] Wiedereinweisungen ins Krankenhaus anhand von Patientenakten aus nur einem Teil der Krankenhäuser vorhersagen
+
 ## Welche Kreuzvalidierungsmethode ist wichtig, wenn es seltene Klassen in der Zielvariable gibt? {#q-7fs9 .single}
 
 - [ ] ShuffleSplit
