@@ -33,7 +33,7 @@ service cloud.firestore {
     function isInstructor() {
       return signedIn()
         && 'github.com' in request.auth.token.firebase.identities
-        && request.auth.token.firebase.identities['github.com'].hasAny(['231969001']);
+        && request.auth.token.firebase.identities['github.com'].hasAny([]);
     }
 
     function docPath(collection, id) {
