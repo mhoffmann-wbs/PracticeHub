@@ -20,6 +20,9 @@ test('a library quiz: check, pause and continue, submit, review, history and pro
   await page.goto('./#/quizzes');
   await page.getByRole('link', { name: QUIZ }).click();
   await page.getByRole('button', { name: 'Start' }).click();
+  // The first question shows an image from the quiz's images folder.
+  const image = page.getByRole('img', { name: 'Three clusters of points' });
+  await expect.poll(() => image.evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
 
   await answerFirstQuestion(page);
   await page.getByRole('button', { name: 'Check' }).click();

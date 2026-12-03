@@ -5,7 +5,7 @@
 export type Strategy =
   /** Built files and public files: from the caches, else the network (then cached). Names change with content. */
   | 'asset'
-  /** Content JSON (catalog, items, answer keys) and pack images: the network, else the last copy of that file. */
+  /** Content JSON (catalog, items, answer keys) and pack and quiz images: the network, else the last copy of that file. */
   | 'content'
   /** A page load: the network, else the cached index.html (hash routing, so it's the only page). */
   | 'navigate'
@@ -16,7 +16,7 @@ export function strategyFor(url: URL, request: { method: string; mode: string },
   if (request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return 'bypass';
   if (request.mode === 'navigate') return 'navigate';
   const path = url.pathname.slice(scope.pathname.length);
-  if (/^content\/cards\/[^/]+\/images\/[^/]+$/.test(path)) return 'content';
+  if (/^content\/(cards|quiz)\/[^/]+\/images\/[^/]+$/.test(path)) return 'content';
   if (path.startsWith('content/')) return path.endsWith('.json') && !path.startsWith('content/datasets/') ? 'content' : 'bypass';
   if (path.startsWith('assets/') || path.startsWith('icons/') || path === 'favicon.svg' || path === 'manifest.webmanifest') return 'asset';
   return 'bypass';

@@ -74,6 +74,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 31 | [Boss fight](plan/31-boss-fight.md) | done ✅ |
 | 32 | [Bingo](plan/32-bingo.md) | done ✅ |
 | 33 | [Tutorials for students and instructors](plan/33-tutorials.md) | done ✅ |
+| 34 | [Images in quizzes](plan/34-quiz-images.md) | done ✅ |
 
 Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md).
 
@@ -98,7 +99,7 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 
 ## Ideas not yet scheduled
 
-- Images in quizzes: an `images/` folder for `content/quizzes/` like flashcard packs have (checked and copied by the build, uploaded in the editor). Four Tableau practice questions wait for theirs (`*Image to follow.*`).
+- Images for the four Tableau practice questions marked `*Image to follow.*` (quizzes can show images since step 34).
 - Sets and translations for the other content types (only quizzes have `set`, `order` and `translationOf` in their front matter so far), and sharing all language versions of an item with a batch at once.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.

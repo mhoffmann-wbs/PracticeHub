@@ -1,10 +1,10 @@
-import { ArrowDown, ArrowUp, ClipboardCopy, Copy, Download, GitPullRequest, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, Copy, Download, GitPullRequest, Plus, Save, Trash2, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { useVocabulary } from '../../catalog/useCatalog';
-import { IMAGE_TYPES, imageName, IMAGES_DIR, isImagePath, MAX_IMAGE_BYTES } from '../../content/cards/images';
+import { IMAGES_DIR, MAX_IMAGE_BYTES } from '../../content/images';
 import { DEFAULT_NEW_PER_DAY, newCardId, type Card, type Pack, type PackMeta } from '../../content/cards/model';
 import { parsePack } from '../../content/cards/parse';
 import { serializePack } from '../../content/cards/serialize';
@@ -15,6 +15,7 @@ import type { Catalog } from '../../content/schema';
 import type { Topic } from '../../content/vocabSchema';
 import { NewTopicForm, useReportLink, useRevealItem } from '../../publish/editorParts';
 import type { FileChange, GitHub } from '../../publish/github';
+import { imageChanges, imageObjectUrl, ImagesPanel, useEditImages } from '../../publish/ImagesPanel';
 import { PublishDialog } from '../../publish/PublishDialog';
 import { useDraft } from '../../publish/useDraft';
 import { topicsYamlAppend, validateContentFiles } from '../../publish/validate';
@@ -22,10 +23,8 @@ import { Button, IconButton } from '../../ui/Button';
 import { Card as Box } from '../../ui/Card';
 import { Checkbox, Field, FormError, Input, Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
-import type { ImageResolver } from '../../ui/renderMarkdown';
-import { useToast } from '../../ui/Toast';
 import { downloadPack } from './download';
-import { imageNameOf, packImageUrl } from './images';
+import { packImageUrl } from './images';
 import { saveMyPack } from './local';
 import { SourceSync } from './SourceSync';
 import styles from './Flashcards.module.css';
@@ -41,16 +40,6 @@ export type EditorTarget =
       newImages?: Record<string, Uint8Array>;
     }
   | { kind: 'own'; id?: string };
-
-/** An image of the pack in the editor: on main already, or new (with its bytes, to publish). */
-interface EditImage {
-  name: string;
-  /** For the preview: the published image, or an object URL of a new one. */
-  url: string;
-  bytes?: Uint8Array;
-}
-
-const objectUrl = (name: string, bytes: Uint8Array) => URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: IMAGE_TYPES[name.split('.').pop()!] }));
 
 interface EditSubtopic {
   /** React key; stays when the title (and so a new subtopic's id) changes. */
@@ -107,20 +96,15 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
   const [problems, setProblems] = useState<string[]>([]);
   const [publishing, setPublishing] = useState<string>();
   const packSha = repo?.editing?.packSha;
-  const toast = useToast();
-  const [images, setImages] = useState<EditImage[]>(() => [
+  const {
+    images,
+    add: addImages,
+    remove: removeImage,
+    resolve: resolveImage,
+  } = useEditImages(() => [
     ...(repo?.editing?.images ?? []).map((name) => ({ name, url: packImageUrl(initial.meta.id, name) })),
-    ...Object.entries(repo?.newImages ?? {}).map(([name, bytes]) => ({ name, bytes, url: objectUrl(name, bytes) })),
+    ...Object.entries(repo?.newImages ?? {}).map(([name, bytes]) => ({ name, bytes, url: imageObjectUrl(name, bytes) })),
   ]);
-  // New images' object URLs live until the editor closes.
-  const latestImages = useRef(images);
-  useEffect(() => {
-    latestImages.current = images;
-  }, [images]);
-  useEffect(() => {
-    return () => latestImages.current.forEach((i) => i.bytes && URL.revokeObjectURL(i.url));
-  }, []);
-  const resolveImage = useMemo<ImageResolver>(() => (src) => images.find((i) => i.name === imageNameOf(src))?.url, [images]);
 
   const id = customId ?? slugify(meta.title);
   const pack: Pack = useMemo(() => {
@@ -187,24 +171,6 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
     return issues.filter((i) => i.severity === 'error').map((i) => (i.line ? `${i.file}:${i.line}: ${i.message}` : `${i.file}: ${i.message}`));
   };
 
-  const addImages = async (files: File[]) => {
-    const found: string[] = [];
-    const taken = new Set(images.map((i) => i.name));
-    const added: EditImage[] = [];
-    for (const file of files) {
-      if (!isImagePath(file.name)) found.push(t('cardEditor.imageType', { name: file.name }));
-      else if (file.size > MAX_IMAGE_BYTES) found.push(t('cardEditor.imageTooBig', { name: file.name, kb: MAX_IMAGE_BYTES / 1024 }));
-      else {
-        const name = imageName(file.name, taken);
-        taken.add(name);
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        added.push({ name, bytes, url: objectUrl(name, bytes) });
-      }
-    }
-    setImages((list) => [...list, ...added]);
-    setProblems(found);
-  };
-
   const submit = () => {
     const found = check();
     setProblems(found);
@@ -224,14 +190,10 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
     const files: FileChange[] = after.filter((f) => before.get(f.path) !== f.text).map((f) => ({ path: `${dir}/${f.path}`, content: f.text }));
     for (const old of before.keys()) if (!after.some((f) => f.path === old)) files.push({ path: `${dir}/${old}`, content: null });
     // New images, and the images removed from the pack.
-    const added = images.filter((i) => i.bytes);
-    const removed = (repo?.editing?.images ?? []).filter((name) => !images.some((i) => i.name === name));
-    for (const i of added) files.push({ path: `${dir}/${IMAGES_DIR}/${i.name}`, content: null, bytes: i.bytes });
-    for (const name of removed) files.push({ path: `${dir}/${IMAGES_DIR}/${name}`, content: null });
+    const imaged = imageChanges(images, repo?.editing?.images ?? [], `${dir}/${IMAGES_DIR}`);
+    files.push(...imaged.files);
     const count = pack.subtopics.reduce((n, s) => n + s.cards.length, 0);
-    const changes = [repo?.editing ? `Flashcard pack "${meta.title}" updated (${count} cards).` : `New flashcard pack "${meta.title}" (${count} cards, ${pack.subtopics.length} subtopics).`];
-    if (added.length) changes.push(`New image(s): ${added.map((i) => i.name).join(', ')}.`);
-    if (removed.length) changes.push(`Removed image(s): ${removed.join(', ')}.`);
+    const changes = [repo?.editing ? `Flashcard pack "${meta.title}" updated (${count} cards).` : `New flashcard pack "${meta.title}" (${count} cards, ${pack.subtopics.length} subtopics).`, ...imaged.changes];
     if (newTopics.length) {
       const topics = await github.getFile('content/topics.yml');
       files.push({ path: 'content/topics.yml', content: topicsYamlAppend(topics?.text ?? '', newTopics) });
@@ -361,53 +323,13 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
       </Box>
 
       {repo && (
-        <Box as="section" className={styles.details} aria-labelledby="pack-images">
-          <h2 id="pack-images">{t('cardEditor.images')}</h2>
-          <p className={styles.muted}>{t('cardEditor.imagesHint', { kb: MAX_IMAGE_BYTES / 1024 })}</p>
-          {images.length > 0 && (
-            <ul className={styles.imageList}>
-              {images.map((image) => (
-                <li key={image.name} className={styles.imageItem}>
-                  <img src={image.url} alt="" className={styles.imageThumb} />
-                  <code className={styles.imageName}>{`images/${image.name}`}</code>
-                  <span className={styles.rowActions}>
-                    <IconButton
-                      label={t('cardEditor.copyImage', { name: image.name })}
-                      icon={<ClipboardCopy size={18} />}
-                      onClick={() =>
-                        void navigator.clipboard.writeText(`![](images/${image.name})`).then(
-                          () => toast(t('cardEditor.imageCopied'), 'success'),
-                          () => toast(t('cardEditor.copyFailed'), 'error'),
-                        )
-                      }
-                    />
-                    <IconButton
-                      label={t('cardEditor.removeImage', { name: image.name })}
-                      icon={<Trash2 size={18} />}
-                      onClick={() => {
-                        if (image.bytes) URL.revokeObjectURL(image.url);
-                        setImages((list) => list.filter((i) => i.name !== image.name));
-                      }}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <label className={styles.fileButton}>
-            <ImagePlus size={18} aria-hidden="true" /> {t('cardEditor.addImages')}
-            <input
-              type="file"
-              multiple
-              accept={Object.keys(IMAGE_TYPES).map((ext) => `.${ext}`).join(',')}
-              onChange={(e) => {
-                const list = [...(e.target.files ?? [])];
-                e.target.value = '';
-                void addImages(list);
-              }}
-            />
-          </label>
-        </Box>
+        <ImagesPanel
+          id="pack-images"
+          hint={t('cardEditor.imagesHint', { kb: MAX_IMAGE_BYTES / 1024 })}
+          images={images}
+          onAdd={(files) => void addImages(files).then(setProblems)}
+          onRemove={removeImage}
+        />
       )}
 
       <SourceSync pack={pack} onSource={(importedFrom) => setMeta({ importedFrom })} onApply={(next) => setSubtopicsState(toEdit(next))} />

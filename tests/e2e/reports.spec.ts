@@ -31,7 +31,10 @@ test('a report from a quiz reaches the inbox, opens the question in the editor, 
 
   // The instructor finds it in the inbox (the navigation entry counts open reports).
   const instructor = await browser.newPage();
-  const github = await fakeGitHub(instructor, { [QUIZ_FILE]: readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8') });
+  const github = await fakeGitHub(instructor, {
+    [QUIZ_FILE]: readFileSync('tests/fixtures/content/quizzes/uml-clustering.md', 'utf8'),
+    'content/quizzes/images/uml-clustering/clusters.svg': readFileSync('tests/fixtures/content/quizzes/images/uml-clustering/clusters.svg', 'utf8'),
+  });
   await signIn(instructor, SEED.instructor.email, './#/reports');
   await expect(instructor.getByRole('navigation', { name: 'Main navigation' }).first().getByRole('link', { name: /Reports.*open report/ })).toBeVisible();
   const report = instructor.getByRole('article', { name: `Report by ${name}` });

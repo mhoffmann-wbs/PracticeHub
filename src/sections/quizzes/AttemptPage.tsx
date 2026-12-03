@@ -14,6 +14,7 @@ import { useLiveResults } from '../../data/liveSessions';
 import type { LiveResult } from '../../data/schemas';
 import { useSession } from '../../data/session';
 import { Card } from '../../ui/Card';
+import { MarkdownImages } from '../../ui/Markdown';
 import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
 import { ReportTarget } from '../reports/ReportButton';
@@ -23,6 +24,7 @@ import { CalibrationLine } from './Calibration';
 import { attemptReleased } from './AttemptList';
 import { QuizHeader } from './QuizHeader';
 import { catalogKeyLoader } from './sources';
+import { quizImages } from './images';
 import styles from './Quizzes.module.css';
 
 /** Review of a submitted attempt at a repo quiz (also after the quiz changed: removed questions are skipped). */
@@ -62,7 +64,11 @@ function AttemptView({ catalog, attemptId }: { catalog: Catalog; attemptId: stri
 
   if (state.status === 'loading') return <Skeleton lines={8} />;
   if (state.status === 'missing') return <NotFound />;
-  return <AttemptReview attempt={state.attempt} item={state.item} keyData={state.key} />;
+  return (
+    <MarkdownImages.Provider value={quizImages(state.item)}>
+      <AttemptReview attempt={state.attempt} item={state.item} keyData={state.key} />
+    </MarkdownImages.Provider>
+  );
 }
 
 function AttemptReview({ attempt, item, keyData }: { attempt: Attempt; item: QuizItem; keyData: QuizKey }) {

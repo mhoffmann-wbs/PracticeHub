@@ -6,7 +6,7 @@ import { NotFound } from '../../app/NotFound';
 import { RequireInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { WithCatalog } from '../../catalog/WithCatalog';
-import { IMAGES_DIR, isImagePath } from '../../content/cards/images';
+import { IMAGES_DIR, isImagePath } from '../../content/images';
 import type { Pack } from '../../content/cards/model';
 import type { SourceFile } from '../../content/contentType';
 import { parsePack } from '../../content/cards/parse';

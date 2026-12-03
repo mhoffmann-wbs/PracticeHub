@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { z } from 'zod';
 import { DEFAULT_NEW_PER_DAY, sanitizeCardId, type Card, type Pack, type PrepGrouping, type Subtopic } from '../cards/model.ts';
-import { IMAGES_DIR, isImageName } from '../cards/images.ts';
+import { IMAGES_DIR, isImageName } from '../images.ts';
 import { parsePack } from '../cards/parse.ts';
 import { serializePack } from '../cards/serialize.ts';
 import type { Issue } from '../issues.ts';

@@ -11,6 +11,8 @@ Answer on your own first. Choose "check each question" to see right away whether
 
 ## Which of the following can be done with unsupervised machine learning? {#q-5q6m .multi}
 
+![Three clusters of points](images/clusters.svg)
+
 - [x] Clustering data into groups
 - [x] Compressing/remapping a high dimensional dataset into fewer dimensions while preserving structure
 - [x] Identifying anomalies in the dataset

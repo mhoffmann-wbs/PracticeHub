@@ -23,12 +23,13 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
 import { FormError } from '../../ui/Field';
+import { Markdown, MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
+import { quizImages } from '../quizzes/images';
 import { useAction } from '../../ui/useAction';
 import { useNow } from '../../ui/useNow';
 import { QuestionView } from '../quizzes/player/QuestionView';
 import { InlineMarkdown } from '../quizzes/player/inputs';
-import { Markdown } from '../../ui/Markdown';
 import { ReportTarget } from '../reports/ReportButton';
 import { questionOf } from './hostScoring';
 import { LiveChart } from './LiveChart';
@@ -133,31 +134,33 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
   const shown = results.status === 'ready' ? results.data : {};
 
   return (
-    <div className={styles.student}>
-      <h1 className={styles.studentTitle}>
-        <Radio size={20} aria-hidden="true" /> {s.title}
-      </h1>
-      {team && (
-        <p className={styles.myTeam}>
-          <Users size={16} aria-hidden="true" /> {t('live.yourTeam')} <TeamTag team={team} />
-        </p>
-      )}
-      {s.phase === 'lobby' && (
-        <Card className={styles.waiting}>
-          <p className={styles.bigText}>{t('live.youreIn')}</p>
-          <p className={styles.muted}>{usesTeams(mode) && !team ? t('live.waitForTeams') : t('live.waitForStart')}</p>
-        </Card>
-      )}
-      {showsBoard(s) ? (
-        <StudentBoard session={s} team={team} />
-      ) : (
-        (s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') &&
-        q && <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} uid={uid} />
-      )}
-      {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} team={team} />}
-      {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}
-      {s.settings.qna && <QnaPanel sessionId={s.id} mode="student" uid={uid} canAsk={s.phase !== 'ended'} />}
-    </div>
+    <MarkdownImages.Provider value={quizImages(item.item)}>
+      <div className={styles.student}>
+        <h1 className={styles.studentTitle}>
+          <Radio size={20} aria-hidden="true" /> {s.title}
+        </h1>
+        {team && (
+          <p className={styles.myTeam}>
+            <Users size={16} aria-hidden="true" /> {t('live.yourTeam')} <TeamTag team={team} />
+          </p>
+        )}
+        {s.phase === 'lobby' && (
+          <Card className={styles.waiting}>
+            <p className={styles.bigText}>{t('live.youreIn')}</p>
+            <p className={styles.muted}>{usesTeams(mode) && !team ? t('live.waitForTeams') : t('live.waitForStart')}</p>
+          </Card>
+        )}
+        {showsBoard(s) ? (
+          <StudentBoard session={s} team={team} />
+        ) : (
+          (s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') &&
+          q && <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} uid={uid} />
+        )}
+        {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} team={team} />}
+        {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}
+        {s.settings.qna && <QnaPanel sessionId={s.id} mode="student" uid={uid} canAsk={s.phase !== 'ended'} />}
+      </div>
+    </MarkdownImages.Provider>
   );
 }
 

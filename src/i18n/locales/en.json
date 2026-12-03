@@ -639,7 +639,8 @@
     "orderHint": "Lower numbers come first.",
     "translationOf": "Translation of",
     "translationOfHint": "The same quiz in another language: lists show both as one card with a flag per language. Set the language above.",
-    "noTranslation": "Not a translation"
+    "noTranslation": "Not a translation",
+    "imagesHint": "Add images and show them in a question, an answer option or an explanation with ![description](images/name.png) (copy the line with the button). PNG, JPG, GIF, WebP or SVG, up to {{kb}} KB each. New images aren't kept in the draft: publish before you close the page."
   },
   "publish": {
     "title": "Publish as pull request",
@@ -1234,15 +1235,17 @@
     "needsFrontBack": "{{subtopic}}, card {{n}}: front and back are both needed.",
     "prNew": "New flashcard pack: {{title}}",
     "prUpdate": "Update flashcard pack: {{title}}",
-    "images": "Images",
-    "imagesHint": "Add images and show them on a card with ![description](images/name.png) (copy the line with the button). PNG, JPG, GIF, WebP or SVG, up to {{kb}} KB each. New images aren't kept in the draft: publish before you close the page.",
-    "addImages": "Add images",
-    "copyImage": "Copy the Markdown for {{name}}",
-    "removeImage": "Remove {{name}}",
-    "imageCopied": "Copied. Paste it into a card.",
+    "imagesHint": "Add images and show them on a card with ![description](images/name.png) (copy the line with the button). PNG, JPG, GIF, WebP or SVG, up to {{kb}} KB each. New images aren't kept in the draft: publish before you close the page."
+  },
+  "images": {
+    "title": "Images",
+    "add": "Add images",
+    "copy": "Copy the Markdown for {{name}}",
+    "remove": "Remove {{name}}",
+    "copied": "Copied. Paste it where the image should appear.",
     "copyFailed": "Copying didn't work. Type ![](images/name) instead.",
-    "imageType": "{{name}}: use a PNG, JPG, GIF, WebP or SVG file.",
-    "imageTooBig": "{{name}} is too large: images can be up to {{kb}} KB."
+    "type": "{{name}}: use a PNG, JPG, GIF, WebP or SVG file.",
+    "tooBig": "{{name}} is too large: images can be up to {{kb}} KB."
   },
   "cardSource": {
     "title": "Source",

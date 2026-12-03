@@ -5,7 +5,7 @@ import { blueprintTitles } from '../importers/blueprint';
 import { deckMarkdown, importDelimited, importHtmlDeck, importPrepJson, packFromZip, packToZip, parseDelimited, plainToMarkdown } from '../importers/cards';
 import { formatIssue } from '../issues';
 import { renderMarkdown } from '../../ui/renderMarkdown';
-import { imageName, imageRefs, MAX_IMAGE_BYTES } from './images';
+import { imageName, imageRefs, MAX_IMAGE_BYTES } from '../images';
 import { cardCount, cardsItemSchema } from './model';
 import { parsePack } from './parse';
 import { serializePack } from './serialize';

@@ -2,7 +2,7 @@ import { contentKey } from '../schema.ts';
 import type { ItemQuestion, KeyEntry, Quiz, QuizItem, QuizKey } from './model.ts';
 
 /** Splits a quiz into what the app downloads (no answers) and the answer key. */
-export function splitQuiz(quiz: Quiz, lang: 'en' | 'de'): { item: QuizItem; key: QuizKey } {
+export function splitQuiz(quiz: Quiz, lang: 'en' | 'de', images: readonly string[] = []): { item: QuizItem; key: QuizKey } {
   const key = contentKey('quiz', quiz.meta.id);
   const keys: Record<string, KeyEntry> = {};
   const questions: ItemQuestion[] = quiz.questions.map((q): ItemQuestion => {
@@ -49,6 +49,7 @@ export function splitQuiz(quiz: Quiz, lang: 'en' | 'de'): { item: QuizItem; key:
       passPercent: meta.passPercent,
       intro: quiz.intro,
       questions,
+      ...(images.length ? { images: [...images] } : {}),
     },
     key: { key, questions: keys },
   };

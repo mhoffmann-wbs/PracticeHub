@@ -1,5 +1,6 @@
 import { contentUrl } from '../../catalog/store';
 import type { CardsItem } from '../../content/cards/model';
+import { imageNameOf } from '../../content/images';
 import type { ImageResolver } from '../../ui/renderMarkdown';
 
 // A library pack's images (docs/plan/21-flashcard-images.md), published next to its JSON.
@@ -7,11 +8,7 @@ import type { ImageResolver } from '../../ui/renderMarkdown';
 /** Where the build publishes a library pack's image. */
 export const packImageUrl = (packId: string, name: string) => contentUrl(`cards/${packId}/images/${encodeURIComponent(name)}`);
 
-/** The name in "images/<name>" (or "./images/<name>"), if that's what `src` is. */
-export const imageNameOf = (src: string) => {
-  const match = /^(?:\.\/)?images\/([^/]+)$/.exec(src);
-  return match ? decodeURIComponent(match[1]!) : undefined;
-};
+export { imageNameOf };
 
 const resolvers = new WeakMap<CardsItem, ImageResolver>();
 
