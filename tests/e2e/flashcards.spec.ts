@@ -64,6 +64,27 @@ test('a pack shows its images, also when browsing', async ({ page }) => {
   await expect.poll(() => image.evaluate((img) => (img as unknown as { naturalWidth: number }).naturalWidth)).toBeGreaterThan(0);
 });
 
+test('a pack lists its cards with their answers, per subtopic or all of them', async ({ page }) => {
+  await signIn(page, SEED.student.email, './#/flashcards/sql-basics');
+  await page.getByRole('button', { name: 'Cards of Grouping' }).click();
+  await expect(page.getByRole('heading', { name: 'Grouping', level: 1 })).toBeVisible();
+  const cards = page.getByRole('main').getByRole('listitem');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('Which clause filters groups?');
+  await expect(page.getByText('HAVING, after the aggregation.')).toBeVisible();
+  // Without answers, each opens on its own.
+  await page.getByRole('checkbox', { name: 'Show answers' }).uncheck();
+  await expect(page.getByText('HAVING, after the aggregation.')).toBeHidden();
+  await cards.first().getByText('Show answer').click();
+  await expect(page.getByText('HAVING, after the aggregation.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Back to the pack' }).click();
+  await page.getByRole('button', { name: 'All cards' }).click();
+  await expect(page.getByRole('heading', { name: 'SQL basics', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Filtering rows/, level: 2 })).toBeVisible();
+  await expect(cards).toHaveCount(4);
+});
+
 test('a pack exports to Anki: notes in a deck per subtopic, with the images', async ({ page }) => {
   await signIn(page, SEED.student.email, './#/flashcards/sql-basics');
   const download = page.waitForEvent('download');

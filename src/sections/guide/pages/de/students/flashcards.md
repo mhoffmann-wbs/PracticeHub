@@ -8,7 +8,7 @@ Der Tab **Bibliothek** zeigt die Stapel, die deine Lehrkräfte veröffentlicht h
 
 ## Lernen
 
-Mit **Lernen** startest du eine Sitzung. Du siehst die Vorderseite einer Karte, überlegst dir die Antwort und drückst dann **Antwort zeigen**. So sieht eine Karte aus:
+Mit **Lernen** startest du eine Sitzung. Du siehst die Vorderseite einer Karte, überlegst dir die Antwort und drückst dann **Antwort zeigen**: Die Karte dreht sich um und zeigt die Frage noch einmal über der Antwort. So sieht eine Karte aus:
 
 ::example flashcard-front
 
@@ -25,6 +25,10 @@ In der Warteschlange stehen zuerst fällige, dann neue Karten. Pro Stapel gibt e
 ## Durchblättern
 
 Mit **Durchblättern** gehst du die Karten durch, ohne deinen Lernplan zu ändern. **Leertaste** dreht die Karte um, die Pfeiltasten blättern weiter. **Mischen** ändert die Reihenfolge, **Kenne ich** markiert eine Karte als bekannt, und **Bekannte Karten ausblenden** blendet diese aus.
+
+## Alle Karten als Liste
+
+**Alle Karten** listet alle Karten der gewählten Unterthemen auf, Frage und Antwort, ein Abschnitt pro Unterthema. **Karten** neben einem Unterthema listet nur dieses. Nimm den Haken bei **Antworten zeigen** weg, um dich selbst abzufragen: Jede Antwort öffnest du dann einzeln mit **Antwort zeigen**. Auch die Liste ändert deinen Lernplan nicht.
 
 ## Alles, was fällig ist
 

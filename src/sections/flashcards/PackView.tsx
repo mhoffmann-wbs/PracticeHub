@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { ArrowLeft, ArrowRight, BookOpen, Check, Eye, FlipHorizontal, GraduationCap, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Eye, FlipHorizontal, GraduationCap, List, Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -10,6 +10,8 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Checkbox } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
+import { CardList } from './CardList';
+import { FlipCard } from './FlipCard';
 import { packImages } from './images';
 import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
@@ -20,19 +22,24 @@ import type { ReviewStore } from './review';
 import { mixedQueue, newToday, packStats, preview, rate, RATINGS, studyQueue, type QueuedCard, type Rating } from './srs';
 import styles from './Flashcards.module.css';
 
-type Mode = 'overview' | 'study' | 'browse';
+type Mode = 'overview' | 'study' | 'browse' | 'list';
+const MODES: readonly Mode[] = ['study', 'browse', 'list'];
 
-/** A pack: overview with subtopic choice, spaced-repetition study, and browsing. The mode is in the URL. */
+/** A pack: overview with subtopic choice, spaced-repetition study, browsing and a list of the cards. The mode (and a listed subtopic) is in the URL. */
 export function PackView({ item, store, header }: { item: CardsItem; store: ReviewStore; header: ReactNode }) {
   const [params, setParams] = useSearchParams();
-  const mode: Mode = params.get('mode') === 'study' ? 'study' : params.get('mode') === 'browse' ? 'browse' : 'overview';
-  const setMode = (next: Mode) => setParams(next === 'overview' ? {} : { mode: next });
+  const mode = MODES.find((m) => m === params.get('mode')) ?? 'overview';
+  const setMode = (next: Mode, subtopic?: string) => setParams(next === 'overview' ? {} : { mode: next, ...(subtopic ? { subtopic } : {}) });
   const [selected, setSelected] = useSelection(item);
   const ids = useMemo(() => item.subtopics.filter((s) => selected.includes(s.id)).flatMap((s) => s.cards.map((c) => c.id)), [item, selected]);
 
   if (!store.loaded) return <Skeleton lines={6} height={20} />;
   if (mode === 'study') return <Study title={item.title} sources={[{ item, ids, store }]} onDone={() => setMode('overview')} />;
   if (mode === 'browse') return <Browse item={item} ids={ids} store={store} onDone={() => setMode('overview')} />;
+  if (mode === 'list') {
+    const one = item.subtopics.find((s) => s.id === params.get('subtopic'));
+    return <CardList item={item} subtopics={one ? [one.id] : selected} onDone={() => setMode('overview')} />;
+  }
   return (
     <>
       {header}
@@ -72,7 +79,7 @@ function Overview({
   store: ReviewStore;
   selected: string[];
   onSelect: (ids: string[]) => void;
-  onMode: (mode: Mode) => void;
+  onMode: (mode: Mode, subtopic?: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const now = useNow(30_000);
@@ -101,6 +108,9 @@ function Overview({
           </Button>
           <Button icon={<BookOpen size={18} />} disabled={!ids.length} onClick={() => onMode('browse')}>
             {t('cards.browse')}
+          </Button>
+          <Button icon={<List size={18} />} disabled={!ids.length} onClick={() => onMode('list')}>
+            {t('cards.list')}
           </Button>
         </div>
         <p className={styles.muted} role="status">
@@ -136,16 +146,20 @@ function Overview({
                   now,
                 );
                 return (
-                  <Checkbox
-                    key={s.id}
-                    checked={selected.includes(s.id)}
-                    onChange={(e) => onSelect(e.target.checked ? [...selected, s.id] : selected.filter((id) => id !== s.id))}
-                    label={
-                      <>
-                        {s.title} <span className={styles.muted}>{t('cards.subtopicCount', { learned: stats.learned, total: stats.total })}</span>
-                      </>
-                    }
-                  />
+                  <div key={s.id} className={styles.subtopicRow}>
+                    <Checkbox
+                      checked={selected.includes(s.id)}
+                      onChange={(e) => onSelect(e.target.checked ? [...selected, s.id] : selected.filter((id) => id !== s.id))}
+                      label={
+                        <>
+                          {s.title} <span className={styles.muted}>{t('cards.subtopicCount', { learned: stats.learned, total: stats.total })}</span>
+                        </>
+                      }
+                    />
+                    <Button size="s" variant="ghost" icon={<List size={16} />} aria-label={t('cards.listSubtopic', { subtopic: s.title })} onClick={() => onMode('list', s.id)}>
+                      {t('cards.listCards')}
+                    </Button>
+                  </div>
                 );
               })}
           </div>
@@ -258,17 +272,25 @@ export function Study({ title, sources, onDone, doneLabel }: { title: string; so
   return (
     <>
       {top}
-      <section className={styles.flashcard} aria-label={t('cards.card')} aria-live="polite">
-        <p className={styles.subtopicLabel}>{sources.length > 1 ? `${source!.item.title} · ${card.subtopic}` : card.subtopic}</p>
-        <div className={styles.front}>
-          <Markdown source={card.front} images={packImages(source!.item)} />
-        </div>
-        {flipped && (
-          <div className={styles.back}>
-            <Markdown source={card.back} images={packImages(source!.item)} />
+      <FlipCard
+        key={`${queued!.pack}:${id}`}
+        ariaLabel={t('cards.card')}
+        label={sources.length > 1 ? `${source!.item.title} · ${card.subtopic}` : card.subtopic}
+        flipped={flipped}
+        front={
+          <div className={styles.question}>
+            <Markdown source={card.front} images={packImages(source!.item)} />
           </div>
-        )}
-      </section>
+        }
+        back={
+          <>
+            <div className={styles.askedQuestion}>
+              <Markdown source={card.front} images={packImages(source!.item)} />
+            </div>
+            <Markdown source={card.back} images={packImages(source!.item)} />
+          </>
+        }
+      />
       {flipped && id && <ReportButton contentKey={source!.item.key} itemId={id} excerpt={card.front} />}
       {!flipped ? (
         <div className={styles.actions}>
@@ -377,12 +399,18 @@ function Browse({ item, ids, store, onDone }: { item: CardsItem; ids: string[]; 
         </Card>
       ) : (
         <>
-          <section className={styles.flashcard} aria-label={flipped ? t('cards.backSide') : t('cards.frontSide')} aria-live="polite">
-            <p className={styles.subtopicLabel}>{card.subtopic}</p>
-            <div className={flipped ? styles.backOnly : styles.front}>
-              <Markdown source={flipped ? card.back : card.front} images={packImages(item)} />
-            </div>
-          </section>
+          <FlipCard
+            key={id}
+            ariaLabel={flipped ? t('cards.backSide') : t('cards.frontSide')}
+            label={card.subtopic}
+            flipped={flipped}
+            front={
+              <div className={styles.question}>
+                <Markdown source={card.front} images={packImages(item)} />
+              </div>
+            }
+            back={<Markdown source={card.back} images={packImages(item)} />}
+          />
           <div className={styles.actions}>
             <Button icon={<FlipHorizontal size={18} />} aria-pressed={flipped} onClick={() => setFlipped((f) => !f)}>
               {flipped ? t('cards.showFront') : t('cards.showBack')}

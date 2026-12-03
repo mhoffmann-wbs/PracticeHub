@@ -8,6 +8,7 @@ import { EMPTY_SUMMARY } from '../../../data/progressSchemas';
 import { Button } from '../../../ui/Button';
 import { CodeEditor } from '../../../ui/CodeEditor';
 import { Markdown } from '../../../ui/Markdown';
+import { FlipCard } from '../../flashcards/FlipCard';
 import { formatInterval } from '../../flashcards/PackView';
 import { preview, RATINGS } from '../../flashcards/srs';
 import { BadgeList, GameStats } from '../../home/game';
@@ -50,19 +51,27 @@ function Flashcard({ flipped }: { flipped: boolean }) {
   const demo = useDemo();
   const [now] = useState(() => Date.now());
   const intervals = preview(undefined, now);
+  const question = demo.l({ en: 'Which clause filters groups after `GROUP BY`?', de: 'Welche Klausel filtert Gruppen nach `GROUP BY`?' });
   return (
     <>
-      <section className={cards.flashcard} aria-label={t('cards.card')}>
-        <p className={cards.subtopicLabel}>{demo.l({ en: 'Aggregation', de: 'Aggregation' })}</p>
-        <div className={cards.front}>
-          <Markdown source={demo.l({ en: 'Which clause filters groups after `GROUP BY`?', de: 'Welche Klausel filtert Gruppen nach `GROUP BY`?' })} />
-        </div>
-        {flipped && (
-          <div className={cards.back}>
-            <Markdown source={demo.l({ en: '`HAVING`, e.g. `HAVING COUNT(*) > 5`', de: '`HAVING`, z. B. `HAVING COUNT(*) > 5`' })} />
+      <FlipCard
+        ariaLabel={t('cards.card')}
+        label={demo.l({ en: 'Aggregation', de: 'Aggregation' })}
+        flipped={flipped}
+        front={
+          <div className={cards.question}>
+            <Markdown source={question} />
           </div>
-        )}
-      </section>
+        }
+        back={
+          <>
+            <div className={cards.askedQuestion}>
+              <Markdown source={question} />
+            </div>
+            <Markdown source={demo.l({ en: '`HAVING`, e.g. `HAVING COUNT(*) > 5`', de: '`HAVING`, z. B. `HAVING COUNT(*) > 5`' })} />
+          </>
+        }
+      />
       {flipped ? (
         <div className={cards.ratings} role="group" aria-label={t('cards.howWell')}>
           {RATINGS.map((r) => (

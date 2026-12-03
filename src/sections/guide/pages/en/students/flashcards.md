@@ -8,7 +8,7 @@ The **Library** tab lists the packs your instructors published, one per topic. E
 
 ## Studying
 
-Press **Study** to start a session. You see the front of a card, think of the answer, then press **Show answer**. Here is what a card looks like:
+Press **Study** to start a session. You see the front of a card, think of the answer, then press **Show answer**: the card turns over and shows the question again above the answer. Here is what a card looks like:
 
 ::example flashcard-front
 
@@ -25,6 +25,10 @@ The queue shows due cards first, then new cards. Each pack has a daily limit of 
 ## Browse mode
 
 **Browse** lets you flip through cards without affecting your schedule. Use **Space** to flip and the arrow keys to move on. **Shuffle** mixes the order, **I know this** marks a card as known, and **Hide cards I know** removes those from view.
+
+## All cards as a list
+
+**All cards** lists every card of the subtopics you chose, question and answer, one section per subtopic. **Cards** next to a subtopic lists only that subtopic. Untick **Show answers** to test yourself: each answer then opens on its own with **Show answer**. The list doesn't change your schedule either.
 
 ## Everything that is due
 

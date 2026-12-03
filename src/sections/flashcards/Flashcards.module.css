@@ -116,6 +116,13 @@
   margin-bottom: var(--space-4);
 }
 
+.subtopicRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .group h3 {
   margin: var(--space-3) 0 0;
   font-size: var(--text-m);
@@ -151,18 +158,50 @@
   cursor: pointer;
 }
 
-.flashcard {
-  display: block;
-  width: 100%;
-  min-height: 220px;
+/* A card that turns over (FlipCard): both faces in one grid cell, so it keeps its size. */
+.flip {
   margin: 0 0 var(--space-4);
+  perspective: 1600px;
+}
+
+.flipInner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.45s ease-in-out;
+}
+
+.flip[data-flipped] .flipInner {
+  transform: rotateY(180deg);
+}
+
+.face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: min(20rem, 55vh);
   padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-l);
   background: var(--surface);
   box-shadow: var(--shadow-1);
   color: var(--ink);
-  text-align: left;
+  backface-visibility: hidden;
+  /* The face turning away disappears for screen readers halfway through the turn, when it is edge on. */
+  transition: visibility 0s linear 0.225s;
+}
+
+.face[aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.faceBack {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipInner,
+  .face {
+    transition: none;
+  }
 }
 
 .subtopicLabel {
@@ -172,20 +211,16 @@
   font-size: var(--text-s);
 }
 
-.front {
-  display: block;
+.question {
   font-size: var(--text-l);
 }
 
-.back,
-.backOnly {
-  display: block;
-}
-
-.back {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 2px dashed var(--line);
+/* The question again above the answer, smaller. */
+.askedQuestion {
+  padding-bottom: var(--space-4);
+  border-bottom: 2px dashed var(--line);
+  margin-bottom: var(--space-4);
+  color: var(--muted);
 }
 
 .ratings {
@@ -548,4 +583,42 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: var(--text-s);
+}
+
+/* ---- Card list ---- */
+
+.listSubtopic h2 {
+  margin: var(--space-5) 0 var(--space-3);
+  font-size: var(--text-l);
+}
+
+.cardList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.listCard {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+
+.listQuestion {
+  font-weight: 600;
+}
+
+.listAnswer {
+  margin: var(--space-3) 0 var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--line);
+}
+
+.listAnswer summary {
+  color: var(--accent);
+  cursor: pointer;
 }
