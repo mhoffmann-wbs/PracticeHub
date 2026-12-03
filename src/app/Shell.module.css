@@ -359,3 +359,23 @@
     font-weight: 600;
   }
 }
+
+/* Printing (and the guide's PDF files): only the page itself. */
+@media print {
+  .layout {
+    display: block;
+    min-height: 0;
+  }
+
+  .skip,
+  .topBar,
+  .sideNav,
+  .bottomNav {
+    display: none;
+  }
+
+  .content {
+    max-width: none;
+    padding: 0;
+  }
+}

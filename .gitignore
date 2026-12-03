@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# The guide's PDF files, rendered by scripts/guidePdf.ts (the deploy workflow does it before the build)
+public/guide/
 *.tsbuildinfo
 .DS_Store
 coverage/

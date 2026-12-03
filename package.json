@@ -11,6 +11,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
+    "guide:pdf": "node scripts/guidePdf.ts",
     "test:e2e": "node scripts/rules.ts build --test && firebase emulators:exec --config firebase.test.json --only auth,firestore \"playwright test\"",
     "content:check": "node scripts/content.ts check",
     "content:ids": "node scripts/content.ts ids",

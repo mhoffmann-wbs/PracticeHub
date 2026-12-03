@@ -26,7 +26,7 @@ You can **Create an account** at any time and keep your progress. See [Your acco
 - The main places are Home, [Quizzes](#/quizzes), [Flashcards](#/flashcards), Warmups, [Material](#/material) and [Progress](#/progress).
 - **Search** in the top bar looks through quizzes, cards, warmups and material. See [Material, topics and search](#/guide/students/material).
 - The top bar also switches the language (English or Deutsch) and the theme (system, light or dark).
-- The help button in the top bar opens this guide. You don't need to be signed in to read it.
+- The help button in the top bar opens this guide. You don't need to be signed in to read it, and the **PDF** button on a tutorial's card downloads all of it as one file.
 
 ## Installing the app
 

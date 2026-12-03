@@ -1818,7 +1818,8 @@
     "contents": "Contents",
     "pager": "Previous and next page",
     "example": "Example",
-    "exampleMissing": "This example is not available."
+    "exampleMissing": "This example is not available.",
+    "downloadPdf": "Download as PDF"
   },
   "tasks": {
     "title": "Assignments",

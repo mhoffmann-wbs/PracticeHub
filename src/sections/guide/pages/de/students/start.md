@@ -26,7 +26,7 @@ Du kannst jederzeit ein **Konto erstellen** und deinen Fortschritt behalten. Sie
 - Die wichtigsten Bereiche sind Start, [Quizze](#/quizzes), [Karteikarten](#/flashcards), Warm-ups, [Material](#/material) und [Fortschritt](#/progress).
 - Die **Suche** in der oberen Leiste durchsucht Quizze, Karten, Warm-ups und Material. Siehe [Material, Themen und Suche](#/guide/students/material).
 - In der oberen Leiste wechselst du auch die Sprache (English oder Deutsch) und das Design (System, hell oder dunkel).
-- Der Hilfe-Button in der oberen Leiste öffnet diese Anleitung. Zum Lesen musst du nicht angemeldet sein.
+- Der Hilfe-Button in der oberen Leiste öffnet diese Anleitung. Zum Lesen musst du nicht angemeldet sein, und der Button **PDF** auf der Karte eines Tutorials lädt es komplett als eine Datei herunter.
 
 ## App installieren
 

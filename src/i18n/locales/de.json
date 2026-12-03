@@ -1818,7 +1818,8 @@
     "contents": "Inhalt",
     "pager": "Vorherige und nächste Seite",
     "example": "Beispiel",
-    "exampleMissing": "Dieses Beispiel ist nicht verfügbar."
+    "exampleMissing": "Dieses Beispiel ist nicht verfügbar.",
+    "downloadPdf": "Als PDF herunterladen"
   },
   "tasks": {
     "title": "Aufgaben",

@@ -124,3 +124,10 @@ textarea {
   color: var(--ink);
   font-weight: 600;
 }
+
+/* Paper is white; surfaces and frames keep their colours. */
+@media print {
+  body {
+    background: var(--surface);
+  }
+}

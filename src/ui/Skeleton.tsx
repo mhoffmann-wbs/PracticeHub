@@ -8,7 +8,7 @@ export interface SkeletonProps {
 
 export function Skeleton({ lines = 1, height = 14 }: SkeletonProps) {
   return (
-    <div className={styles.group} aria-hidden="true">
+    <div className={styles.group} aria-hidden="true" data-skeleton>
       {Array.from({ length: lines }, (_, i) => (
         <div key={i} className={styles.line} style={{ height, width: lines > 1 && i === lines - 1 ? '60%' : '100%' }} />
       ))}

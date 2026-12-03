@@ -23,6 +23,7 @@ npx playwright install chromium        # once, before the first e2e run
 npm run content:check                  # validate content/ (file:line errors); CI runs it
 npm run content:ids                    # add missing ids to content files in place
 npm run import:mentimeter -- export.xlsx content/quizzes/x.md --title "Title" --strip-hints   # Mentimeter export → quiz file
+npm run guide:pdf                      # render the guide as PDF files into public/guide/ (not committed; deploy runs it before the build)
 node scripts/icons.ts                  # re-render public/icons/ from public/favicon.svg (commit the PNGs)
 npm run signaling                      # local signalling relay for voice/video/chat; then VITE_SIGNALING_URLS=ws://127.0.0.1:8787 npm run dev
 npm run rules:build                    # regenerate firestore.rules after editing scripts/rules/firestore.rules.tmpl or content/instructors.yml (commit it)

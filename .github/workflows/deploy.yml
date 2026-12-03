@@ -35,6 +35,9 @@ jobs:
       - run: npm run lint
       - run: npm run content:check
       - run: npm test
+      # The guide as PDF files (public/guide/), linked from the guide page.
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/guidePdf.ts --site https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
       # Served at https://<owner>.github.io/<repo>/, so the base path follows the repo name.
       # Without the Firebase variables the site runs without accounts (content only).
       - run: npm run build

@@ -7,6 +7,10 @@ test('the guide is open without an account and shows rendered examples', async (
   await expect(page.getByRole('heading', { name: 'Guide', level: 1 })).toBeVisible();
   await expect(page).toHaveTitle('Guide · PracticeHub');
   await expect(page.getByRole('heading', { name: 'For students' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download as PDF' })).toHaveAttribute('href', '/PracticeHub/guide/practicehub-guide-students-en.pdf');
+  await page.goto('./#/guide/students/print');
+  await expect(page.getByRole('heading', { name: 'For students', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Getting started/, level: 2 })).toBeVisible();
   // The instructors' tutorial is only for instructors.
   await expect(page.getByRole('heading', { name: 'For instructors' })).toHaveCount(0);
   await page.goto('./#/guide/instructors/start');

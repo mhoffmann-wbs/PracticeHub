@@ -6,6 +6,7 @@ import { sections } from '../../app/sections';
 import i18n, { LANGUAGES } from '../../i18n';
 import { EXAMPLE_MODULES, EXAMPLES, loadExamples } from './examples';
 import { AUDIENCES, GUIDE, loadPage, pageFiles, pagePath } from './pages';
+import { PDF_AUDIENCES, PDF_LANGUAGES } from './pdf';
 import { guideLinks, parseGuidePage } from './parse';
 
 // The tutorials must keep up with the app (docs/plan/33-tutorials.md): every page in both
@@ -54,6 +55,11 @@ describe('tutorials', () => {
       const english = all.find((p) => p.lang === 'en' && p.audience === page.audience && p.id === page.id)!;
       expect(exampleIds(page.text), `${where}: examples as in English`).toEqual(exampleIds(english.text));
     }
+  });
+
+  it('are rendered as PDF files for every audience and language', () => {
+    expect(PDF_AUDIENCES).toEqual(AUDIENCES);
+    expect(PDF_LANGUAGES).toEqual(LANGUAGES);
   });
 
   it('describe every section of the app', () => {

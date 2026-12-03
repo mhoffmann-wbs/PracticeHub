@@ -43,8 +43,11 @@ export function precacheFiles(chunks: readonly ChunkInfo[], modules: readonly Re
   return [...files].sort();
 }
 
+/** Public files except the guide's PDFs (public/guide/, scripts/guidePdf.ts): too big to keep for offline use. */
 function publicFiles(dir: string, base = dir): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? publicFiles(join(dir, e.name), base) : [relative(base, join(dir, e.name)).replaceAll('\\', '/')]));
+  return readdirSync(dir, { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory() ? publicFiles(join(dir, e.name), base) : [relative(base, join(dir, e.name)).replaceAll('\\', '/')]))
+    .filter((file) => !file.endsWith('.pdf'));
 }
 
 export function pwaPlugin(): Plugin {
