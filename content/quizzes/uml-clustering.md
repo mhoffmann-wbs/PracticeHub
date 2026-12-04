@@ -1,6 +1,6 @@
 ---
 id: uml-clustering
-title: UML clustering
+title: "UML: full recap"
 description: What unsupervised learning can do, scaling, KMeans, PCA and t-SNE, DBSCAN and hierarchical clustering.
 courses: [data-science, data-analytics]
 topics: [machine-learning, unsupervised-learning, clustering, scaling, dimensionality-reduction]
@@ -8,10 +8,7 @@ lang: en
 set: unsupervised-ml
 order: 9
 visibility: hidden
-authors: [mhoffmann-wbs]
 ---
-
-Answer on your own first. Choose "check each question" to see right away whether you were right.
 
 ## Which of the following can be done with unsupervised machine learning? {#q-5q6m .multi}
 
@@ -134,10 +131,10 @@ Answer on your own first. Choose "check each question" to see right away whether
 
 ## Which of the following are essential hyperparameters of DBSCAN? {#q-94jk .multi}
 
-- [x] esp (epsilon), which controls the radius within which data are considered neighbors
-- [ ] n_clusters, which controls the number of clusters
-- [ ] perplexity, which controls whether local or global structure is prioritized more
-- [x] min_samples which sets a limit on how small the clusters can be
+- [x] `eps` (epsilon), which controls the radius within which data are considered neighbors
+- [ ] `n_clusters`, which controls the number of clusters
+- [ ] `perplexity`, which controls whether local or global structure is prioritized more
+- [x] `min_samples` which sets a limit on how small the clusters can be
 
 ## How can you compare the performance of KMeans and DBSCAN when clustering songs into playlists? {#q-0ybr .single}
 

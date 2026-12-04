@@ -12,6 +12,7 @@ export const quizzesSection: Section = {
     { path: 'mine/:quizId/edit', lazy: async () => ({ Component: (await import('./editor/EditorPage')).EditorPage }) },
     { path: 'repo/new', lazy: async () => ({ Component: (await import('./editor/EditorPage')).RepoNewQuizPage }) },
     { path: ':id/edit', lazy: async () => ({ Component: (await import('./editor/EditorPage')).RepoEditQuizPage }) },
+    { path: ':id/copy', lazy: async () => ({ Component: (await import('./editor/EditorPage')).RepoCopyQuizPage }) },
     { path: 'shared/:data', lazy: async () => ({ Component: (await import('./SharedQuizPage')).SharedQuizPage }) },
     { path: 'attempts/:attemptId', lazy: async () => ({ Component: (await import('./AttemptPage')).AttemptPage }) },
     { path: ':id', lazy: async () => ({ Component: (await import('./CatalogQuizPage')).CatalogQuizPage }) },

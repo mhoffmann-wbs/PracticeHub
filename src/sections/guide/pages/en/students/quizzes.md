@@ -34,7 +34,7 @@ An instructor can share a quiz with your batch as a timed quiz. It appears on [H
 
 ## Your own quizzes
 
-Open **My quizzes** and choose **New quiz** to make one with the editor. It is saved in this browser, and your results stay there too. **Edit**, **Delete** or download it as a `.md` file.
+Open **My quizzes** and choose **New quiz** to make one with the editor. It is saved in this browser, and your results stay there too. **Edit**, **Delete** or download it as a `.md` file. **Copy** starts a new quiz from it.
 
 - **Share** gives you a link. Anyone with it can play the quiz and **Save to my quizzes**; nothing is uploaded, because the quiz is inside the link. Link and file contain the answers. Very long links may be cut off by some apps; send the file instead.
 - **Import** takes a Mentimeter results export (.xlsx) or a quiz file (.md). It opens in the editor so you can check it first.

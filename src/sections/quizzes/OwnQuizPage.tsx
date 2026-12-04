@@ -1,4 +1,4 @@
-import { Download, GitPullRequest, Pencil, Share2 } from 'lucide-react';
+import { Copy, Download, GitPullRequest, Pencil, Share2 } from 'lucide-react';
 import { InstructorOnly } from '../../app/RequireInstructor';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { NotFound } from '../../app/NotFound';
 import { usePageTitle } from '../../app/usePageTitle';
 import { Button } from '../../ui/Button';
 import { AttemptList } from './AttemptList';
+import { copySource } from './editor/drafts';
 import { getMyQuiz, loadMyResults, saveMyResult } from './local';
 import { QuizRunner } from './player/QuizRunner';
 import { QuizHeader } from './QuizHeader';
@@ -36,6 +37,7 @@ export function OwnQuizPage() {
     );
   }
   const { quiz, parsed } = loaded;
+  const copyOwn = () => navigate('/quizzes/mine/new', { state: { source: copySource(stored.source, (title) => t('editor.copyOf', { title })) } });
 
   const header = (
     <>
@@ -46,6 +48,9 @@ export function OwnQuizPage() {
           <>
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/quizzes/mine/${quizId}/edit`)}>
               {t('quiz.edit')}
+            </Button>
+            <Button size="s" icon={<Copy size={16} />} onClick={copyOwn}>
+              {t('quiz.copy')}
             </Button>
             <Button size="s" icon={<Share2 size={16} />} onClick={() => setSharing(true)}>
               {t('quiz.share')}

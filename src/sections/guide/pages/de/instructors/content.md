@@ -12,7 +12,7 @@ Alle Übungsinhalte liegen als Dateien im Ordner `content/` des GitHub-Repositor
 - **Neues Warm-up**: Angaben als Formular, Aufgaben als Markdown und **Lösungen prüfen**, was jede Lösung auf dem Datensatz in deinem Browser ausführt. **Set** funktioniert wie bei Quizzen (mit **Neues Set**); **Reihe** verlinkt Warm-ups, die aufeinander folgen, und **Position in der Reihe oder im Set** ordnet sie.
 - **Neuer Datensatz**: siehe [Importieren](#/guide/instructors/importing).
 
-Um bestehende Inhalte zu ändern, öffne sie und nutze den Bearbeiten-Button.
+Um bestehende Inhalte zu ändern, öffne sie und nutze den Bearbeiten-Button. Um ein neues Quiz aus einem bestehenden zu beginnen, öffne das Quiz und wähle **Kopieren**: Der Editor öffnet ein neues Bibliotheks-Quiz mit dessen Fragen, Einstellungen und Bildern, betitelt „Kopie von …“. Gib ihm einen eigenen Titel (der Dateiname folgt ihm) und veröffentliche es wie jedes neue Quiz.
 
 ## Entwürfe
 

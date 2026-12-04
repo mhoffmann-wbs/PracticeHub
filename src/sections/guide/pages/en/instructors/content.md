@@ -12,7 +12,7 @@ Open [Publishing](#/publishing). Under **Create** you find the editors for libra
 - **New warmup**: details as a form, tasks as Markdown, and **Check solutions**, which runs every solution on the dataset in your browser. **Set** works as for quizzes (with **New set**); **Series** links warmups that follow each other, and **Position in the series or set** orders them.
 - **New dataset**: see [Importing](#/guide/instructors/importing).
 
-To change existing content, open it and use its edit button.
+To change existing content, open it and use its edit button. To start a new quiz from an existing one, open the quiz and choose **Copy**: the editor opens a new library quiz with its questions, settings and images, titled "Copy of …". Give it its own title (the file name follows it) and publish it like any new quiz.
 
 ## Drafts
 

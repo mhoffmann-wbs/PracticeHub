@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { GitPullRequest, Plus, Save, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { NotFound } from '../../../app/NotFound';
@@ -18,7 +18,7 @@ import { serializeQuiz } from '../../../content/quiz/serialize';
 import type { Catalog, CatalogEntry } from '../../../content/schema';
 import type { ContentSet, Topic } from '../../../content/vocabSchema';
 import type { FileChange, GitHub } from '../../../publish/github';
-import { imageChanges, ImagesPanel, useEditImages, useImagesOnMain } from '../../../publish/ImagesPanel';
+import { imageChanges, imageObjectUrl, ImagesPanel, useEditImages, useImagesOnMain } from '../../../publish/ImagesPanel';
 import { PublishDialog } from '../../../publish/PublishDialog';
 import { ConnectGitHub, GitHubLoadError, NewSetForm, NewTopicForm, useGitHubFile, useReportLink, useRevealItem } from '../../../publish/editorParts';
 import { quizChanges } from '../../../publish/summary';
@@ -33,7 +33,7 @@ import { QuizFileImport } from '../ImportPage';
 import { getMyQuiz, saveMyQuiz } from '../local';
 import { quizImageUrl } from '../images';
 import { QuizHeader } from '../QuizHeader';
-import { emptyQuiz, idFromTitle, newQuestion } from './drafts';
+import { copySource, emptyQuiz, idFromTitle, newQuestion } from './drafts';
 import styles from './Editor.module.css';
 import { QuestionEditor } from './QuestionEditor';
 
@@ -50,6 +50,8 @@ type Target =
       promoted?: boolean;
       /** The names of the quiz's images on main (quizzes/images/<id>/). */
       images?: string[];
+      /** A copy of a library quiz: its id, and its images, published again under the new id. */
+      copyOf?: { id: string; images: { name: string; bytes: Uint8Array }[] };
     };
 
 /** Own quizzes: /quizzes/mine/new (optionally with an imported draft) and /quizzes/mine/:id/edit. */
@@ -97,17 +99,64 @@ export function RepoEditQuizPage() {
   );
 }
 
-function LoadFromGitHub({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry }) {
+/** Instructors: a new library quiz started from a copy of another (/quizzes/:id/copy). */
+export function RepoCopyQuizPage() {
+  const { id } = useParams();
+  return (
+    <RequireInstructor>
+      <WithCatalog>
+        {(catalog) => {
+          const entry = catalog.entries.find((e) => e.type === 'quiz' && e.id === id);
+          return entry?.source ? <LoadFromGitHub key={entry.id} catalog={catalog} entry={entry} copy /> : <NotFound />;
+        }}
+      </WithCatalog>
+    </RequireInstructor>
+  );
+}
+
+function LoadFromGitHub({ catalog, entry, copy = false }: { catalog: Catalog; entry: CatalogEntry; copy?: boolean }) {
   const { t } = useTranslation();
   const path = `content/${entry.source}`;
   const file = useGitHubFile(path);
   const imagesDir = `content/${quizImagesDir(entry.id)}`;
   const images = useImagesOnMain(imagesDir);
-  if (file.status === 'connect') return <ConnectGitHub title={t('editor.editLibraryTitle')} publisher={file.publisher} />;
+  const copied = useCopiedImages(entry.id, copy && Array.isArray(images) ? images : undefined);
+  const title = copy ? t('editor.newLibraryTitle') : t('editor.editLibraryTitle');
+  const text = file.status === 'ready' ? file.text : undefined;
+  const source = useMemo(() => (copy && text !== undefined ? copySource(text, (title) => t('editor.copyOf', { title })) : text), [copy, text, t]);
+  if (file.status === 'connect') return <ConnectGitHub title={title} publisher={file.publisher} />;
   if (file.status === 'error') return <GitHubLoadError path={path} error={file.error} retry={file.retry} />;
   if (images && !Array.isArray(images)) return <GitHubLoadError path={imagesDir} error={images.error} retry={images.retry} />;
-  if (file.status === 'loading' || images === undefined) return <Skeleton lines={8} />;
+  if (copied && !Array.isArray(copied)) return <GitHubLoadError path={imagesDir} error={copied.error} retry={copied.retry} />;
+  if (file.status === 'loading' || images === undefined || (copy && copied === undefined)) return <Skeleton lines={8} />;
+  if (copy) return <QuizEditor catalog={catalog} target={{ kind: 'repo', copyOf: { id: entry.id, images: copied as { name: string; bytes: Uint8Array }[] } }} source={source} warnings={[]} />;
   return <QuizEditor catalog={catalog} target={{ kind: 'repo', path, sha: file.sha, images }} source={file.text} warnings={[]} />;
+}
+
+/** The bytes of a library quiz's images (as published), for a copy that publishes them again. */
+function useCopiedImages(quizId: string, names: string[] | undefined) {
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; value: { name: string; bytes: Uint8Array }[] | { error: unknown } }>();
+  const key = names && `${quizId} ${names.join('/')} ${attempt}`;
+  useEffect(() => {
+    if (!names || !key) return;
+    let cancelled = false;
+    Promise.all(
+      names.map(async (name) => {
+        const response = await fetch(quizImageUrl(quizId, name));
+        if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
+        return { name, bytes: new Uint8Array(await response.arrayBuffer()) };
+      }),
+    ).then(
+      (value) => !cancelled && setResult({ key, value }),
+      (error: unknown) => !cancelled && setResult({ key, value: { error } }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [quizId, names, key]);
+  if (!key || result?.key !== key) return undefined;
+  return Array.isArray(result.value) ? result.value : { error: result.value.error, retry: () => setAttempt((n) => n + 1) };
 }
 
 interface QuizEditorProps {
@@ -157,7 +206,10 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
   const [publishing, setPublishing] = useState<{ text: string; quiz: Quiz }>();
   const onMain = repo ? (target.images ?? []) : [];
   const loadedId = initial.quiz?.meta.id ?? '';
-  const images = useEditImages(() => onMain.map((name) => ({ name, url: quizImageUrl(loadedId, name) })));
+  const images = useEditImages(() => [
+    ...onMain.map((name) => ({ name, url: quizImageUrl(loadedId, name) })),
+    ...(repo && target.copyOf ? target.copyOf.images.map(({ name, bytes }) => ({ name, bytes, url: imageObjectUrl(name, bytes) })) : []),
+  ]);
 
   const pageTitle = repo ? (editing ? t('editor.editLibraryTitle') : t('editor.newLibraryTitle')) : editing ? t('editor.editTitle') : t('editor.newTitle');
   usePageTitle(pageTitle);
@@ -167,7 +219,7 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
   const currentText = view === 'form' && quiz ? serializeQuiz(withId(quiz)) : text;
   // The quiz as loaded, in the editor's own format (hand-written files may be formatted differently).
   const [pristine] = useState(() => (initial.quiz ? serializeQuiz(withId(initial.quiz)) : initial.text));
-  const draft = useDraft(repo ? `quiz:${target.path ?? 'new'}` : `own:${target.kind === 'own' ? (target.quizId ?? 'new') : ''}`, currentText, pristine);
+  const draft = useDraft(repo ? `quiz:${target.path ?? (target.copyOf ? `copy:${target.copyOf.id}` : 'new')}` : `own:${target.kind === 'own' ? (target.quizId ?? 'new') : ''}`, currentText, pristine);
 
   const load = (next: string) => {
     const parsed = parseQuiz(next, 'quiz.md', { draft: true });
@@ -229,6 +281,7 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
     const files: FileChange[] = [{ path, content: serializeQuiz(quizFile) }, ...imaged.files];
     const changes = [...quizChanges(original, final), ...imaged.changes];
     if (promoted) changes.push('Started from a quiz a student shared as a link.');
+    if (repo && target.copyOf) changes.push(`Started from a copy of ${target.copyOf.id}.`);
     if (newTopics.length) {
       const topics = await github.getFile('content/topics.yml');
       files.push({ path: 'content/topics.yml', content: topicsYamlAppend(topics?.text ?? '', newTopics) });

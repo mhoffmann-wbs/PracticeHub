@@ -540,6 +540,7 @@
     "pause": "Pause",
     "skip": "Überspringen",
     "publishToLibrary": "In der Bibliothek veröffentlichen",
+    "copy": "Kopieren",
     "newLibraryQuiz": "Neues Bibliotheks-Quiz",
     "addToLibrary": "Zur Bibliothek hinzufügen …",
     "shareLibraryNote": "Ein gutes Quiz gebaut? Schick den Link deiner Lehrkraft: Sie kann es für alle in die Bibliothek aufnehmen."
@@ -611,6 +612,7 @@
     "repoHint": "Bibliotheksinhalt: Veröffentlichen öffnet einen Pull Request auf GitHub; nach dem Mergen ist er live.",
     "editLibraryTitle": "Bibliotheks-Quiz bearbeiten",
     "newLibraryTitle": "Neues Bibliotheks-Quiz",
+    "copyOf": "Kopie von {{title}}",
     "draftFound": "Du hast unveröffentlichte Änderungen vom {{date}}.",
     "restoreDraft": "Wiederherstellen",
     "discardDraft": "Verwerfen",

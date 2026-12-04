@@ -540,6 +540,7 @@
     "pause": "Pause",
     "skip": "Skip",
     "publishToLibrary": "Publish to library",
+    "copy": "Copy",
     "newLibraryQuiz": "New library quiz",
     "addToLibrary": "Add to the library…",
     "shareLibraryNote": "Made a good one? Send the link to your instructor: they can add it to the library for everyone."
@@ -611,6 +612,7 @@
     "repoHint": "Library content: publishing opens a pull request on GitHub; it goes live after it is merged.",
     "editLibraryTitle": "Edit library quiz",
     "newLibraryTitle": "New library quiz",
+    "copyOf": "Copy of {{title}}",
     "draftFound": "You have unpublished changes from {{date}}.",
     "restoreDraft": "Restore",
     "discardDraft": "Discard",

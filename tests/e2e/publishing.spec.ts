@@ -80,6 +80,27 @@ test('adding an image to a library quiz publishes it with the quiz', async ({ pa
   expect(github.recorded.pulls[0]!.body).toContain('New image(s): venn-diagram.png.');
 });
 
+test('copying a library quiz starts a new quiz with its questions and images', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles());
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering');
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+
+  const title = page.getByLabel('Title', { exact: true });
+  await expect(title).toHaveValue('Copy of Unsupervised learning and clustering');
+  await expect(page.getByRole('region', { name: 'Images' }).getByText('images/clusters.svg')).toBeVisible();
+  await title.fill('Clustering practice');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+
+  expect(github.recorded.trees[0]!.map((f) => f.path)).toEqual(['content/quizzes/clustering-practice.md', 'content/quizzes/images/clustering-practice/clusters.svg']);
+  const file = github.recorded.blobs.find((b) => b.startsWith('---'))!;
+  expect(file).toContain('id: clustering-practice');
+  expect(file).toContain(`authors: [${SEED.instructor.githubName}]`);
+  expect(file.split('\n').filter((l) => l.startsWith('## ')).length).toBe(quizText().split('\n').filter((l) => l.startsWith('## ')).length);
+  expect(github.recorded.pulls[0]!.body).toContain('Started from a copy of uml-clustering.');
+});
+
 test('a new material page with a new topic goes into one pull request', async ({ page }) => {
   const topics = readFileSync('tests/fixtures/content/topics.yml', 'utf8');
   const github = await fakeGitHub(page, { 'content/topics.yml': topics });

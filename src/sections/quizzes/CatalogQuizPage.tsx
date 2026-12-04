@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Pencil } from 'lucide-react';
+import { Copy, ExternalLink, Pencil } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { InstructorOnly } from '../../app/RequireInstructor';
 import { repoUrl, REPO } from '../../publish/config';
@@ -73,6 +73,9 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
           <InstructorOnly>
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/quizzes/${entry.id}/edit`)}>
               {t('quiz.edit')}
+            </Button>
+            <Button size="s" icon={<Copy size={16} />} onClick={() => navigate(`/quizzes/${entry.id}/copy`)}>
+              {t('quiz.copy')}
             </Button>
             {item.status === 'ready' && <StartLiveButton item={item.item} />}
             {entry.source && (

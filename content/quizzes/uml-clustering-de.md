@@ -1,6 +1,6 @@
 ---
 id: uml-clustering-de
-title: UML Clustering
+title: "UML: komplette Wiederholung"
 description: Was unüberwachtes Lernen kann, Skalierung, KMeans, PCA und t-SNE, DBSCAN und hierarchisches Clustering.
 courses: [data-science, data-analytics]
 topics: [machine-learning, unsupervised-learning, clustering, scaling, dimensionality-reduction]
@@ -10,8 +10,6 @@ set: unsupervised-ml
 order: 9
 visibility: hidden
 ---
-
-Beantworte die Fragen zuerst selbst. Wähle „Jede Frage prüfen“, um gleich zu sehen, ob du richtig lagst.
 
 ## Was lässt sich mit unüberwachtem maschinellem Lernen machen? {#q-5q6m .multi}
 
@@ -134,7 +132,7 @@ Beantworte die Fragen zuerst selbst. Wähle „Jede Frage prüfen“, um gleich 
 
 ## Welche der folgenden Parameter sind wesentliche Hyperparameter von DBSCAN? {#q-94jk .multi}
 
-- [x] `esp` (Epsilon), das den Radius festlegt, in dem Daten als Nachbarn gelten
+- [x] `eps` (Epsilon), das den Radius festlegt, in dem Daten als Nachbarn gelten
 - [ ] `n_clusters`, das die Anzahl der Cluster festlegt
 - [ ] `perplexity`, das festlegt, ob lokale oder globale Struktur stärker gewichtet wird
 - [x] `min_samples`, das eine Untergrenze dafür setzt, wie klein die Cluster sein dürfen

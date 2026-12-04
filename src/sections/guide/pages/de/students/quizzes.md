@@ -34,7 +34,7 @@ Eine Lehrkraft kann ein Quiz als Zeitquiz mit deinem Batch teilen. Es erscheint 
 
 ## Eigene Quizze
 
-Öffne **Meine Quizze** und wähle **Neues Quiz**, um mit dem Editor eins zu erstellen. Es wird in diesem Browser gespeichert, und deine Ergebnisse bleiben ebenfalls dort. Du kannst es **Bearbeiten**, **Löschen** oder als `.md`-Datei herunterladen.
+Öffne **Meine Quizze** und wähle **Neues Quiz**, um mit dem Editor eins zu erstellen. Es wird in diesem Browser gespeichert, und deine Ergebnisse bleiben ebenfalls dort. Du kannst es **Bearbeiten**, **Löschen** oder als `.md`-Datei herunterladen. **Kopieren** beginnt ein neues Quiz auf seiner Grundlage.
 
 - **Teilen** gibt dir einen Link. Alle mit dem Link können das Quiz spielen und **In meinen Quizzen speichern**; es wird nichts hochgeladen, denn das Quiz steckt im Link. Link und Datei enthalten die Antworten. Sehr lange Links schneiden manche Apps ab; schick dann die Datei.
 - **Importieren** nimmt einen Mentimeter-Ergebnisexport (.xlsx) oder eine Quiz-Datei (.md). Sie öffnet sich im Editor, damit du sie vorher prüfen kannst.
