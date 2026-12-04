@@ -56,3 +56,9 @@
 - id: ensemble-methods
   name: { en: Ensemble methods, de: Ensemble-Methoden }
   courses: [data-science]
+- id: ab-testing
+  name: { en: A/B testing, de: A/B-Tests }
+  courses: [data-science, data-analytics]
+- id: time-series
+  name: { en: Time series, de: Zeitreihen }
+  courses: [data-science, data-analytics]

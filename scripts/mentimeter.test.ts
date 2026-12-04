@@ -76,4 +76,20 @@ describe('Mentimeter import', () => {
     });
     expect(quiz.questions.map((q) => 'options' in q && q.options.map((o) => o.text))).toEqual([['A', 'B'], ['C', 'D']]);
   });
+
+  it('keeps the correct mark when two choices read the same, and warns', () => {
+    const { quiz, warnings } = importMentimeter({
+      'Session 1': [
+        ['Question 1'],
+        ['Type', 'quiz'],
+        ['Question', 'Which number is written in scientific notation?'],
+        ['Choices', 'Votes', 'Correct answer'],
+        ['0b11', '1', 'False'],
+        ['3000', '0', 'False'],
+        ['3000', '4', 'True'],
+      ],
+    });
+    expect(quiz.questions[0]).toMatchObject({ type: 'single', options: [{ text: '0b11', correct: false }, { text: '3000', correct: true }] });
+    expect(warnings).toEqual([expect.stringContaining('two choices read "3000"')]);
+  });
 });

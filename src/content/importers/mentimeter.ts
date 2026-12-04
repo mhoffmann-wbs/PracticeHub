@@ -95,10 +95,22 @@ export function importMentimeter(sheets: Record<string, Rows>, options: Mentimet
       // `quiz` is Mentimeter's competition question: choices with exactly one correct answer.
       case 'quiz':
       case 'choices': {
-        const seen = new Set<string>();
-        const opts = block.choices
-          .filter((c) => c.text && !seen.has(optionId(c.text)) && seen.add(optionId(c.text)))
-          .map((c) => ({ id: optionId(c.text), text: c.text, correct: c.correct ?? false }));
+        // Choices that read the same (ids ignore case) are merged, keeping the correct one. Excel
+        // turns text such as `3e3` or `7.0` into numbers, so they can collide: say so.
+        const opts: { id: string; text: string; correct: boolean }[] = [];
+        for (const c of block.choices.filter((c) => c.text)) {
+          const id = optionId(c.text);
+          const twin = opts.find((o) => o.id === id);
+          if (!twin) opts.push({ id, text: c.text, correct: c.correct ?? false });
+          else if (twin.correct !== (c.correct ?? false)) {
+            warnings.push(
+              twin.text !== c.text
+                ? `"${block.text}": choices that differ only in case are one choice; reword one of them.`
+                : `"${block.text}": two choices read "${c.text}" and one of them is correct; check the choices (Excel may have changed one, e.g. 3e3 into 3000).`,
+            );
+            if (c.correct) Object.assign(twin, { text: c.text, correct: true });
+          }
+        }
         const correct = opts.filter((o) => o.correct).length;
         const multi = correct > 1 || /(?:choose|select) all that apply/i.test(block.text);
         if (opts.length < 2) {

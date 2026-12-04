@@ -8,3 +8,15 @@
   name: { en: Supervised ML, de: Überwachtes ML }
 - id: sml-instructor-quizzes
   name: { en: "Supervised ML: instructor quizzes", de: "Überwachtes ML: Quizze von Lehrkräften" }
+- id: unsupervised-ml
+  name: { en: Unsupervised ML, de: Unüberwachtes ML }
+- id: azure-data-fundamentals
+  name: { en: "Azure Data Fundamentals (DP-900)", de: "Azure Data Fundamentals (DP-900)" }
+- id: pcep
+  name: { en: PCEP Python certification, de: PCEP-Python-Zertifizierung }
+- id: statistics-primer
+  name: { en: Statistics primer, de: Statistik-Grundlagen }
+- id: time-series
+  name: { en: Time series, de: Zeitreihen }
+- id: sql-basics
+  name: { en: SQL basics, de: SQL-Grundlagen }
