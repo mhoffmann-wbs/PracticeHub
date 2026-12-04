@@ -26,7 +26,7 @@ visibility: hidden
 
 ## Which data type is immutable? Select two answers. {#q-mo4w .multi}
 
-- [x] function
+- [x] string
 - [ ] dictionary
 - [x] tuple
 - [ ] list

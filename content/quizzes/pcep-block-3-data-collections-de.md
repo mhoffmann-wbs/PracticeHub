@@ -27,7 +27,7 @@ visibility: hidden
 
 ## Welcher Datentyp ist unveränderlich? Wähle zwei Antworten. {#q-mo4w .multi}
 
-- [x] Funktion
+- [x] String
 - [ ] Dictionary
 - [x] Tupel
 - [ ] Liste
