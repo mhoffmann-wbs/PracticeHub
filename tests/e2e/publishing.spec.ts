@@ -41,6 +41,18 @@ test('an instructor edits a library quiz and publishes a minimal pull request', 
   expect(github.recorded.pulls[0]!.body).toContain(`Published from PracticeHub by @${SEED.instructor.githubName}.`);
 });
 
+test('an edited option keeps its id, so answers given to it still count', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles());
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
+  const option = page.getByLabel('Option 1', { exact: true }).first();
+  await expect(option).toHaveValue('Clustering data into groups');
+  await option.fill('Clustering data into similar groups');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  expect(github.recorded.blobs[0]).toMatch(/^- \[x\] Clustering data into similar groups \{#o-[a-z0-9]{6}\}$/m);
+});
+
 test('a change on GitHub meanwhile is shown instead of being overwritten', async ({ page }) => {
   const github = await fakeGitHub(page, quizFiles());
   await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');

@@ -476,6 +476,7 @@
     "notAnswered": "Nicht beantwortet",
     "partly": "Teilweise richtig: {{points}} von {{max}} Punkten",
     "noRightAnswer": "Hier gibt es kein Richtig oder Falsch.",
+    "outdated": "Diese Frage wurde geändert, nachdem diese Antwort gegeben wurde; sie zählt daher nicht.",
     "accepted": "Akzeptierte Antworten: {{answers}}",
     "correctNumber": "Antwort: {{answer}}",
     "correctOrder": "Richtige Reihenfolge: {{order}}",

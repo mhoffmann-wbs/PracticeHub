@@ -14,6 +14,8 @@ Open [Publishing](#/publishing). Under **Create** you find the editors for libra
 
 To change existing content, open it and use its edit button. To start a new quiz from an existing one, open the quiz and choose **Copy**: the editor opens a new library quiz with its questions, settings and images, titled "Copy of …". Give it its own title (the file name follows it) and publish it like any new quiz.
 
+Answers students gave are stored per option. Fixing the wording of an option in the quiz form keeps it the same option, so those answers still count. To put a different answer in its place, delete the option and add a new one: answers given to the old option then no longer count in results (the question is left out for them, neither right nor wrong).
+
 ## Drafts
 
 While you edit, your unpublished changes are kept in this browser. If you close the tab, the editor offers **Restore** or **Discard** next time. Drafts never leave your browser.

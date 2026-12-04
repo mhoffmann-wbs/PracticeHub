@@ -271,6 +271,11 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
   };
 
   const original = useMemo(() => (repo && editing ? initial.quiz : undefined), [repo, editing, initial.quiz]);
+  // Options of the quiz as loaded keep their ids when their text is edited (answers stay valid).
+  const published = useMemo(
+    () => new Set(editing ? (initial.quiz?.questions ?? []).flatMap((q) => (q.type === 'single' || q.type === 'multi' ? q.options : q.type === 'rank' ? q.items : []).map((o) => o.id)) : []),
+    [editing, initial.quiz],
+  );
   const prepare = async (github: GitHub, login: string) => {
     const final = publishing!.quiz;
     const authors = final.meta.authors.includes(login) ? final.meta.authors : [...final.meta.authors, login];
@@ -578,6 +583,7 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
                 index={i}
                 count={quiz.questions.length}
                 selected={q.id === reported}
+                published={published}
                 onChange={(next) => setQuiz({ ...quiz, questions: quiz.questions.map((x) => (x.id === q.id ? next : x)) })}
                 onDelete={() => setQuiz({ ...quiz, questions: quiz.questions.filter((x) => x.id !== q.id) })}
                 onMove={(delta) => {

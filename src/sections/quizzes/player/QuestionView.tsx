@@ -90,22 +90,24 @@ function FeedbackPanel({ question, feedback }: { question: ItemQuestion; feedbac
   if (question.type === 'number' && key?.answer !== undefined) solution = t('quiz.correctNumber', { answer: key.tolerance ? `${key.answer} ± ${key.tolerance}` : key.answer });
   if (question.type === 'rank' && key?.order && items) solution = t('quiz.correctOrder', { order: key.order.map((id) => items.get(id)).join(' → ') });
 
-  const status = !scorable ? 'neutral' : result.correct ? 'correct' : result.points > 0 ? 'partial' : 'wrong';
+  const status = !scorable || result.outdated ? 'neutral' : result.correct ? 'correct' : result.points > 0 ? 'partial' : 'wrong';
   return (
     <div ref={ref} className={styles.feedback} data-state={status} role="status">
       <p className={styles.feedbackTitle}>
         {status === 'correct' && <CircleCheck size={20} aria-hidden="true" />}
         {(status === 'wrong' || status === 'partial') && <CircleX size={20} aria-hidden="true" />}
         {status === 'neutral' && <Info size={20} aria-hidden="true" />}
-        {status === 'neutral'
-          ? t('quiz.noRightAnswer')
-          : status === 'correct'
-            ? t('quiz.correct')
-            : status === 'partial'
-              ? t('quiz.partly', { points: result.points, max: result.maxPoints })
-              : result.answered
-                ? t('quiz.notQuite')
-                : t('quiz.notAnswered')}
+        {result.outdated
+          ? t('quiz.outdated')
+          : status === 'neutral'
+            ? t('quiz.noRightAnswer')
+            : status === 'correct'
+              ? t('quiz.correct')
+              : status === 'partial'
+                ? t('quiz.partly', { points: result.points, max: result.maxPoints })
+                : result.answered
+                  ? t('quiz.notQuite')
+                  : t('quiz.notAnswered')}
       </p>
       {solution && <p>{solution}</p>}
       {key?.explanation && <Markdown source={key.explanation} />}

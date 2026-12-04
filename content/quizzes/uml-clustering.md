@@ -131,10 +131,10 @@ visibility: hidden
 
 ## Which of the following are essential hyperparameters of DBSCAN? {#q-94jk .multi}
 
-- [x] `eps` (epsilon), which controls the radius within which data are considered neighbors
-- [ ] `n_clusters`, which controls the number of clusters
-- [ ] `perplexity`, which controls whether local or global structure is prioritized more
-- [x] `min_samples` which sets a limit on how small the clusters can be
+- [x] `eps` (epsilon), which controls the radius within which data are considered neighbors {#o-g158zn}
+- [ ] `n_clusters`, which controls the number of clusters {#o-qe8kvc}
+- [ ] `perplexity`, which controls whether local or global structure is prioritized more {#o-a4ektt}
+- [x] `min_samples` which sets a limit on how small the clusters can be {#o-92clbs}
 
 ## How can you compare the performance of KMeans and DBSCAN when clustering songs into playlists? {#q-0ybr .single}
 

@@ -14,6 +14,8 @@ Alle Übungsinhalte liegen als Dateien im Ordner `content/` des GitHub-Repositor
 
 Um bestehende Inhalte zu ändern, öffne sie und nutze den Bearbeiten-Button. Um ein neues Quiz aus einem bestehenden zu beginnen, öffne das Quiz und wähle **Kopieren**: Der Editor öffnet ein neues Bibliotheks-Quiz mit dessen Fragen, Einstellungen und Bildern, betitelt „Kopie von …“. Gib ihm einen eigenen Titel (der Dateiname folgt ihm) und veröffentliche es wie jedes neue Quiz.
 
+Antworten von Studierenden werden pro Antwortoption gespeichert. Korrigierst du den Wortlaut einer Option im Quiz-Formular, bleibt es dieselbe Option, und die Antworten zählen weiter. Um eine andere Antwort an ihre Stelle zu setzen, lösche die Option und füge eine neue hinzu: Antworten auf die alte Option zählen dann in den Ergebnissen nicht mehr (die Frage fällt für sie heraus, weder richtig noch falsch).
+
 ## Entwürfe
 
 Beim Bearbeiten werden deine unveröffentlichten Änderungen in diesem Browser gespeichert. Schließt du den Tab, bietet der Editor beim nächsten Mal **Wiederherstellen** oder **Verwerfen** an. Entwürfe verlassen deinen Browser nie.

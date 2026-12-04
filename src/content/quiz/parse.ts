@@ -84,6 +84,12 @@ function parseQuestion(section: MarkdownSection, file: string, issues: Issue[]):
     else body.push(line);
   });
 
+  // An option or item keeps the id it had before its text was edited: "text {#o-1a2b3c}".
+  const withId = (text: string) => {
+    const m = /^(.*?)\s*\{#(o-[a-z0-9]+)\}$/.exec(text);
+    return m ? { id: m[2]!, text: m[1]! } : { id: optionId(text), text };
+  };
+
   const scorableDefault = 1;
   const topics = section.attrs.topics?.split(',').map((t) => t.trim()).filter(Boolean);
   const common = {
@@ -105,11 +111,11 @@ function parseQuestion(section: MarkdownSection, file: string, issues: Issue[]):
     case 'single':
     case 'multi': {
       if (tasks.length < 2) return void error(`.${typeClass} needs at least two options ("- [x] right", "- [ ] wrong")`);
-      const options = tasks.map((t) => ({ id: optionId(t.text), text: t.text, correct: t.checked }));
+      const options = tasks.map((t) => ({ ...withId(t.text), correct: t.checked }));
       const seen = new Set<string>();
       for (const [i, o] of options.entries()) {
-        if (seen.has(o.id)) error(`option "${o.text}" appears twice`, tasks[i]?.line);
-        seen.add(o.id);
+        if (seen.has(o.id) || seen.has(optionId(o.text))) error(`option "${o.text}" appears twice`, tasks[i]?.line);
+        seen.add(o.id).add(optionId(o.text));
       }
       const correct = options.filter((o) => o.correct).length;
       if (typeClass === 'poll' && correct) error('a .poll has no correct answer: use "- [ ]" for every option, or .single');
@@ -131,7 +137,7 @@ function parseQuestion(section: MarkdownSection, file: string, issues: Issue[]):
       if (ordered.length && bullets.length) return void error('use either a numbered list (correct order) or a bulleted list (opinion, no right order)');
       const list = ordered.length ? ordered : bullets;
       if (list.length < 2) return void error('.rank needs at least two items: a numbered list in the correct order, or a bulleted list');
-      return { ...common, type, items: list.map((i) => ({ id: optionId(i.text), text: i.text })), ordered: ordered.length > 0, scoring, ...expl };
+      return { ...common, type, items: list.map((i) => withId(i.text)), ordered: ordered.length > 0, scoring, ...expl };
     }
     case 'text':
       if (!accept?.length) return void error('.text needs the accepted answers: "accept: inertia | WCSS"');

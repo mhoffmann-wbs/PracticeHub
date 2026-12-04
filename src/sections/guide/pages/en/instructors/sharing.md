@@ -29,7 +29,7 @@ Students see the quiz as upcoming, open or closed. Once they start, the timer ke
 
 ## The results page
 
-Choose **Results** on a timed assignment to open its page. It shows how many students submitted, the average and a table with each student's submission time, **Score (re-scored)** and attempts. The scores are computed again from the stored answers with the answer key, and a **corrected** tag marks a score that differs from what the student's browser saved. With several attempts, each student's latest counts. People who have not submitted are listed too.
+Choose **Results** on a timed assignment to open its page. It shows how many students submitted, the average and a table with each student's submission time, **Score (re-scored)** and attempts. The scores are computed again from the stored answers with the answer key (a question whose answer options were replaced since doesn't count for the answers given before), and a **corrected** tag marks a score that differs from what the student's browser saved. With several attempts, each student's latest counts. People who have not submitted are listed too.
 
 You decide when students see how the batch answered each question. **Publish results** adds the answer distribution per question, without names, and releases the results if you chose to release them yourself. **Withdraw** takes them back.
 

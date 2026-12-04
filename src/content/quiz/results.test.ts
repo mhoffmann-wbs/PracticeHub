@@ -27,7 +27,7 @@ const attempts: StoredAttempt[] = [
     points: 6,
     answers: { 'q-3f9a': [o('Clustering data into groups')], 'q-71c0': o('Classification'), 'q-rk01': [order[1], order[0], order[2]], 'q-tx01': 'wcss', 'q-nm01': 5, 'q-po01': o('SQL') },
   },
-  { id: 'cleo-1', uid: 'cleo', submittedAt: 1500, points: 0, answers: { 'q-po01': o('Python'), 'q-wc01': ['Scaling', 'size'], 'q-sc01': 4, 'q-xx99': 'removed question' } },
+  { id: 'cleo-1', uid: 'cleo', submittedAt: 1500, points: 0, answers: { 'q-71c0': 'o-gone00', 'q-po01': o('Python'), 'q-wc01': ['Scaling', 'size'], 'q-sc01': 4, 'q-xx99': 'removed question' } },
 ];
 
 describe('rescoreAttempts', () => {
@@ -39,7 +39,8 @@ describe('rescoreAttempts', () => {
     expect(byUid.ada).toMatchObject({ attemptId: 'ada-1', attempts: 1, adjusted: false, result: { points: 6, maxPoints: 6, percent: 100 } });
     // Rank partly right (1 of 3 in place) and the text answer: 1.33 of 6.
     expect(byUid.bob).toMatchObject({ attemptId: 'bob-2', attempts: 2, adjusted: true, result: { points: 1.33, maxPoints: 6, percent: 22 } });
-    expect(byUid.cleo).toMatchObject({ adjusted: false, result: { points: 0, answered: 3 } });
+    // Cleo's answer to q-71c0 names an option replaced since: it doesn't count (2 points less).
+    expect(byUid.cleo).toMatchObject({ adjusted: false, result: { points: 0, maxPoints: 4, answered: 4 } });
   });
 
   it('counts answers per question', () => {

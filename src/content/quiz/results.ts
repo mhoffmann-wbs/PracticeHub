@@ -64,10 +64,13 @@ export function rescoreAttempts(item: QuizItem, key: QuizKey, attempts: readonly
   for (const q of item.questions.filter(isAnswerable)) {
     questions[q.id] = questionStats(
       q,
-      students.map((s) => ({
-        answer: asAnswer(byStudent.get(s.uid)!.find((a) => a.id === s.attemptId)!.answers[q.id]),
-        correct: s.result.results[q.id]?.correct ?? false,
-      })),
+      // Answers to options that were replaced since don't count in the statistics either.
+      students
+        .filter((s) => !s.result.results[q.id]?.outdated)
+        .map((s) => ({
+          answer: asAnswer(byStudent.get(s.uid)!.find((a) => a.id === s.attemptId)!.answers[q.id]),
+          correct: s.result.results[q.id]?.correct ?? false,
+        })),
     );
   }
 

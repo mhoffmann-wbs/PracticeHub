@@ -29,7 +29,7 @@ Studierende sehen das Quiz als bevorstehend, offen oder geschlossen. Nach dem St
 
 ## Die Ergebnisseite
 
-Wähle **Ergebnisse** bei einer Zeitquiz-Freigabe, um ihre Seite zu öffnen. Sie zeigt, wie viele Studierende abgegeben haben, den Durchschnitt und eine Tabelle mit Abgabezeit, **Punkte (neu bewertet)** und Versuchen jeder Person. Die Punkte werden aus den gespeicherten Antworten mit dem Lösungsschlüssel neu berechnet, und das Etikett **korrigiert** zeigt, dass ein Wert vom im Browser gespeicherten abweicht. Bei mehreren Versuchen zählt der letzte. Auch wer nicht abgegeben hat, steht in der Liste.
+Wähle **Ergebnisse** bei einer Zeitquiz-Freigabe, um ihre Seite zu öffnen. Sie zeigt, wie viele Studierende abgegeben haben, den Durchschnitt und eine Tabelle mit Abgabezeit, **Punkte (neu bewertet)** und Versuchen jeder Person. Die Punkte werden aus den gespeicherten Antworten mit dem Lösungsschlüssel neu berechnet (eine Frage, deren Antwortoptionen seitdem ersetzt wurden, zählt für vorher gegebene Antworten nicht), und das Etikett **korrigiert** zeigt, dass ein Wert vom im Browser gespeicherten abweicht. Bei mehreren Versuchen zählt der letzte. Auch wer nicht abgegeben hat, steht in der Liste.
 
 Du entscheidest, wann die Studierenden sehen, wie der Batch jede Frage beantwortet hat. **Ergebnisse veröffentlichen** zeigt die Verteilung der Antworten pro Frage, ohne Namen, und gibt die Ergebnisse frei, wenn du sie selbst freigeben wolltest. Mit **Zurückziehen** nimmst du sie zurück.
 

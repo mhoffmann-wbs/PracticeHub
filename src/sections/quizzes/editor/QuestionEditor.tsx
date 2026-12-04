@@ -17,10 +17,16 @@ export interface QuestionEditorProps {
   onChange: (q: Question) => void;
   onMove: (delta: number) => void;
   onDelete: () => void;
+  /**
+   * Ids of the options as published: they stay when an option's text is edited, so answers given
+   * to it still count. Other options' ids follow their text.
+   */
+  published?: ReadonlySet<string>;
 }
 
-export function QuestionEditor({ question: q, index, count, selected, onChange, onMove, onDelete }: QuestionEditorProps) {
+export function QuestionEditor({ question: q, index, count, selected, onChange, onMove, onDelete, published }: QuestionEditorProps) {
   const { t } = useTranslation();
+  const idFor = (current: string, text: string) => (published?.has(current) ? current : optionId(text));
   const set = (patch: Partial<Question>) => onChange({ ...q, ...patch } as Question);
   const hasExplanation = q.type !== 'info' && q.type !== 'scale' && q.type !== 'wordcloud';
 
@@ -72,7 +78,7 @@ export function QuestionEditor({ question: q, index, count, selected, onChange, 
               <Input
                 aria-label={t('editor.optionN', { n: i + 1 })}
                 value={o.text}
-                onChange={(e) => set({ options: q.options.map((x, j) => (j === i ? { ...x, text: e.target.value, id: optionId(e.target.value) } : x)) })}
+                onChange={(e) => set({ options: q.options.map((x, j) => (j === i ? { ...x, text: e.target.value, id: idFor(x.id, e.target.value) } : x)) })}
               />
               <IconButton label={t('editor.removeOption')} icon={<X size={16} />} disabled={q.options.length <= 2} onClick={() => set({ options: q.options.filter((_, j) => j !== i) })} />
             </div>
@@ -95,7 +101,7 @@ export function QuestionEditor({ question: q, index, count, selected, onChange, 
               <Input
                 aria-label={t('editor.itemN', { n: i + 1 })}
                 value={item.text}
-                onChange={(e) => set({ items: q.items.map((x, j) => (j === i ? { text: e.target.value, id: optionId(e.target.value) } : x)) })}
+                onChange={(e) => set({ items: q.items.map((x, j) => (j === i ? { text: e.target.value, id: idFor(x.id, e.target.value) } : x)) })}
               />
               <IconButton
                 label={t('editor.moveUp')}

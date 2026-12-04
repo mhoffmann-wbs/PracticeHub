@@ -26,18 +26,22 @@ export function emptyQuiz(course: string | undefined): Quiz {
 
 export const withOptionIds = <T extends { text: string }>(items: T[]) => items.map((i) => ({ ...i, id: optionId(i.text) }));
 
+/** The options (or ranking items) of `from`, with their ids: edited options keep theirs. */
+const choicesOf = (from?: Question) =>
+  from?.type === 'single' || from?.type === 'multi' ? from.options : from?.type === 'rank' ? from.items : undefined;
+
 export function newQuestion(type: QuestionType, taken: ReadonlySet<string>, from?: Question): Question {
   const base = { id: from?.id ?? newQuestionId(taken), title: from?.title ?? '', body: from?.body ?? '', points: from?.points ?? 1 };
   const explanation = from && 'explanation' in from && from.explanation ? { explanation: from.explanation } : {};
-  const texts = from?.type === 'single' || from?.type === 'multi' ? from.options.map((o) => o.text) : from?.type === 'rank' ? from.items.map((i) => i.text) : ['', ''];
+  const choices = choicesOf(from) ?? withOptionIds([{ text: '' }, { text: '' }]);
   switch (type) {
     case 'single':
     case 'multi': {
       const correct = from?.type === 'single' || from?.type === 'multi' ? from.options.map((o) => o.correct) : [];
-      return { ...base, type, options: texts.map((text, i) => ({ id: optionId(text), text, correct: correct[i] ?? false })), scoring: 'all', ...explanation };
+      return { ...base, type, options: choices.map(({ id, text }, i) => ({ id, text, correct: correct[i] ?? false })), scoring: 'all', ...explanation };
     }
     case 'rank':
-      return { ...base, type, items: withOptionIds(texts.map((text) => ({ text }))), ordered: true, scoring: 'all', ...explanation };
+      return { ...base, type, items: choices.map(({ id, text }) => ({ id, text })), ordered: true, scoring: 'all', ...explanation };
     case 'text':
       return { ...base, type, accept: from?.type === 'text' ? from.accept : [''], ...explanation };
     case 'number':

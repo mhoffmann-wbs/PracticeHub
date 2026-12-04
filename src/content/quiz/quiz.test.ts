@@ -95,6 +95,41 @@ describe('splitQuiz', () => {
   });
 });
 
+describe('edited options', () => {
+  const QUIZ = `---
+id: x
+title: X
+courses: [data-science]
+---
+
+## Which are hyperparameters of DBSCAN? {#q-db01 .multi}
+
+- [x] \`eps\` (epsilon) {#o-111aaa}
+- [ ] \`n_clusters\`
+- [x] \`min_samples\`
+
+## Order them {#q-rk02 .rank}
+
+1. First {#o-222bbb}
+2. Second
+`;
+
+  it('keep the id written after their text, and the serializer writes it only when the text no longer gives it', () => {
+    const quiz = parse(QUIZ).quiz!;
+    const [q1, q2] = quiz.questions;
+    expect(q1).toMatchObject({ options: [{ id: 'o-111aaa', text: '`eps` (epsilon)', correct: true }, { id: optionId('`n_clusters`') }, {}] });
+    expect(q2).toMatchObject({ items: [{ id: 'o-222bbb', text: 'First' }, { id: optionId('Second'), text: 'Second' }] });
+    expect(serializeQuiz(quiz).split('\n---\n')[1]).toBe(QUIZ.split('\n---\n')[1]);
+    const unchanged = { ...quiz, questions: [{ ...q1!, options: (q1 as { options: { id: string; text: string; correct: boolean }[] }).options.map((o) => ({ ...o, id: optionId(o.text) })) }] } as typeof quiz;
+    expect(serializeQuiz(unchanged)).not.toContain('{#o-');
+  });
+
+  it('may not repeat an id or a text', () => {
+    const twice = QUIZ.replace('- [ ] `n_clusters`', '- [ ] `n_clusters` {#o-111aaa}');
+    expect(parse(twice).issues.map((i) => i.message)).toContainEqual(expect.stringContaining('appears twice'));
+  });
+});
+
 describe('scoring', () => {
   const { item, key } = splitQuiz(parse(SAMPLE).quiz!, 'en');
   const q = (id: string) => item.questions.find((x) => x.id === id)!;
@@ -116,6 +151,15 @@ describe('scoring', () => {
     expect(scoreQuestion(q('q-3f9a'), multi, [a!])).toMatchObject({ points: 0.5 });
     expect(scoreQuestion(q('q-3f9a'), multi, [a!, wrong!])).toMatchObject({ points: 0 });
     expect(scoreQuestion(q('q-3f9a'), k('q-3f9a'), [b!, a!])).toMatchObject({ correct: true, points: 1 });
+  });
+
+  it('leaves out answers that name options the question no longer has', () => {
+    expect(scoreQuestion(q('q-71c0'), k('q-71c0'), 'o-gone00')).toEqual({ answered: true, scorable: true, outdated: true, points: 0, maxPoints: 0 });
+    expect(scoreQuestion(q('q-3f9a'), k('q-3f9a'), [optionId('Clustering data into groups'), 'o-gone00'])).toMatchObject({ outdated: true, maxPoints: 0 });
+    expect(scoreQuestion(q('q-rk01'), k('q-rk01'), ['o-gone00'])).toMatchObject({ outdated: true });
+    const all = scoreQuiz(item, key, {}).maxPoints;
+    const result = scoreQuiz(item, key, { 'q-71c0': 'o-gone00' });
+    expect(result.maxPoints).toBe(all - 2);
   });
 
   it('doesn’t score polls, scales, word clouds and info slides, but counts them as answered', () => {

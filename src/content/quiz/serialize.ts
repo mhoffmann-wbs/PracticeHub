@@ -1,4 +1,5 @@
 import { stringify } from 'yaml';
+import { optionId } from './ids.ts';
 import { isScorable, type Question, type Quiz, type QuizMeta } from './model.ts';
 
 // Quiz → Markdown, the inverse of parse.ts (parseQuiz(serializeQuiz(q)) gives q back). Used by the
@@ -45,16 +46,19 @@ function heading(q: Question): string {
   return `## ${q.title.replace(/\s*\n\s*/g, ' ')} {${attrs.join(' ')}}`;
 }
 
+/** An option's text, with its id when that no longer follows from the text (the text was edited). */
+const withId = (o: { id: string; text: string }) => (o.id === optionId(o.text) ? o.text : `${o.text} {#${o.id}}`);
+
 function question(q: Question): string {
   const parts = [heading(q)];
   if (q.body.trim()) parts.push(q.body.trim());
   switch (q.type) {
     case 'single':
     case 'multi':
-      parts.push(q.options.map((o) => `- [${o.correct ? 'x' : ' '}] ${o.text}`).join('\n'));
+      parts.push(q.options.map((o) => `- [${o.correct ? 'x' : ' '}] ${withId(o)}`).join('\n'));
       break;
     case 'rank':
-      parts.push(q.items.map((item, i) => (q.ordered ? `${i + 1}. ${item.text}` : `- ${item.text}`)).join('\n'));
+      parts.push(q.items.map((item, i) => (q.ordered ? `${i + 1}. ${withId(item)}` : `- ${withId(item)}`)).join('\n'));
       break;
     case 'text':
       parts.push(`accept: ${q.accept.join(' | ')}`);

@@ -7,6 +7,11 @@ export interface QuestionResult {
   correct?: boolean;
   points: number;
   maxPoints: number;
+  /**
+   * The answer names options the question no longer has (they were replaced after it was given):
+   * the question doesn't count for this answer, neither its points nor its maximum.
+   */
+  outdated?: boolean;
 }
 
 /** Case-, space- and accent-insensitive comparison form of a typed answer. */
@@ -21,6 +26,14 @@ export function isAnswered(q: ItemQuestion, answer: Answer | undefined): boolean
   return Number.isFinite(answer);
 }
 
+/** Whether `answer` names an option or item `q` doesn't have (any more). */
+export function isOutdated(q: ItemQuestion, answer: Answer | undefined): boolean {
+  const ids = q.type === 'single' || q.type === 'multi' ? q.options : q.type === 'rank' ? q.items : undefined;
+  if (!ids || answer === undefined || answer === null) return false;
+  const given = Array.isArray(answer) ? answer : typeof answer === 'string' ? [answer] : [];
+  return given.some((id) => !ids.some((o) => o.id === id));
+}
+
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 export function scoreQuestion(q: ItemQuestion, key: KeyEntry | undefined, answer: Answer | undefined): QuestionResult {
@@ -29,6 +42,7 @@ export function scoreQuestion(q: ItemQuestion, key: KeyEntry | undefined, answer
   const max = scorable ? q.points : 0;
   if (!scorable || !key) return { answered, scorable, points: 0, maxPoints: max };
   if (!answered) return { answered, scorable, correct: false, points: 0, maxPoints: max };
+  if (isOutdated(q, answer)) return { answered, scorable, outdated: true, points: 0, maxPoints: 0 };
 
   let fraction = 0;
   switch (q.type) {
