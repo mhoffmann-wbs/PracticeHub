@@ -29,7 +29,7 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
   await dialog.getByLabel('Seconds per question').fill('120');
   await dialog.getByRole('button', { name: 'Open the lobby' }).click();
   await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
-  await expect(host.getByText(/Open PracticeHub and sign in/)).toBeVisible();
+  await expect(host.getByText(/Scan the code to join, or open PracticeHub/)).toBeVisible();
 
   // Both students see the banner and join with one click.
   for (const student of [ada, bob]) {
