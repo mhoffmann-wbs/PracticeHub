@@ -4,7 +4,7 @@ Ein Live-Quiz macht aus jedem Quiz mit Live-Modus eine Unterrichtssession: Du ze
 
 ## Eine Session starten
 
-Öffne die Seite des Quiz und drücke auf **Live-Session starten**. Der Dialog fragt nach:
+Öffne die Seite des Quiz und drücke auf **Live-Session starten**. Um vorher zu prüfen, was das Quiz fragt, öffne **Alle Fragen und Antworten** unter dem Titel des Quiz: Dort stehen alle Fragen mit den richtigen Antworten und Erklärungen. Der Dialog fragt nach:
 
 - **Batches:** die Batches, die das Banner „Jetzt live“ bekommen (bis zu 10).
 - **Spielart:** Klassisch oder eine der Spielarten, siehe [Spielarten](#/guide/instructors/games).
@@ -13,7 +13,7 @@ Ein Live-Quiz macht aus jedem Quiz mit Live-Modus eine Unterrichtssession: Du ze
 - **Bestenliste**, **Tempopunkte**, **Reaktionen** und **Anonyme Fragen (Q&A)**, jeweils ein oder aus.
 - **Sicherheitswetten:** Vor den Optionen setzen alle 1 bis 3, wie sicher sie sind. Richtige Antworten bringen Punkte mal Einsatz, falsche kosten 1.000 Punkte pro Stufe über dem niedrigsten Einsatz.
 
-Drücke auf **Lobby öffnen**. Teilnehmende der gewählten Batches sehen das Banner und machen mit einem Klick mit; die Lobby zeigt, wer da ist. Die Einstellungen sind nach dem Start fest.
+Drücke auf **Lobby öffnen**. Teilnehmende der gewählten Batches sehen das Banner und machen mit einem Klick mit. Die Lobby in der Präsentationsansicht zeigt außerdem einen QR-Code: Wer ihn scannt (oder den Link auf der **Steuerungsseite** öffnet), landet direkt in der Session, nach der Anmeldung, falls nötig. Die Lobby zeigt, wer da ist. Die Einstellungen sind nach dem Start fest.
 
 ## Die Präsentationsansicht
 

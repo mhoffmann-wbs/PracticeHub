@@ -107,6 +107,26 @@
   padding: var(--space-6) 0;
 }
 
+.joinQr {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-5);
+}
+
+.hostQr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.hostQr p {
+  margin: 0;
+  min-width: 0;
+}
+
 .joinUrl {
   display: inline-block;
   margin: 0 0 var(--space-6);

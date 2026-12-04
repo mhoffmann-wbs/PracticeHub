@@ -8,7 +8,7 @@ An item with `visibility: hidden` in its file does not show up in the library fo
 
 ## The sharing panel on item pages
 
-On the page of any item, instructors see a panel at the top. It shows whether the item is **Hidden**, and lists the batches it is shared with, or says **Not shared with any batch yet.** Each batch links to its assignment or results. Choose **Share with batch…** to open the dialog.
+On the page of any item, instructors see a panel at the top. It shows whether the item is **Hidden**, and lists the batches it is shared with, or says **Not shared with any batch yet.** Each batch links to its assignment or results. Choose **Share with batch…** to open the dialog. On quiz pages, **All questions and answers** below the panel lists every question with its right answers, so you know what you share.
 
 You can also start from the batch: the card **Shared content** on its overview lists everything shared with it, with a **Results** link for timed quizzes and edit and remove buttons for each share. **Share content…** starts a new one.
 

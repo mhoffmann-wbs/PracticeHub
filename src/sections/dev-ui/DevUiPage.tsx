@@ -12,6 +12,7 @@ import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { Markdown } from '../../ui/Markdown';
 import { ProgressBar, ProgressRing } from '../../ui/Progress';
+import { QrCode } from '../../ui/QrCode';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tabs } from '../../ui/Tabs';
 import { PersonName } from '../../ui/PersonName';
@@ -84,6 +85,7 @@ export function DevUiPage() {
           <PersonName name="Night Owl" guest />
           <LanguageFlags langs={['en']} />
           <LanguageFlags langs={['en', 'de']} />
+          <QrCode value="https://example.org/#/live/demo" label={t('live.qrLabel')} size={96} />
         </div>
       </section>
 

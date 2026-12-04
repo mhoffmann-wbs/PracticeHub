@@ -42,6 +42,10 @@
   --chart-5: color-mix(in srgb, var(--bad) 70%, var(--course-data-science));
   --chart-6: color-mix(in srgb, var(--course-cloud-computing) 50%, var(--warn));
 
+  /* QR codes stay dark on light in both themes: scanners don't read inverted codes reliably. */
+  --qr-dark: #000000;
+  --qr-light: #ffffff;
+
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --text-xs: 0.75rem;

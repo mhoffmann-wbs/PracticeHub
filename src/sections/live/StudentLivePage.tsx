@@ -73,7 +73,8 @@ function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
 
   if (session.status === 'disabled') return <EmptyState icon={<Radio size={28} />} title={t('live.title')} headingLevel={1}><p>{t('account.disabled')}</p></EmptyState>;
   if (me.status === 'ready' && me.data && signedIn) return <Joined catalog={catalog} sessionId={sessionId} uid={signedIn.user.uid} name={me.data.displayName} />;
-  if (me.status === 'loading' || (mustJoin && !error)) return <Skeleton lines={6} height={24} />;
+  // Opened from the link or QR code right after signing in: the batch's live sessions may still be loading.
+  if (me.status === 'loading' || (signedIn && !signedIn.live) || (mustJoin && !error)) return <Skeleton lines={6} height={24} />;
   return (
     <EmptyState icon={<Radio size={28} />} title={t('live.notOpen')} headingLevel={1}>
       <p>{error ?? t('live.notOpenHint')}</p>

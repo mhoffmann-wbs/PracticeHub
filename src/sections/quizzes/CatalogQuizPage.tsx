@@ -28,6 +28,7 @@ import { StartLiveButton } from '../live/StartLiveDialog';
 import { ReportTarget } from '../reports/ReportButton';
 import { ItemReportButton } from '../reports/ReportButton';
 import { QuizHeader } from './QuizHeader';
+import { QuizOverview } from './QuizOverview';
 import { TimedQuiz } from './TimedQuiz';
 import { quizImages } from './images';
 import { catalogKeyLoader } from './sources';
@@ -47,6 +48,7 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
   usePageTitle(entry.title);
   const vocab = useVocabulary(catalog);
   const item = useContentItem(catalog, entry, quizItemSchema);
+  const loadKey = useMemo(() => catalogKeyLoader(entry.id, catalog.version), [entry.id, catalog.version]);
   const tags = (
     <>
       {entry.courses.map((c) => (
@@ -85,6 +87,7 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       extra={
         <InstructorOnly>
           <ItemSharing catalog={catalog} entry={entry} />
+          {item.status === 'ready' && <QuizOverview item={item.item} loadKey={loadKey} />}
         </InstructorOnly>
       }
     />

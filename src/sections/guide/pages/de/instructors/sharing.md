@@ -8,7 +8,7 @@ Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende n
 
 ## Das Freigabe-Feld auf Inhaltsseiten
 
-Auf der Seite jedes Inhalts sehen Lehrkräfte oben ein Feld. Es zeigt, ob der Inhalt **Versteckt** ist, und listet die Batches auf, mit denen er geteilt ist, oder meldet **Noch mit keinem Batch geteilt.** Jeder Batch verlinkt auf seine Freigabe oder die Ergebnisse. Mit **Mit Batch teilen…** öffnest du den Dialog.
+Auf der Seite jedes Inhalts sehen Lehrkräfte oben ein Feld. Es zeigt, ob der Inhalt **Versteckt** ist, und listet die Batches auf, mit denen er geteilt ist, oder meldet **Noch mit keinem Batch geteilt.** Jeder Batch verlinkt auf seine Freigabe oder die Ergebnisse. Mit **Mit Batch teilen…** öffnest du den Dialog. Auf Quizseiten listet **Alle Fragen und Antworten** unter dem Feld jede Frage mit den richtigen Antworten auf, damit du weißt, was du teilst.
 
 Du kannst auch vom Batch aus starten: Die Karte **Freigegebene Inhalte** in seinem Überblick listet alles auf, was für ihn freigegeben ist, mit einem Link **Ergebnisse** bei Zeitquizzen und Buttons zum Bearbeiten und Entfernen. Mit **Inhalt freigeben…** startest du eine neue Freigabe.
 

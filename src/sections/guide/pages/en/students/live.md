@@ -4,7 +4,7 @@ In a live quiz your instructor runs the questions on a shared screen and you ans
 
 ## Joining
 
-When your instructor starts a live quiz for your batch, a **Live now:** banner with the quiz title appears at the top of every page. Click **Join** and you land in the lobby ("You're in!"). The lobby shows who has joined, and you wait there until the host starts the quiz. The [Live](#/live) page lists live sessions too, and you can join late: you enter at the current question. If you reload the page, you rejoin where you were.
+When your instructor starts a live quiz for your batch, a **Live now:** banner with the quiz title appears at the top of every page. If the presenter view shows a QR code, scan it with your phone to get there directly (sign in first if you are asked to). Otherwise click **Join** and you land in the lobby ("You're in!"). The lobby shows who has joined, and you wait there until the host starts the quiz. The [Live](#/live) page lists live sessions too, and you can join late: you enter at the current question. If you reload the page, you rejoin where you were.
 
 ## Answering
 

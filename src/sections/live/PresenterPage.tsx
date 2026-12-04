@@ -14,6 +14,7 @@ import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
+import { QrCode } from '../../ui/QrCode';
 import { useNow } from '../../ui/useNow';
 import { InlineMarkdown } from '../quizzes/player/inputs';
 import { HostFrame, EXTEND_SEC, type HostActions, type HostContext } from './HostFrame';
@@ -21,6 +22,7 @@ import { questionOf } from './hostScoring';
 import { CHART_LOOKS, LiveChart, useChartLook, type ChartLook } from './LiveChart';
 import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
 import { HostPanels } from './HostPanels';
+import { liveJoinUrl } from './joinLink';
 import { LiveAv } from './av/LiveAv';
 import { usePresenterCamera } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
@@ -182,6 +184,9 @@ function Lobby({ ctx }: { ctx: HostContext }) {
   const url = `${location.origin}${location.pathname}`;
   return (
     <div className={styles.lobby}>
+      <div className={styles.joinQr}>
+        <QrCode value={liveJoinUrl(ctx.session.id)} label={t('live.qrLabel')} size={280} />
+      </div>
       <p className={styles.bigText}>{t('live.joinHint')}</p>
       <p className={styles.joinUrl}>{url}</p>
       <h2>{t('live.joined', { count: ctx.participants.length })}</h2>

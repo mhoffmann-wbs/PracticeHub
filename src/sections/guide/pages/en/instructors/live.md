@@ -4,7 +4,7 @@ A live quiz turns any quiz with live mode into a classroom session: you show the
 
 ## Starting a session
 
-Open the quiz's page and press **Start live session**. The dialog asks for:
+Open the quiz's page and press **Start live session**. To check what the quiz asks first, open **All questions and answers** under the quiz's title: it lists every question with its right answers and explanations. The dialog asks for:
 
 - **Batches:** the batches that get the "Live now" banner (up to 10).
 - **How to play:** Classic, or one of the game modes, see [Game modes](#/guide/instructors/games).
@@ -13,7 +13,7 @@ Open the quiz's page and press **Start live session**. The dialog asks for:
 - **Leaderboard**, **Speed points**, **Reactions** and **Anonymous Q&A**, each on or off.
 - **Confidence bets:** students bet 1 to 3 on how sure they are before they see the options. Right answers score points times the bet, wrong ones lose 1,000 points per step above the lowest bet.
 
-Press **Open the lobby**. Students in the chosen batches see the banner and join with one click; the lobby shows who is in. The settings are fixed once the session has started.
+Press **Open the lobby**. Students in the chosen batches see the banner and join with one click. The lobby on the presenter view also shows a QR code: students who scan it (or open the link on the **Controls page**) land straight in the session, after signing in if they aren't yet. The lobby shows who is in. The settings are fixed once the session has started.
 
 ## The presenter view
 

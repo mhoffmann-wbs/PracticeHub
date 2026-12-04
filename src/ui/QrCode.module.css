@@ -1,0 +1,8 @@
+.qr {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: var(--qr-light);
+  fill: var(--qr-dark);
+  border-radius: var(--radius-m);
+}
