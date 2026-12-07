@@ -347,10 +347,14 @@ describe('importing notebooks', () => {
     // With "Exercise" headings, "1. …" is part of a task's text.
     const exercises = nb([cell('markdown', '## Exercise 1: Load'), cell('markdown', '### 1. First this'), cell('code', 'x = 1')]);
     expect(importNotebook(exercises).warmup?.tasks.map((t) => t.title)).toEqual(['Load']);
+    // Colab's <br> in a heading is a space in the title.
+    expect(importNotebook(nb([cell('markdown', '#### Exercise 1: Plot it<br> (Bonus: weekly)<br>')])).warmup?.tasks[0]?.title).toBe('Plot it (Bonus: weekly)');
     const questions = nb([cell('code', 'import pandas as pd'), cell('markdown', '## Question 1: Feature names'), cell('code', '# your code here baby!'), cell('markdown', '## Question 2: Importances')]);
     expect(importNotebook(questions).warmup?.tasks.map((t) => t.title)).toEqual(['Feature names', 'Importances']);
     expect(notebookSolutions(nb([cell('markdown', '## Question 1: A'), cell('code', 'a = 1'), cell('markdown', '## Question 2: B'), cell('code', '# Your code here')]))).toEqual(['a = 1', '']);
     expect(notebookSolutions('not a notebook')).toEqual([]);
+    // A solution cell that kept the placeholder line above the code.
+    expect(notebookSolutions(nb([cell('markdown', '## Task 1: A'), cell('code', '# Your code here\nfrom x import y\ny()')]))).toEqual(['from x import y\ny()']);
   });
 });
 

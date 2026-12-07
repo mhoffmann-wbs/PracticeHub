@@ -1,0 +1,4 @@
+title: Food ratings
+description: How much 10 students like nine foods (0 = not at all, 10 = love it), and their age. Index column student (student_01 … student_10).
+source: Survey in a WBS Coding School class, anonymised (names replaced, order shuffled, favourite colour dropped).
+files: [food-ratings.csv]

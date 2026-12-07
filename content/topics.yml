@@ -62,3 +62,12 @@
 - id: time-series
   name: { en: Time series, de: Zeitreihen }
   courses: [data-science, data-analytics]
+- id: pandas
+  name: { en: pandas, de: pandas }
+  courses: [data-science, data-analytics]
+- id: data-visualization
+  name: { en: Data visualisation, de: Datenvisualisierung }
+  courses: [data-science, data-analytics]
+- id: data-engineering
+  name: { en: Data engineering, de: Data Engineering }
+  courses: [data-science, data-analytics]

@@ -1,0 +1,4 @@
+title: "Eniac shop: cleaned data"
+description: The Eniac orders, order lines, products and brands after the first cleaning (Data storytelling, days 4–5). The same sample of orders as the raw data.
+source: Eniac case study of the WBS Coding School Data storytelling module (Google Drive), sampled.
+files: [orders.csv, orderlines.csv, products.csv, brands.csv]

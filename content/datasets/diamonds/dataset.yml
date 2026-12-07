@@ -1,0 +1,4 @@
+title: Diamonds
+description: "Prices and attributes of almost 54,000 diamonds: carat, cut, colour, clarity, depth, table and dimensions."
+source: seaborn-data (mwaskom/seaborn-data, diamonds.csv), from the ggplot2 R package.
+files: [diamonds.csv]

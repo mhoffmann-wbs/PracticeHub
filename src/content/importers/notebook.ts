@@ -59,6 +59,12 @@ const NUMBERED = /^()\d+[a-z]?[.)]\s+(.+)$/i;
 const HINT = /^(?:hints?|tipps?|hinweise?)\s*:?$/i;
 /** Code cells that only say where the student's code goes. */
 const PLACEHOLDER = /^\s*(#\s*(your|dein|ihr)\s+code(\s+(here|hier))?\.?\s*|pass|\.\.\.)?\s*$/i;
+/** Solution code without the placeholder line its cell started with ("# Your code here\nx = 1"). */
+const solutionCode = (cells: string[]) =>
+  cells
+    .map((c) => c.replace(/^\s*#\s*(your|dein|ihr)\s+code(\s+(here|hier))?\.?[ \t]*\n+/i, ''))
+    .filter((c) => !PLACEHOLDER.test(c))
+    .join('\n\n');
 
 /** Colab and Jupyter write <br> for line breaks; Markdown here has no raw HTML. */
 const markdown = (source: string) => source.replace(/(\s*<br\s*\/?>\s*)+/gi, '\n\n').trim();
@@ -182,7 +188,7 @@ export function dataFileName(found: DataUrl, taken: ReadonlySet<string> = new Se
 /** The code of each task in a notebook with solutions, by task order (for a warmup that has no solutions yet). */
 export function notebookSolutions(text: string): string[] | null {
   try {
-    return parseCells(readCells(text)).tasks.map((t) => t.code.filter((c) => !PLACEHOLDER.test(c)).join('\n\n'));
+    return parseCells(readCells(text)).tasks.map((t) => solutionCode(t.code));
   } catch {
     return null;
   }
@@ -226,11 +232,11 @@ export function importNotebook(text: string, solutionText?: string, file = 'note
     const id = newTaskId(taken);
     taken.add(id);
     const starter = raw.code.filter((c) => !PLACEHOLDER.test(c)).join('\n\n');
-    const solution = solutions?.tasks[i]?.code.filter((c) => !PLACEHOLDER.test(c)).join('\n\n');
+    const solution = solutions?.tasks[i] && solutionCode(solutions.tasks[i].code);
     const hint = markdown(raw.hint.join('\n\n'));
     return {
       id,
-      title: raw.title.replace(/\s*\n\s*/g, ' '),
+      title: raw.title.replace(/\s*(<br\s*\/?>|\n)\s*/gi, ' ').trim(),
       prompt: markdown(raw.prompt.join('\n\n')),
       ...(hint ? { hint } : {}),
       // Students see where their code goes, as in the notebook.
