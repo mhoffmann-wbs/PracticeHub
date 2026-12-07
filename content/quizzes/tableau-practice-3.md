@@ -98,7 +98,7 @@ authors: [mhoffmann-wbs]
 
 ## What does the following marker/icon do in Tableau? {#q-h7h8 .single}
 
-*Image to follow.*
+![What does the following marker/icon do in Tableau?](images/tableau-3.png)
 
 - [ ] Format the Legends
 - [ ] Edit the Colors
