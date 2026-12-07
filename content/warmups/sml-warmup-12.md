@@ -3,6 +3,7 @@ id: sml-warmup-12
 title: "SML 12: Nested cross-validation"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, cross-validation, model-evaluation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: supervised-ml

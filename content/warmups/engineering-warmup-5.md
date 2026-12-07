@@ -3,6 +3,7 @@ id: engineering-warmup-5
 title: "Engineering 5: Matching keys"
 courses: [data-analytics, data-science]
 topics: [python, data-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: data-engineering

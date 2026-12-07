@@ -3,6 +3,7 @@ id: engineering-warmup-2
 title: "Engineering 2: Relational databases"
 courses: [data-analytics, data-science]
 topics: [python, data-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: data-engineering

@@ -3,6 +3,7 @@ id: pandas-warmup-4
 title: "Pandas 4: Updating and string methods"
 courses: [data-analytics, data-science]
 topics: [python, pandas]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: pandas

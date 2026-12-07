@@ -3,6 +3,7 @@ id: pandas-warmup-1
 title: "Pandas 1: Iterables refresher"
 courses: [data-analytics, data-science]
 topics: [python, pandas]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: pandas

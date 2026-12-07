@@ -3,6 +3,7 @@ id: sml-warmup-14
 title: "SML 14: Navigating pipelines"
 courses: [data-science]
 topics: [machine-learning, supervised-learning]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: supervised-ml

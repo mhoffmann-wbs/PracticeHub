@@ -3,6 +3,7 @@ id: storytelling-warmup-5
 title: "Storytelling 5: Quality and discounts"
 courses: [data-analytics, data-science]
 topics: [python, pandas, data-visualization]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: eniac-clean

@@ -3,6 +3,7 @@ id: sml-warmup-11
 title: "SML 11: K-fold and stratified folds"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, cross-validation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: supervised-ml

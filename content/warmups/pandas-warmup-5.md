@@ -3,6 +3,7 @@ id: pandas-warmup-5
 title: "Pandas 5: Recap"
 courses: [data-analytics, data-science]
 topics: [python, pandas]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: pandas

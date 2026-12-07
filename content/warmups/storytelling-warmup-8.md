@@ -3,6 +3,7 @@ id: storytelling-warmup-8
 title: "Storytelling 8: Plotting recap"
 courses: [data-analytics, data-science]
 topics: [python, pandas, data-visualization]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: eniac-quality

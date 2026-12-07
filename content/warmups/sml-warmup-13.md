@@ -3,6 +3,7 @@ id: sml-warmup-13
 title: "SML 13: Overfitting and underfitting"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, model-evaluation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: supervised-ml

@@ -3,6 +3,7 @@ id: storytelling-warmup-3
 title: "Storytelling 3: Cleaning and groupby"
 courses: [data-analytics, data-science]
 topics: [python, pandas, data-visualization]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: eniac-raw

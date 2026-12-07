@@ -3,6 +3,7 @@ id: engineering-warmup-1
 title: "Engineering 1: Loops and iterables"
 courses: [data-analytics, data-science]
 topics: [python, data-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: data-engineering

@@ -3,6 +3,7 @@ id: pandas-warmup-2
 title: "Pandas 2: Indexing data frames"
 courses: [data-analytics, data-science]
 topics: [python, pandas]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: pandas

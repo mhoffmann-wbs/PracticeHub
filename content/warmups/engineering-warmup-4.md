@@ -3,6 +3,7 @@ id: engineering-warmup-4
 title: "Engineering 4: Requests"
 courses: [data-analytics, data-science]
 topics: [python, data-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: data-engineering

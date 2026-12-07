@@ -3,6 +3,7 @@ id: storytelling-warmup-6
 title: "Storytelling 6: Discounts and categories"
 courses: [data-analytics, data-science]
 topics: [python, pandas, data-visualization]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: eniac-quality

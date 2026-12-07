@@ -3,6 +3,7 @@ id: sml-warmup-10
 title: "SML 10: Pipelines and the overfitting trap"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, cross-validation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: diamonds

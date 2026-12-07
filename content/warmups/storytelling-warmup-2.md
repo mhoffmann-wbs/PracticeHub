@@ -3,6 +3,7 @@ id: storytelling-warmup-2
 title: "Storytelling 2: Exploration and cleaning"
 courses: [data-analytics, data-science]
 topics: [python, pandas, data-visualization]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: eniac-raw

@@ -3,6 +3,7 @@ id: sml-warmup-7
 title: "SML 7: Regression"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, model-evaluation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: diamonds

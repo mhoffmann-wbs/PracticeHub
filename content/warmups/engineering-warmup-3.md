@@ -3,6 +3,7 @@ id: engineering-warmup-3
 title: "Engineering 3: JSONs"
 courses: [data-analytics, data-science]
 topics: [python, data-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: data-engineering

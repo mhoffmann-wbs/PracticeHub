@@ -3,6 +3,7 @@ id: pandas-warmup-3
 title: "Pandas 3: Boolean indexing and debugging"
 courses: [data-analytics, data-science]
 topics: [python, pandas]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 set: pandas

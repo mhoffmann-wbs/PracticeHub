@@ -3,6 +3,7 @@ id: sml-warmup-2
 title: "SML 2: Decision trees"
 courses: [data-science]
 topics: [machine-learning, supervised-learning]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: titanic

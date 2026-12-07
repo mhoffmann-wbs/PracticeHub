@@ -3,6 +3,7 @@ id: sml-warmup-3
 title: "SML 3: Cross-validation"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, cross-validation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: titanic

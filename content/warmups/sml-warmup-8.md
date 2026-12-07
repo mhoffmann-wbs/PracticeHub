@@ -3,6 +3,7 @@ id: sml-warmup-8
 title: "SML 8: Feature selection"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, feature-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: diamonds

@@ -3,6 +3,7 @@ id: sml-warmup-4
 title: "SML 4: Encoding"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, feature-engineering]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: titanic

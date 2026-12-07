@@ -3,6 +3,7 @@ id: sml-warmup-9
 title: "SML 9: Recall"
 courses: [data-science]
 topics: [machine-learning, supervised-learning, model-evaluation]
+visibility: hidden
 authors: [mhoffmann-wbs]
 language: python
 dataset: titanic
