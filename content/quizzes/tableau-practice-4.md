@@ -13,7 +13,7 @@ authors: [mhoffmann-wbs]
 
 ## Suppose I have the following view. What will be the total number of marks if I drag a new measure to the row shelf vs the column shelf? {#q-wesa .single}
 
-*Image to follow.*
+![What will be the total number of marks](images/tableau-4.png)
 
 - [ ] If dragged to row shelf : 7 marks ; If dragged to column shelf : 7 marks
 - [ ] If dragged to row shelf : 14 marks ; If dragged to column shelf : 14 marks
