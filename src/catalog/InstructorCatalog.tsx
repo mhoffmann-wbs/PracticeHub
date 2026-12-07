@@ -115,7 +115,7 @@ function BulkShare({ catalog, batchId, batchName, items, showType }: { catalog: 
       <FormError>{error}</FormError>
       <div>
         <Button variant="primary" icon={<Share2 size={16} />} disabled={pending || chosen.length === 0} onClick={share}>
-          {t('catalog.bulk.share', { count: chosen.length, batch: batchName })}
+          {t('catalog.bulk.share', { count: chosen.length })}
         </Button>
       </div>
     </section>

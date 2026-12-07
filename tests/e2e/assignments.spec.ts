@@ -1,7 +1,7 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { asAdmin, SEED } from '../../scripts/emulatorSeed';
-import { signIn, signUp, uniqueEmail } from './helpers';
+import { expectNoOverflow, signIn, signUp, uniqueEmail } from './helpers';
 
 // Desktop and phone runs share the emulators, so every test makes its own batches.
 async function newBatch(label: string) {
@@ -82,7 +82,9 @@ test('instructors see who sees what and share several hidden items with a batch 
   await expect(main.getByRole('link', { name: QUIZ.title })).toHaveCount(0);
   const rest = main.getByRole('region', { name: `Not shared with ${batch.name} yet` });
   await rest.getByRole('checkbox', { name: new RegExp(QUIZ.title) }).check();
-  await rest.getByRole('button', { name: `Share 1 item with ${batch.name}` }).click();
+  // Long batch names wrap: no sideways scrolling on phones.
+  await expectNoOverflow(page);
+  await rest.getByRole('button', { name: 'Share 1 item' }).click();
   await expect(main.getByRole('link', { name: QUIZ.title })).toBeVisible();
   await expect(rest.getByRole('checkbox', { name: new RegExp(QUIZ.title) })).toHaveCount(0);
 

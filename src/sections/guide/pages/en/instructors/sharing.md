@@ -10,7 +10,7 @@ An item with `visibility: hidden` in its file does not show up in the library fo
 
 New quizzes, flashcard packs and warmups start out hidden, so nothing reaches students before you share it or make it public. In the library lists (quizzes, flashcards, warmups, material, search and topic pages), instructors get one more filter, **Who sees it**: **Public (everyone)**, **Hidden**, or one of your batches, which shows what that batch sees: everything public and what is shared with it.
 
-With a batch chosen, the items it doesn't see yet follow below the list, under **Not shared with … yet**, grouped by set. Tick what the batch should get (**Select all** and each set's checkbox tick many at once) and press **Share … with …**: everything you ticked is shared with the batch in one go, without a due date, and moves up into the list. To add a due date later, edit the share on the batch's page.
+With a batch chosen, the items it doesn't see yet follow below the list, under **Not shared with … yet**, grouped by set. Tick what the batch should get (**Select all** and each set's checkbox tick many at once) and press **Share … items**: everything you ticked is shared with the batch in one go, without a due date, and moves up into the list. To add a due date later, edit the share on the batch's page.
 
 ## The sharing panel on item pages
 

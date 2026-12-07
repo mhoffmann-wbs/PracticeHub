@@ -10,7 +10,7 @@ Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende n
 
 Neue Quizze, Karteikartenstapel und Warm-ups sind zunächst versteckt, damit nichts bei Studierenden ankommt, bevor du es freigibst oder öffentlich machst. In den Listen der Bibliothek (Quizze, Karteikarten, Warm-ups, Material, Suche und Themenseiten) bekommen Lehrkräfte einen weiteren Filter, **Wer sieht es**: **Öffentlich (alle)**, **Versteckt** oder einer deiner Batches. Ein Batch zeigt, was dieser Batch sieht: alles Öffentliche und was mit ihm geteilt ist.
 
-Ist ein Batch gewählt, folgen unter der Liste die Inhalte, die er noch nicht sieht, unter **Noch nicht mit … geteilt**, nach Sets gruppiert. Hake an, was der Batch bekommen soll (**Alle auswählen** und das Kästchen jedes Sets haken viele auf einmal an), und drücke **… mit … teilen**: Alles Angehakte wird auf einmal mit dem Batch geteilt, ohne Frist, und wandert nach oben in die Liste. Eine Frist setzt du danach, indem du die Freigabe auf der Seite des Batches bearbeitest.
+Ist ein Batch gewählt, folgen unter der Liste die Inhalte, die er noch nicht sieht, unter **Noch nicht mit … geteilt**, nach Sets gruppiert. Hake an, was der Batch bekommen soll (**Alle auswählen** und das Kästchen jedes Sets haken viele auf einmal an), und drücke **… Inhalte teilen**: Alles Angehakte wird auf einmal mit dem Batch geteilt, ohne Frist, und wandert nach oben in die Liste. Eine Frist setzt du danach, indem du die Freigabe auf der Seite des Batches bearbeitest.
 
 ## Das Freigabe-Feld auf Inhaltsseiten
 

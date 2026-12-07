@@ -267,8 +267,8 @@
       "hint": "Hake an, was dieser Batch bekommen soll, und teile alles auf einmal. Diese Liste sehen nur Lehrkräfte.",
       "all": "Alle auswählen ({{count}})",
       "noSet": "Ohne Set",
-      "share_one": "{{count}} Inhalt mit {{batch}} teilen",
-      "share_other": "{{count}} Inhalte mit {{batch}} teilen",
+      "share_one": "{{count}} Inhalt teilen",
+      "share_other": "{{count}} Inhalte teilen",
       "shared_one": "{{count}} Inhalt mit {{batch}} geteilt",
       "shared_other": "{{count}} Inhalte mit {{batch}} geteilt"
     },

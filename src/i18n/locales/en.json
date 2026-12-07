@@ -267,8 +267,8 @@
       "hint": "Tick what this batch should get and share it in one go. Only instructors see this list.",
       "all": "Select all ({{count}})",
       "noSet": "Without a set",
-      "share_one": "Share {{count}} item with {{batch}}",
-      "share_other": "Share {{count}} items with {{batch}}",
+      "share_one": "Share {{count}} item",
+      "share_other": "Share {{count}} items",
       "shared_one": "Shared {{count}} item with {{batch}}",
       "shared_other": "Shared {{count}} items with {{batch}}"
     },
