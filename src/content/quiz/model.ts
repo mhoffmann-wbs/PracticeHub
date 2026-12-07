@@ -38,6 +38,8 @@ const base = {
   points: z.number().min(0),
   time: z.number().int().optional(),
   topics: z.array(z.string()).optional(),
+  /** Hidden by an instructor: left out of what students get, in every mode. */
+  hidden: z.boolean().optional(),
 };
 
 const option = z.object({ id: z.string(), text: z.string() });
@@ -102,7 +104,10 @@ export const quizItemSchema = z.object({
   timePerQuestion: z.number(),
   passPercent: z.number().optional(),
   intro: z.string(),
+  /** The questions students get (hidden ones left out). */
   questions: z.array(itemQuestionSchema),
+  /** Hidden questions, for instructors' overview only, with their position among all questions. */
+  hiddenQuestions: z.array(itemQuestionSchema.and(z.object({ position: z.number().int() }))).optional(),
   /** Names of the images in quizzes/images/<id>/ (docs/plan/34-quiz-images.md). */
   images: z.array(z.string()).optional(),
 });

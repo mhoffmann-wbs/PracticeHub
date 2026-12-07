@@ -53,6 +53,18 @@ test('an edited option keeps its id, so answers given to it still count', async 
   expect(github.recorded.blobs[0]).toMatch(/^- \[x\] Clustering data into similar groups \{#o-[a-z0-9]{6}\}$/m);
 });
 
+test('a hidden question is published with .hidden and tagged in the editor', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles());
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
+  const question = page.locator('#edit-q-l9em');
+  await question.getByRole('checkbox', { name: 'Hide from students (only instructors see this question)' }).check();
+  await expect(question.getByText('Hidden from students')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  expect(github.recorded.blobs[0]).toContain('{#q-l9em .multi .hidden}');
+});
+
 test('a change on GitHub meanwhile is shown instead of being overwritten', async ({ page }) => {
   const github = await fakeGitHub(page, quizFiles());
   await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');

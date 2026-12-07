@@ -5,7 +5,7 @@ import type { ItemQuestion, KeyEntry, Quiz, QuizItem, QuizKey } from './model.ts
 export function splitQuiz(quiz: Quiz, lang: 'en' | 'de', images: readonly string[] = []): { item: QuizItem; key: QuizKey } {
   const key = contentKey('quiz', quiz.meta.id);
   const keys: Record<string, KeyEntry> = {};
-  const questions: ItemQuestion[] = quiz.questions.map((q): ItemQuestion => {
+  const all: ItemQuestion[] = quiz.questions.map((q): ItemQuestion => {
     const base = { id: q.id, title: q.title, body: q.body, points: q.points, ...(q.time ? { time: q.time } : {}), ...(q.topics ? { topics: q.topics } : {}) };
     const explanation = 'explanation' in q && q.explanation ? { explanation: q.explanation } : {};
     switch (q.type) {
@@ -33,6 +33,9 @@ export function splitQuiz(quiz: Quiz, lang: 'en' | 'de', images: readonly string
         return { ...base, type: 'info' };
     }
   });
+  // Hidden questions stay out of what students get; instructors' overview shows them in place.
+  const questions = all.filter((_, i) => !quiz.questions[i]!.hidden);
+  const hiddenQuestions = all.flatMap((q, position) => (quiz.questions[position]!.hidden ? [{ ...q, position }] : []));
   const { meta } = quiz;
   return {
     item: {
@@ -49,6 +52,7 @@ export function splitQuiz(quiz: Quiz, lang: 'en' | 'de', images: readonly string
       passPercent: meta.passPercent,
       intro: quiz.intro,
       questions,
+      ...(hiddenQuestions.length ? { hiddenQuestions } : {}),
       ...(images.length ? { images: [...images] } : {}),
     },
     key: { key, questions: keys },

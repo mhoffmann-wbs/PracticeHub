@@ -36,4 +36,21 @@ describe('QuizOverview', () => {
     expect(screen.getByText('requests').closest('li')?.hasAttribute('data-correct')).toBe(false);
     expect(screen.getByText('pandas has DataFrames.')).toBeTruthy();
   });
+
+  it('shows hidden questions in their place, tagged', async () => {
+    const hidden = { id: 'q0', type: 'text' as const, title: 'Only for instructors', body: '', points: 1, position: 1 };
+    const { container } = render(<QuizOverview item={{ ...item, hiddenQuestions: [hidden] }} loadKey={() => Promise.resolve(key)} />);
+    expect(container.querySelector('summary')?.textContent).toBe('All questions and answers (2) · 1 hidden');
+    const details = container.querySelector('details')!;
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    await screen.findByText('Answer: 42');
+    const titles = [...container.querySelectorAll('ol > li')].map((li) => [li.querySelector('strong')?.textContent, li.hasAttribute('data-hidden')]);
+    expect(titles).toEqual([
+      ['Which is a DataFrame library?', false],
+      ['Only for instructors', true],
+      ['How much is 6 × 7?', false],
+    ]);
+    expect(screen.getByText('Hidden from students')).toBeTruthy();
+  });
 });

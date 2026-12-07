@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, EyeOff, Plus, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { optionId } from '../../../content/quiz/ids';
 import { QUESTION_TYPES, type Question, type QuestionType } from '../../../content/quiz/model';
 import { Button, IconButton } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Checkbox, Field, Input, Select } from '../../../ui/Field';
+import { Tag } from '../../../ui/Tag';
 import { newQuestion } from './drafts';
 import styles from './Editor.module.css';
 
@@ -22,18 +23,25 @@ export interface QuestionEditorProps {
    * to it still count. Other options' ids follow their text.
    */
   published?: ReadonlySet<string>;
+  /** Library quizzes: the question can be hidden from students. */
+  canHide?: boolean;
 }
 
-export function QuestionEditor({ question: q, index, count, selected, onChange, onMove, onDelete, published }: QuestionEditorProps) {
+export function QuestionEditor({ question: q, index, count, selected, onChange, onMove, onDelete, published, canHide }: QuestionEditorProps) {
   const { t } = useTranslation();
   const idFor = (current: string, text: string) => (published?.has(current) ? current : optionId(text));
   const set = (patch: Partial<Question>) => onChange({ ...q, ...patch } as Question);
   const hasExplanation = q.type !== 'info' && q.type !== 'scale' && q.type !== 'wordcloud';
 
   return (
-    <Card as="li" id={`edit-${q.id}`} className={styles.question} data-selected={selected || undefined}>
+    <Card as="li" id={`edit-${q.id}`} className={styles.question} data-selected={selected || undefined} data-hidden={q.hidden || undefined}>
       <div className={styles.questionHead}>
         <strong>{t('editor.questionN', { n: index + 1 })}</strong>
+        {q.hidden && (
+          <Tag>
+            <EyeOff size={14} aria-hidden="true" /> {t('editor.hiddenQuestion')}
+          </Tag>
+        )}
         <Select
           aria-label={t('editor.type')}
           value={q.type === 'single' && !q.options.some((o) => o.correct) ? 'single' : q.type}
@@ -147,6 +155,10 @@ export function QuestionEditor({ question: q, index, count, selected, onChange, 
         <Field label={t('editor.maxWords')}>
           {(p) => <Input {...p} type="number" min={1} max={10} value={q.max} onChange={(e) => set({ max: Math.max(1, Math.min(10, Math.round(Number(e.target.value)))) })} />}
         </Field>
+      )}
+
+      {canHide && (
+        <Checkbox checked={!!q.hidden} onChange={(e) => set({ hidden: e.target.checked || undefined })} label={t('editor.hideQuestion')} />
       )}
 
       {hasExplanation && (

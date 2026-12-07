@@ -99,6 +99,7 @@ function parseQuestion(section: MarkdownSection, file: string, issues: Issue[]):
     points: numberAttr('points', scorableDefault) ?? scorableDefault,
     ...(section.attrs.time !== undefined ? { time: numberAttr('time') } : {}),
     ...(topics?.length ? { topics } : {}),
+    ...(section.classes.includes('hidden') ? { hidden: true } : {}),
   };
   const expl = explanation.length ? { explanation: explanation.join('\n').trim() } : {};
   const scoring = section.attrs.scoring === 'partial' ? ('partial' as const) : ('all' as const);

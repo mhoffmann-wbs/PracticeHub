@@ -30,7 +30,7 @@ const attrValue = (value: string | number) => (/^[^\s"{}]+$/.test(String(value))
 
 function heading(q: Question): string {
   const typeClass = q.type === 'single' && !q.options.some((o) => o.correct) ? 'poll' : q.type;
-  const attrs: string[] = [`#${q.id}`, `.${typeClass}`];
+  const attrs: string[] = [`#${q.id}`, `.${typeClass}`, ...(q.hidden ? ['.hidden'] : [])];
   const add = (name: string, value: string | number | undefined) => value !== undefined && attrs.push(`${name}=${attrValue(value)}`);
   if (isScorable(q) ? q.points !== 1 : q.points !== 1 && q.type !== 'info') add('points', q.points);
   add('time', q.time);

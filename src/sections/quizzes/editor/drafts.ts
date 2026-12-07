@@ -31,7 +31,7 @@ const choicesOf = (from?: Question) =>
   from?.type === 'single' || from?.type === 'multi' ? from.options : from?.type === 'rank' ? from.items : undefined;
 
 export function newQuestion(type: QuestionType, taken: ReadonlySet<string>, from?: Question): Question {
-  const base = { id: from?.id ?? newQuestionId(taken), title: from?.title ?? '', body: from?.body ?? '', points: from?.points ?? 1 };
+  const base = { id: from?.id ?? newQuestionId(taken), title: from?.title ?? '', body: from?.body ?? '', points: from?.points ?? 1, ...(from?.hidden ? { hidden: true } : {}) };
   const explanation = from && 'explanation' in from && from.explanation ? { explanation: from.explanation } : {};
   const choices = choicesOf(from) ?? withOptionIds([{ text: '' }, { text: '' }]);
   switch (type) {

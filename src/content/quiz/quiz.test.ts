@@ -93,6 +93,21 @@ describe('splitQuiz', () => {
     expect(key.questions['q-tx01']).toEqual({ accept: ['inertia', 'WCSS'] });
     expect(key.questions['q-rk01']?.order).toEqual(['Choose k', 'Initialise centroids', 'Assign points'].map(optionId));
   });
+
+  it('leaves hidden questions out of what students get, keeping them for instructors in place', () => {
+    const text = SAMPLE.replace('{#q-71c0 .single points=2 time=20}', '{#q-71c0 .single .hidden points=2 time=20}');
+    const quiz = parse(text).quiz!;
+    expect(quiz.questions.find((q) => q.id === 'q-71c0')?.hidden).toBe(true);
+    // The serializer writes it back the same way.
+    expect(serializeQuiz(quiz)).toContain('{#q-71c0 .single .hidden points=2 time=20}');
+    expect(parse(serializeQuiz(quiz)).quiz).toEqual(quiz);
+    const { item, key } = splitQuiz(quiz, 'en');
+    expect(item.questions.map((q) => q.id)).not.toContain('q-71c0');
+    expect(item.questions).toHaveLength(quiz.questions.length - 1);
+    expect(item.hiddenQuestions).toEqual([expect.objectContaining({ id: 'q-71c0', position: quiz.questions.findIndex((q) => q.id === 'q-71c0') })]);
+    expect(key.questions['q-71c0']).toBeDefined();
+    expect(splitQuiz(parse(SAMPLE).quiz!, 'en').item.hiddenQuestions).toBeUndefined();
+  });
 });
 
 describe('edited options', () => {

@@ -31,6 +31,7 @@ describe('translations', () => {
       'question q-xx99: not in the original "kmeans-basics"',
     ]);
     expect(translationMismatches(original, parse(GERMAN.replace('{#q-71c0 .single points=2', '{#q-71c0 .single points=3')))).toEqual(['question q-71c0: 3 points, the original has 2']);
+    expect(translationMismatches(original, parse(GERMAN.replace('{#q-71c0 .single', '{#q-71c0 .single .hidden')))).toEqual(['question q-71c0: hidden, but not in the original']);
   });
 
   it('give the translation the original ids, so its built quiz and key match the original', () => {

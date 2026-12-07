@@ -592,6 +592,7 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
                 count={quiz.questions.length}
                 selected={q.id === reported}
                 published={published}
+                canHide={repo}
                 onChange={(next) => setQuiz({ ...quiz, questions: quiz.questions.map((x) => (x.id === q.id ? next : x)) })}
                 onDelete={() => setQuiz({ ...quiz, questions: quiz.questions.filter((x) => x.id !== q.id) })}
                 onMove={(delta) => {

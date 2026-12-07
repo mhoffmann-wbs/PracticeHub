@@ -23,6 +23,7 @@ export function translationMismatches(original: Quiz, translation: Quiz): string
 function questionMismatch(q: Question, t: Question): string | undefined {
   if (t.type !== q.type) return `type ${t.type}, the original's is ${q.type}`;
   if (t.points !== q.points) return `${t.points} points, the original has ${q.points}`;
+  if (!!t.hidden !== !!q.hidden) return q.hidden ? 'hidden in the original, so hide it here too (.hidden)' : 'hidden, but not in the original';
   if ((t.type === 'single' || t.type === 'multi') && (q.type === 'single' || q.type === 'multi')) {
     if (t.options.length !== q.options.length) return `${t.options.length} options, the original has ${q.options.length}`;
     if (t.options.some((o, i) => o.correct !== q.options[i]!.correct)) return 'the correct options differ from the original (options are matched by position)';

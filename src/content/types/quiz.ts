@@ -69,6 +69,9 @@ export const quizType: ContentTypeDef = {
           if (!topicIds.has(t)) issues.push({ severity: 'error', file: file.path, message: `question ${q.id}: unknown topic "${t}" (add it to topics.yml)` });
         }
       }
+      if (quiz.questions.length && quiz.questions.every((q) => q.hidden)) {
+        issues.push({ severity: 'error', file: file.path, message: 'every question is hidden: students would get an empty quiz' });
+      }
       issues.push(...checkQuizImages(quiz, own.map((f) => ({ path: f.path, size: f.bytes?.length })), file.path));
       const original = quiz.meta.translationOf ? originals.get(quiz.meta.translationOf) : undefined;
       if (original) {
@@ -82,7 +85,9 @@ export const quizType: ContentTypeDef = {
       const folder = `${quizImagesDir(quiz.meta.id)}/`;
       const names = own.map((f) => f.path.slice(folder.length)).sort();
       const { item, key } = splitQuiz(quiz, lang, names);
-      const answerable = quiz.questions.filter(isAnswerable).length;
+      // Counts, time and search text follow what students get (hidden questions left out).
+      const shown = quiz.questions.filter((q) => !q.hidden);
+      const answerable = shown.filter(isAnswerable).length;
       items.push({
         file: file.path,
         idLine: lineOf(['id']),
@@ -98,9 +103,9 @@ export const quizType: ContentTypeDef = {
           topics: quiz.meta.topics,
           lang,
           visibility: quiz.meta.visibility,
-          excerpt: plainText([quiz.intro, ...quiz.questions.map((q) => q.title)].join('\n')).slice(0, EXCERPT_LENGTH),
+          excerpt: plainText([quiz.intro, ...shown.map((q) => q.title)].join('\n')).slice(0, EXCERPT_LENGTH),
           count: answerable,
-          minutes: Math.max(1, Math.round(answerable * 0.5 + (quiz.questions.length - answerable) * 0.25)),
+          minutes: Math.max(1, Math.round(answerable * 0.5 + (shown.length - answerable) * 0.25)),
           source: file.path,
           set: quiz.meta.set,
           order: quiz.meta.order,

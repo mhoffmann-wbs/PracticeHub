@@ -49,5 +49,11 @@ describe('validation before publishing', () => {
     expect(validateContentFile('content/quizzes/uml-clustering.md', withNewTopic, catalog!).map((i) => i.message)).toEqual(['unknown topic "k-means" (add it to topics.yml)']);
     const newTopic = { id: 'k-means', name: { en: 'KMeans', de: 'KMeans' }, courses: ['data-science'] };
     expect(validateContentFile('content/quizzes/uml-clustering.md', withNewTopic, catalog!, [newTopic])).toEqual([]);
+
+    // Hiding questions is fine, hiding all of them isn't.
+    const allHidden = text.replace(/\{#(q-[a-z0-9]+) \.(\w+)/g, '{#$1 .$2 .hidden');
+    expect(validateContentFile('content/quizzes/uml-clustering.md', allHidden, catalog!).map((i) => i.message)).toEqual(['every question is hidden: students would get an empty quiz']);
+    const oneHidden = allHidden.replace(' .hidden', '');
+    expect(validateContentFile('content/quizzes/uml-clustering.md', oneHidden, catalog!)).toEqual([]);
   });
 });
