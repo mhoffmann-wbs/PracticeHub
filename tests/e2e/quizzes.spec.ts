@@ -40,8 +40,8 @@ test('a library quiz: check, pause and continue, submit, review, history and pro
   await answerFirstQuestion(page);
   for (let i = 0; i < 21; i++) await page.getByRole('button', { name: /^(Next|Skip)$/ }).click();
   await expect(page.getByText('Question 22 of 22')).toBeVisible();
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: 'Submit' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(page.getByText('1 of 22 points')).toBeVisible();
   // The first finished quiz earns a badge, celebrated right away.
   const celebration = page.getByRole('status').filter({ hasText: 'Badge earned' });

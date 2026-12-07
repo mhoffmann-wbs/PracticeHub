@@ -21,6 +21,7 @@ import { useDraft } from '../../publish/useDraft';
 import { topicsYamlAppend, validateContentFiles } from '../../publish/validate';
 import { Button, IconButton } from '../../ui/Button';
 import { Card as Box } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { Checkbox, Field, FormError, Input, Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
 import { downloadPack } from './download';
@@ -81,6 +82,7 @@ const filesSchema = z.array(z.object({ path: z.string(), text: z.string() }));
 /** Flashcard pack editor: details, subtopics and cards; publishes a pull request or saves to the browser. */
 export function PackEditor({ initial, target, fixedIds }: { initial: Pack; target: EditorTarget; fixedIds: boolean }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const repo = target.kind === 'repo' ? target : undefined;
   const editing = repo?.editing !== undefined || (target.kind === 'own' && target.id !== undefined);
@@ -353,8 +355,8 @@ export function PackEditor({ initial, target, fixedIds }: { initial: Pack; targe
               <IconButton
                 label={t('cardEditor.deleteSubtopic')}
                 icon={<Trash2 size={18} />}
-                onClick={() => {
-                  if (s.cards.length && !window.confirm(t('cardEditor.confirmDeleteSubtopic', { title: s.title, count: s.cards.length }))) return;
+                onClick={async () => {
+                  if (s.cards.length && !(await confirm(t('cardEditor.confirmDeleteSubtopic', { title: s.title, count: s.cards.length }), { confirmLabel: t('ui.delete'), danger: true }))) return;
                   setSubtopics((l) => l.filter((x) => x.key !== s.key));
                 }}
               />

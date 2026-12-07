@@ -110,8 +110,8 @@ test('a host and three students hear each other, chat, see the host’s video an
   await panelOf(host).getByRole('tab', { name: 'Chat' }).click();
 
   // Ending the session closes every connection; the chat stays readable.
-  host.once('dialog', (d) => void d.accept());
   await host.getByRole('button', { name: 'End session' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: 'End', exact: true }).click();
   for (const page of [host, ...students]) {
     await expect(panelOf(page).getByText('The session has ended: voice, video and chat are closed.')).toBeVisible();
     await expect(page.locator('audio')).toHaveCount(0);

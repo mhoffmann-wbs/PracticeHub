@@ -14,6 +14,7 @@ import type { TaskChecks } from '../../data/taskCheckModel';
 import { saveTask, useInstructors, useTask, useTaskChecks, type TaskInput } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { EmptyState } from '../../ui/EmptyState';
 import { Checkbox, Field, FormError, FormStack, Input, Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
@@ -353,6 +354,7 @@ function StarterPicker({ existing, value, onChange, onProblem }: { existing: Tas
 
 function GroupsEditor({ batchId, groups, onChange }: { batchId: string; groups: Record<string, TaskGroup>; onChange: (groups: Record<string, TaskGroup>) => void }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const members = useMembers(batchId);
   const [count, setCount] = useState(String(Math.max(2, Object.keys(groups).length)));
   if (members.status !== 'ready') return <Skeleton lines={3} />;
@@ -377,8 +379,8 @@ function GroupsEditor({ batchId, groups, onChange }: { batchId: string; groups: 
           <Field label={t('tasks.form.groupCount')}>{(p) => <Input {...p} type="number" min={1} max={60} value={count} onChange={(e) => setCount(e.target.value)} />}</Field>
           <Button
             icon={<Shuffle size={16} />}
-            onClick={() => {
-              if (Object.keys(groups).length && !window.confirm(t('tasks.form.confirmShuffle'))) return;
+            onClick={async () => {
+              if (Object.keys(groups).length && !(await confirm(t('tasks.form.confirmShuffle'), { confirmLabel: t('ui.replace') }))) return;
               onChange(makeGroups(students.map((s) => s.uid), Math.min(60, Math.max(1, Number(count) || 1)), Date.now(), (n) => t('tasks.groupName', { n })));
             }}
           >

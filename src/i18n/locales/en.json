@@ -192,7 +192,14 @@
     "close": "Close",
     "dismiss": "Dismiss",
     "percentComplete": "{{value}} % complete",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "ok": "OK",
+    "confirmTitle": "Are you sure?",
+    "delete": "Delete",
+    "remove": "Remove",
+    "leave": "Leave",
+    "end": "End",
+    "replace": "Replace"
   },
   "devUi": {
     "title": "Component gallery",
@@ -224,7 +231,11 @@
     "rendered": "Rendered",
     "source": "Source",
     "codeEditor": "Code editor",
-    "csvExport": "CSV export"
+    "csvExport": "CSV export",
+    "confirm": "Confirm",
+    "confirmBody": "Delete this example? (Nothing is deleted.)",
+    "prompt": "Prompt",
+    "promptLabel": "New name"
   },
   "types": {
     "material": "Material",
@@ -571,7 +582,9 @@
     "copy": "Copy",
     "newLibraryQuiz": "New library quiz",
     "addToLibrary": "Add to the library…",
-    "shareLibraryNote": "Made a good one? Send the link to your instructor: they can add it to the library for everyone."
+    "shareLibraryNote": "Made a good one? Send the link to your instructor: they can add it to the library for everyone.",
+    "discard": "Discard attempt",
+    "discardConfirm": "Discard your answers so far? The quiz no longer shows under “Continue”; earlier results stay."
   },
   "editor": {
     "newTitle": "New quiz",
@@ -1130,7 +1143,7 @@
     "publicHint": "without an account, under a name they choose. Voice, video and chat stay closed until you open them.",
     "pickBatchOrPublic": "Choose at least one batch, or make the session public.",
     "rename": "Rename {{name}}",
-    "renamePrompt": "New name for {{name}}:",
+    "renamePrompt": "New name for {{name}}",
     "remove": "Remove {{name}}",
     "removeConfirm": "Remove {{name}} from this session? They can't join again; their answers so far stay.",
     "avClosed": "Voice, video and chat are closed",

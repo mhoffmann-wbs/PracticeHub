@@ -5,6 +5,7 @@ import type { LeaderboardEntry } from '../../content/quiz/live';
 import { askQuestion, deleteLiveSession, moderateQuestion, upvoteQuestion, useQna, watchReactions } from '../../data/liveSessions';
 import type { LiveSession } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { EmptyState } from '../../ui/EmptyState';
 import { FormError } from '../../ui/Field';
 import { useAction } from '../../ui/useAction';
@@ -36,8 +37,9 @@ export function QuizMissing() {
 export function DeleteSessionButton({ session, onDeleted }: { session: LiveSession; onDeleted?: () => void }) {
   const { t } = useTranslation();
   const { pending, error, run } = useAction();
-  const remove = () => {
-    if (!window.confirm(t('live.confirmDelete', { title: session.title }))) return;
+  const confirm = useConfirm();
+  const remove = async () => {
+    if (!(await confirm(t('live.confirmDelete', { title: session.title }), { confirmLabel: t('ui.delete'), danger: true }))) return;
     void run(() => deleteLiveSession(session)).then((r) => r.ok && onDeleted?.());
   };
   return (

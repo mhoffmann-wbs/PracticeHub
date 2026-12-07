@@ -11,6 +11,7 @@ import { cardsItemSchema, fromCardsItem, toCardsItem, type CardsItem } from '../
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { repoUrl, REPO } from '../../publish/config';
 import { Button } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { Skeleton } from '../../ui/Skeleton';
 import { Tag } from '../../ui/Tag';
 import { ItemSharing } from '../batches/ItemSharing';
@@ -124,6 +125,7 @@ export function OwnPackPage() {
 
 function OwnPack({ id, item }: { id: string; item: CardsItem }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   usePageTitle(item.title);
   const store = useOwnReview(id);
@@ -147,8 +149,8 @@ function OwnPack({ id, item }: { id: string; item: CardsItem }) {
             size="s"
             variant="ghost"
             icon={<Trash2 size={16} />}
-            onClick={() => {
-              if (!window.confirm(t('cards.confirmDelete', { title: item.title }))) return;
+            onClick={async () => {
+              if (!(await confirm(t('cards.confirmDelete', { title: item.title }), { confirmLabel: t('ui.delete'), danger: true }))) return;
               deleteMyPack(id);
               navigate('/flashcards?tab=mine');
             }}

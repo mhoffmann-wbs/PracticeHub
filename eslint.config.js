@@ -24,6 +24,13 @@ const effectsReturnNothing = {
   message: 'Use a block body (or `void`) for effects, so they never return a non-function value.',
 };
 
+// The browser's own dialogs look foreign and block the page; src/ui/Confirm.tsx has the app's.
+const browserDialogs = ['alert', 'confirm', 'prompt'];
+const noBrowserDialogs = {
+  'no-restricted-globals': ['error', ...browserDialogs.map((name) => ({ name, message: 'Use useConfirm/usePrompt (src/ui/Confirm.tsx) or a toast.' }))],
+  'no-restricted-properties': ['error', ...browserDialogs.map((property) => ({ object: 'window', property, message: 'Use useConfirm/usePrompt (src/ui/Confirm.tsx) or a toast.' }))],
+};
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report'] },
   {
@@ -37,7 +44,12 @@ export default tseslint.config(
       'no-restricted-syntax': ['error', workersOnlyInRunners, effectsReturnNothing],
       // `const { id, ...rest } = x` is the idiomatic way to drop a field.
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      ...noBrowserDialogs,
     },
+  },
+  {
+    files: ['src/ui/Confirm.tsx'],
+    rules: { 'no-restricted-properties': 'off' },
   },
   {
     files: ['src/data/**/*.ts'],

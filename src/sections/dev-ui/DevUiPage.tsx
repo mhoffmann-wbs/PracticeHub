@@ -6,6 +6,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Celebration } from '../../ui/Celebration';
 import { CodeEditor } from '../../ui/CodeEditor';
+import { useConfirm, usePrompt } from '../../ui/Confirm';
 import { CountBadge } from '../../ui/CountBadge';
 import { CsvExport } from '../../ui/CsvExport';
 import { Dialog } from '../../ui/Dialog';
@@ -46,6 +47,8 @@ GROUP BY museum_id;
 export function DevUiPage() {
   const { t } = useTranslation();
   const toast = useToast();
+  const confirm = useConfirm();
+  const prompt = usePrompt();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const [sqlSample, setSqlSample] = useState('SELECT name, style\nFROM works\nWHERE style = \'Baroque\';');
@@ -119,6 +122,8 @@ export function DevUiPage() {
         <h2>{t('devUi.overlays')}</h2>
         <div className={styles.row}>
           <Button onClick={() => setDialogOpen(true)}>{t('devUi.openDialog')}</Button>
+          <Button onClick={async () => toast(String(await confirm(t('devUi.confirmBody'), { confirmLabel: t('ui.delete'), danger: true })))}>{t('devUi.confirm')}</Button>
+          <Button onClick={async () => toast(String(await prompt(t('devUi.promptLabel'), { initial: 'Ada' })))}>{t('devUi.prompt')}</Button>
           <Button onClick={() => toast(t('devUi.toastInfo'))}>{t('devUi.toast')}</Button>
           <Button onClick={() => toast(t('devUi.toastSuccess'), 'success')}>{t('devUi.toast')} ✓</Button>
           <Button onClick={() => toast(t('devUi.toastError'), 'error')}>{t('devUi.toast')} ✗</Button>

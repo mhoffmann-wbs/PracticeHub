@@ -22,6 +22,7 @@ import type { LiveResponseDoc, LiveResult, LiveScore } from '../../data/schemas'
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { EmptyState } from '../../ui/EmptyState';
 import { Field, FormError, FormStack, Input } from '../../ui/Field';
 import { MAX_ALIAS_LENGTH } from '../../data/guestModel';
@@ -47,6 +48,7 @@ import { StudentBingo } from './bingo';
 import { rightText } from '../../content/quiz/bingo';
 import { TeamTag } from './teams';
 import styles from './Live.module.css';
+import { useToast } from '../../ui/Toast';
 
 /** A listener refused while the join is still settling is tried again a few times. */
 const LISTENER_RETRIES = 3;
@@ -197,11 +199,13 @@ function OtherSession({ sessionId }: { sessionId: string }) {
 
 function LeaveButton() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
+  const toast = useToast();
   const navigate = useNavigate();
   return (
     <Button
-      onClick={() => {
-        if (window.confirm(t('visitor.leaveConfirm'))) void leaveAsVisitor().then(() => navigate('/'), () => window.alert(t('errors.unknown')));
+      onClick={async () => {
+        if (await confirm(t('visitor.leaveConfirm'), { confirmLabel: t('ui.leave'), danger: true })) void leaveAsVisitor().then(() => navigate('/'), () => toast(t('errors.unknown'), 'error'));
       }}
     >
       {t('visitor.leave')}

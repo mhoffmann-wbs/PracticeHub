@@ -21,6 +21,7 @@ import type { Team } from '../../content/quiz/teams';
 import type { LiveSession } from '../../data/liveModel';
 import { loadQuestionRates, sendMove, setGame } from '../../data/liveSessions';
 import { Button } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { Input, Select } from '../../ui/Field';
 import { useAction } from '../../ui/useAction';
 import { InlineMarkdown } from '../quizzes/player/inputs';
@@ -407,6 +408,7 @@ export function PresenterBoard({ session: s }: { session: LiveSession }) {
 /** The host's board controls during the game: pick for the team, skip, undo, end early. */
 export function BoardHostPanel({ session: s, commands, pending }: { session: LiveSession; commands: BoardCommands; pending: boolean }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const b = s.game.board;
   if (!b || b.stage === 'setup') return null;
   const turn = teamOf(s, b.turn);
@@ -420,7 +422,7 @@ export function BoardHostPanel({ session: s, commands, pending }: { session: Liv
             <Button icon={<SkipForward size={16} />} disabled={pending} onClick={commands.skipTurn}>
               {t('board.skipTurn')}
             </Button>
-            <Button variant="ghost" disabled={pending} onClick={() => window.confirm(t('board.confirmEnd')) && commands.endBoard()}>
+            <Button variant="ghost" disabled={pending} onClick={async () => (await confirm(t('board.confirmEnd'), { confirmLabel: t('board.endBoard') })) && commands.endBoard()}>
               {t('board.endBoard')}
             </Button>
           </>

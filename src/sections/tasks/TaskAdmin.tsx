@@ -12,6 +12,7 @@ import type { Task } from '../../data/taskModel';
 import { copyTask, deleteDraft, loadStarter, setTaskStatus, startPeerReview, useInstructors, useRatings, useSubmissions, useTask } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { CsvExport } from '../../ui/CsvExport';
 import { Dialog } from '../../ui/Dialog';
 import { EmptyState } from '../../ui/EmptyState';
@@ -44,6 +45,7 @@ export function TaskAdmin({ batchId, taskId }: { batchId: string; taskId: string
 
 function Admin({ task }: { task: Task }) {
   const { t, i18n } = useTranslation();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const toast = useToast();
   const session = useSession();
@@ -134,8 +136,8 @@ function Admin({ task }: { task: Task }) {
               <Button
                 icon={<Trash2 size={16} />}
                 disabled={action.pending}
-                onClick={() => {
-                  if (window.confirm(t('tasks.confirmDelete', { title: task.title }))) void action.run(() => deleteDraft(task)).then((r) => r.ok && navigate('/assignments'));
+                onClick={async () => {
+                  if (await confirm(t('tasks.confirmDelete', { title: task.title }), { confirmLabel: t('ui.delete'), danger: true })) void action.run(() => deleteDraft(task)).then((r) => r.ok && navigate('/assignments'));
                 }}
               >
                 {t('tasks.delete')}
@@ -170,8 +172,8 @@ function Admin({ task }: { task: Task }) {
                     <Button
                       icon={<Users size={16} />}
                       disabled={action.pending || handedIn.length < 2 || task.status !== 'published'}
-                      onClick={() => {
-                        if (window.confirm(t('tasks.confirmPeer', { count: handedIn.length }))) {
+                      onClick={async () => {
+                        if (await confirm(t('tasks.confirmPeer', { count: handedIn.length }), { confirmLabel: t('tasks.startPeer') })) {
                           void action.run(() => startPeerReview(task, handedIn)).then((r) => r.ok && toast(t('tasks.peerHandedOut', { count: r.value })));
                         }
                       }}

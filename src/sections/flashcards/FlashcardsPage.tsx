@@ -11,6 +11,7 @@ import { compareEntries } from '../../catalog/search';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import { cardCount } from '../../content/cards/model';
 import { Button, IconButton } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { EmptyState } from '../../ui/EmptyState';
 import { downloadPack } from './download';
 import { deleteMyPack, loadMyPacks } from './local';
@@ -65,6 +66,7 @@ export function FlashcardsPage() {
 
 function MyPacks() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [packs, setPacks] = useState(loadMyPacks);
   return (
@@ -97,8 +99,8 @@ function MyPacks() {
                 <IconButton
                   label={t('quiz.delete')}
                   icon={<Trash2 size={18} />}
-                  onClick={() => {
-                    if (!window.confirm(t('cards.confirmDelete', { title: pack.meta.title }))) return;
+                  onClick={async () => {
+                    if (!(await confirm(t('cards.confirmDelete', { title: pack.meta.title }), { confirmLabel: t('ui.delete'), danger: true }))) return;
                     deleteMyPack(id);
                     setPacks(loadMyPacks());
                   }}

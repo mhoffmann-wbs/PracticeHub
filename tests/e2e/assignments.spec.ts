@@ -120,8 +120,8 @@ test('a timed quiz: one attempt inside the window, results re-scored for the ins
   await student.getByRole('radio', { name: 'WHERE-Klausel', exact: true }).check();
   await student.getByRole('button', { name: 'Next' }).click();
   await student.getByRole('button', { name: 'Skip' }).click();
-  student.once('dialog', (dialog) => void dialog.accept());
   await student.getByRole('button', { name: 'Submit' }).click();
+  await student.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(student.getByText('Submitted.')).toBeVisible();
   await expect(student.getByText(/Your results appear after/)).toBeVisible();
 

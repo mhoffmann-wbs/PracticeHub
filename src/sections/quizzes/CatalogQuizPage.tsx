@@ -156,8 +156,9 @@ function TrackedQuiz({ item, version, header, progress }: { item: QuizItem; vers
   const session = useSession();
   const signedIn = session.status === 'signedIn';
   const quiz: LoadedQuiz = useMemo(() => ({ contentKey: item.key, kind: 'catalog', item, loadKey: catalogKeyLoader(item.id, version) }), [item, version]);
-  const { report, flush } = progress;
+  const { report, flush, record } = progress;
   const { attempts } = useMyAttempts(item.key);
+  const open = !!record && !record.completed && record.percent > 0;
 
   // Answers given on this page count as practice (not those of an attempt resumed from before).
   const lastAnswered = useRef<number>(undefined);
@@ -198,6 +199,20 @@ function TrackedQuiz({ item, version, header, progress }: { item: QuizItem; vers
   };
 
   return (
-    <QuizRunner quiz={quiz} header={header} onProgress={onProgress} onSubmit={onSubmit} history={<AttemptList attempts={attempts} title={t('quiz.yourAttempts')} />} />
+    <QuizRunner
+      quiz={quiz}
+      header={header}
+      onProgress={onProgress}
+      onSubmit={onSubmit}
+      history={<AttemptList attempts={attempts} title={t('quiz.yourAttempts')} />}
+      started={open}
+      onDiscard={() => {
+        // Back to 0 %, so the quiz leaves "Continue" (a finished quiz keeps its 100 %).
+        if (open) {
+          report({ percent: 0 });
+          flush();
+        }
+      }}
+    />
   );
 }

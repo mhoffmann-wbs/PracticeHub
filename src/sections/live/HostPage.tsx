@@ -6,6 +6,7 @@ import { formatCountdown } from '../../catalog/assignmentText';
 import { isAnswerable } from '../../content/quiz/model';
 import { closesAt } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { FormError } from '../../ui/Field';
 import { useSession } from '../../data/session';
 import { Card } from '../../ui/Card';
@@ -37,8 +38,9 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
   const session = useSession();
   const myName = session.status === 'signedIn' ? session.profile?.displayName || session.user.displayName : '';
 
-  const end = () => {
-    if (window.confirm(t('live.confirmEnd'))) actions.end();
+  const confirm = useConfirm();
+  const end = async () => {
+    if (await confirm(t('live.confirmEnd'), { confirmLabel: t('ui.end'), danger: true })) actions.end();
   };
 
   return (

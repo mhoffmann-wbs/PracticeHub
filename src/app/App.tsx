@@ -1,4 +1,5 @@
 import { createHashRouter, RouterProvider } from 'react-router';
+import { ConfirmProvider } from '../ui/Confirm';
 import { ToastProvider } from '../ui/Toast';
 import { createAppRoutes } from './routes';
 import { sections } from './sections';
@@ -9,7 +10,9 @@ const router = createHashRouter(createAppRoutes(sections));
 export function App() {
   return (
     <ToastProvider>
-      <RouterProvider router={router} />
+      <ConfirmProvider>
+        <RouterProvider router={router} />
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

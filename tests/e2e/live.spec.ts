@@ -91,8 +91,8 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
   await expect(host.getByRole('row', { name: new RegExp(names.bob) })).toContainText('1 / 3 (33 %)');
 
   // The host deletes the session; Ada keeps her own result.
-  host.once('dialog', (d) => void d.accept());
   await host.getByRole('button', { name: 'Delete' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(host).toHaveURL(/#\/live$/);
   await ada.reload();
   await expect(ada.getByText('3 of 3 points')).toBeVisible();

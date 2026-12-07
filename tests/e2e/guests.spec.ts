@@ -60,8 +60,8 @@ test('a guest joins once guests are allowed, takes a timed quiz, and leaves', as
   await guest.getByRole('radio', { name: 'WHERE', exact: true }).check();
   await guest.getByRole('button', { name: 'Next' }).click();
   await guest.getByRole('button', { name: 'Skip' }).click();
-  guest.once('dialog', (dialog) => void dialog.accept());
   await guest.getByRole('button', { name: 'Submit' }).click();
+  await guest.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click();
   // Results are released at once: the guest sees the score.
   await expect(guest.getByText('1 of 3 points')).toBeVisible();
 
@@ -84,8 +84,8 @@ test('a guest joins once guests are allowed, takes a timed quiz, and leaves', as
 
   // Leaving deletes the guest's data.
   await guest.getByRole('button', { name: `Account menu for ${alias}` }).click();
-  guest.once('dialog', (dialog) => void dialog.accept());
   await guest.getByRole('menuitem', { name: 'Leave guest access' }).click();
+  await guest.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(guest.getByRole('link', { name: 'Sign in' })).toBeVisible();
   await expect.poll(() => asAdmin(async (db) => (await getDocs(collection(db, 'batches', batch.id, 'guests'))).size)).toBe(0);
   expect(await guest.evaluate((id) => Object.keys(localStorage).filter((k) => k.includes(id)), uid)).toEqual([]);
@@ -111,8 +111,8 @@ async function guestWithProgress(browser: Browser) {
   await guest.getByRole('radio', { name: 'WHERE', exact: true }).check();
   await guest.getByRole('button', { name: 'Next' }).click();
   await guest.getByRole('button', { name: 'Skip' }).click();
-  guest.once('dialog', (dialog) => void dialog.accept());
   await guest.getByRole('button', { name: 'Submit' }).click();
+  await guest.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click();
   await expect(guest.getByText('1 of 3 points')).toBeVisible();
   const uid = await asAdmin(async (db) => (await getDocs(collection(db, 'batches', batch.id, 'guests'))).docs[0]!.id);
   return { batch, alias, guest, uid };

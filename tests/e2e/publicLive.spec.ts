@@ -39,11 +39,12 @@ test('visitors join a public session without an account; the host renames, remov
   // The host's controls: rename, remove, then open voice and video.
   await host.goto(`${link}/host`);
   const lobby = host.getByRole('region', { name: '2 joined' });
-  host.once('dialog', (d) => void d.accept('Kim'));
   await lobby.getByRole('button', { name: 'Rename Rude name' }).click();
+  await host.getByRole('dialog').getByRole('textbox').fill('Kim');
+  await host.getByRole('dialog').getByRole('button', { name: 'OK' }).click();
   await expect(lobby.getByText('Kim')).toBeVisible();
-  host.once('dialog', (d) => void d.accept());
   await lobby.getByRole('button', { name: 'Remove Kim' }).click();
+  await host.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(host.getByRole('region', { name: '1 joined' })).toBeVisible();
   await expect(rude.getByRole('heading', { name: 'The host removed you from this session' })).toBeVisible();
 
@@ -61,8 +62,8 @@ test('visitors join a public session without an account; the host renames, remov
 
   // Leaving deletes her: she is signed out and back at the start.
   await zoe.getByRole('button', { name: /^Account menu for Zoe/ }).click();
-  zoe.once('dialog', (d) => void d.accept());
   await zoe.getByRole('menuitem', { name: 'Leave' }).click();
+  await zoe.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click();
   await expect(zoe.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
   await zoe.close();

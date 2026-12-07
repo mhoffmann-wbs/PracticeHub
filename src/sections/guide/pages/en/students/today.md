@@ -8,7 +8,7 @@ What is waiting for you comes first, then **Explore** with a tile for each secti
 
 - **Due**: open timed quizzes and shared items with a due date, nearest first.
 - **Flashcards due today**: cards waiting across all your packs. **Study all due** starts a session with every due card.
-- **Continue**: quizzes, flashcard packs or warmups you have started but not finished, with how far you got.
+- **Continue**: quizzes, flashcard packs or warmups you have started but not finished, with how far you got. To take a quiz off this list, open it and choose **Discard attempt**.
 - **New for you** (below **Explore**): items shared with your batch and recently added library content, for 7 days after they first appear here.
 - **Suggested practice** (below **Explore**): for example a topic where your answers have been wrong more often than right.
 

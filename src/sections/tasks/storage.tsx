@@ -7,6 +7,7 @@ import { filesDeleted, filesRound, taskStorage, type StorageEstimate, type Submi
 import { deleteTaskFiles, loadFiles } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { FormError } from '../../ui/Field';
 import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
@@ -55,6 +56,7 @@ async function downloadAll(task: Task, rows: readonly TaskRow[]): Promise<number
 
 export function StorageCard({ task, subs, rows, owner }: { task: Task; subs: readonly Submission[]; rows: readonly TaskRow[]; owner: boolean }) {
   const { t, i18n } = useTranslation();
+  const confirm = useConfirm();
   const toast = useToast();
   const action = useAction();
   const [downloading, setDownloading] = useState(false);
@@ -89,8 +91,8 @@ export function StorageCard({ task, subs, rows, owner }: { task: Task; subs: rea
               variant="danger"
               icon={<Trash2 size={16} />}
               disabled={action.pending || !withFiles.length}
-              onClick={() => {
-                if (window.confirm(t('tasks.storage.confirmDelete', { count: withFiles.length, size: formatBytes(estimate.files) }))) {
+              onClick={async () => {
+                if (await confirm(t('tasks.storage.confirmDelete', { count: withFiles.length, size: formatBytes(estimate.files) }), { confirmLabel: t('ui.delete'), danger: true })) {
                   void action.run(() => deleteTaskFiles(task, withFiles)).then((r) => r.ok && toast(t('tasks.storage.deleted')));
                 }
               }}

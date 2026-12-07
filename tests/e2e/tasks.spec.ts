@@ -92,8 +92,8 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await storage.getByRole('button', { name: 'Download all files' }).click();
   expect((await download).suggestedFilename()).toBe(`${title}.zip`);
   await page.getByRole('button', { name: 'Archive' }).click();
-  page.once('dialog', (d) => void d.accept());
   await storage.getByRole('button', { name: 'Delete files…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(storage).toContainText('Files deleted on');
   await page.getByRole('row', { name: /Ada/ }).getByRole('link', { name: 'Open' }).click();
   await page.getByRole('button', { name: 'Show answer.py' }).first().click();

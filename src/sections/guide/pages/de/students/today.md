@@ -8,7 +8,7 @@ Zuerst kommt, was auf dich wartet, dann **Entdecken** mit einer Kachel pro Berei
 
 - **Fällig**: offene Quizze mit Zeitlimit und geteilte Inhalte mit Fälligkeitsdatum, das nächste zuerst.
 - **Heute fällige Karten**: Karten, die über alle deine Stapel hinweg warten. **Alle fälligen lernen** startet eine Sitzung mit allen fälligen Karten.
-- **Weitermachen**: Quizze, Kartenstapel oder Warm-ups, die du begonnen, aber nicht abgeschlossen hast, mit deinem Stand.
+- **Weitermachen**: Quizze, Kartenstapel oder Warm-ups, die du begonnen, aber nicht abgeschlossen hast, mit deinem Stand. Ein Quiz nimmst du von der Liste, indem du es öffnest und **Versuch verwerfen** wählst.
 - **Neu für dich** (unter **Entdecken**): Inhalte, die mit deinem Batch geteilt sind, und neue Inhalte aus der Bibliothek, 7 Tage lang, nachdem sie hier zum ersten Mal erscheinen.
 - **Übungsvorschläge** (unter **Entdecken**): zum Beispiel ein Thema, in dem du bisher öfter falsch als richtig lagst.
 

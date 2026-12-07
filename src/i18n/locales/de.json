@@ -192,7 +192,14 @@
     "close": "Schließen",
     "dismiss": "Ausblenden",
     "percentComplete": "{{value}} % erledigt",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "ok": "OK",
+    "confirmTitle": "Bist du sicher?",
+    "delete": "Löschen",
+    "remove": "Entfernen",
+    "leave": "Verlassen",
+    "end": "Beenden",
+    "replace": "Ersetzen"
   },
   "devUi": {
     "title": "Komponentengalerie",
@@ -224,7 +231,11 @@
     "rendered": "Gerendert",
     "source": "Quelltext",
     "codeEditor": "Code-Editor",
-    "csvExport": "CSV-Export"
+    "csvExport": "CSV-Export",
+    "confirm": "Bestätigen",
+    "confirmBody": "Dieses Beispiel löschen? (Es wird nichts gelöscht.)",
+    "prompt": "Eingabe",
+    "promptLabel": "Neuer Name"
   },
   "types": {
     "material": "Material",
@@ -571,7 +582,9 @@
     "copy": "Kopieren",
     "newLibraryQuiz": "Neues Bibliotheks-Quiz",
     "addToLibrary": "Zur Bibliothek hinzufügen …",
-    "shareLibraryNote": "Ein gutes Quiz gebaut? Schick den Link deiner Lehrkraft: Sie kann es für alle in die Bibliothek aufnehmen."
+    "shareLibraryNote": "Ein gutes Quiz gebaut? Schick den Link deiner Lehrkraft: Sie kann es für alle in die Bibliothek aufnehmen.",
+    "discard": "Versuch verwerfen",
+    "discardConfirm": "Deine bisherigen Antworten verwerfen? Das Quiz erscheint dann nicht mehr unter „Weitermachen“; frühere Ergebnisse bleiben."
   },
   "editor": {
     "newTitle": "Neues Quiz",
@@ -1130,7 +1143,7 @@
     "publicHint": "ohne Konto, unter einem selbst gewählten Namen. Sprache, Video und Chat bleiben zu, bis du sie öffnest.",
     "pickBatchOrPublic": "Wähle mindestens einen Batch oder mach die Session öffentlich.",
     "rename": "{{name}} umbenennen",
-    "renamePrompt": "Neuer Name für {{name}}:",
+    "renamePrompt": "Neuer Name für {{name}}",
     "remove": "{{name}} entfernen",
     "removeConfirm": "{{name}} aus dieser Session entfernen? Sie können nicht wieder beitreten; ihre bisherigen Antworten bleiben.",
     "avClosed": "Sprache, Video und Chat sind zu",

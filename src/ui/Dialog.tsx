@@ -10,10 +10,12 @@ export interface DialogProps {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** s: a short question (confirm, prompt). */
+  size?: 's' | 'm';
 }
 
 // Native <dialog>: focus trapping, Escape and the top layer come from the browser.
-export function Dialog({ open, onClose, title, children, footer }: DialogProps) {
+export function Dialog({ open, onClose, title, children, footer, size = 'm' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const { t } = useTranslation();
@@ -29,6 +31,7 @@ export function Dialog({ open, onClose, title, children, footer }: DialogProps) 
     <dialog
       ref={ref}
       className={styles.dialog}
+      data-size={size}
       aria-labelledby={titleId}
       onClose={onClose}
       onClick={(e) => {

@@ -11,6 +11,7 @@ import type { Live } from '../../data/live';
 import type { Batch } from '../../data/schemas';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { FormError } from '../../ui/Field';
 import { Skeleton } from '../../ui/Skeleton';
 import { useAction } from '../../ui/useAction';
@@ -20,6 +21,7 @@ import styles from './Batches.module.css';
 /** What the batch has been given: shared items and timed quizzes, with links to the results. */
 export function BatchAssignments({ catalog, batch, assignments }: { catalog: Catalog; batch: Batch; assignments: Live<Assignment[]> }) {
   const { t, i18n } = useTranslation();
+  const confirm = useConfirm();
   const contentTypes = useContentTypes();
   const [dialog, setDialog] = useState<{ existing?: Assignment }>();
   const remove = useAction();
@@ -57,8 +59,8 @@ export function BatchAssignments({ catalog, batch, assignments }: { catalog: Cat
                   <IconButton
                     label={t('assign.remove', { title })}
                     icon={<Trash2 size={16} />}
-                    onClick={() => {
-                      if (window.confirm(t('assign.confirmRemove', { title, batch: batch.name }))) void remove.run(() => deleteAssignment(a));
+                    onClick={async () => {
+                      if (await confirm(t('assign.confirmRemove', { title, batch: batch.name }), { confirmLabel: t('ui.remove'), danger: true })) void remove.run(() => deleteAssignment(a));
                     }}
                   />
                 </span>

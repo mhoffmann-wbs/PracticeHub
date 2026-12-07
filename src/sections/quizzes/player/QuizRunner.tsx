@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, RotateCcw, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Timer, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Answer, QuizItem, QuizKey } from '../../../content/quiz/model';
@@ -8,6 +8,7 @@ import { isAnswered, scoreQuestion, scoreQuiz, type QuizResult } from '../../../
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { formatCountdown } from '../../../catalog/assignmentText';
+import { useConfirm } from '../../../ui/Confirm';
 import { Markdown } from '../../../ui/Markdown';
 import { ProgressBar } from '../../../ui/Progress';
 import { useToast } from '../../../ui/Toast';
@@ -34,13 +35,19 @@ export interface QuizRunnerProps {
   onProgress?: (answered: number, answerable: number) => void;
   /** Saves the attempt (Firestore or browser); errors keep the student on the last question. */
   onSubmit: (submission: Submission) => Promise<void> | void;
+  /** Started without an open attempt in this browser (progress from elsewhere): offer to discard it too. */
+  started?: boolean;
+  /** After the open attempt was discarded, e.g. to reset the progress so it leaves "Continue". */
+  onDiscard?: () => void;
 }
 
 type Phase = { name: 'start' } | { name: 'play'; state: AttemptState } | { name: 'result'; submission: Submission };
 
 /** Start page → one question per page → result with review. */
-export function QuizRunner({ quiz, header, history, onProgress, onSubmit }: QuizRunnerProps) {
+export function QuizRunner({ quiz, header, history, onProgress, onSubmit, started, onDiscard }: QuizRunnerProps) {
   const [phase, setPhase] = useState<Phase>({ name: 'start' });
+  // Bumped when the open attempt is discarded, so the start page reads the saved attempt again.
+  const [, setDiscarded] = useState(0);
   const [key, setKey] = useState<QuizKey>();
   const ensureKey = useCallback(async () => {
     if (key) return key;
@@ -59,7 +66,19 @@ export function QuizRunner({ quiz, header, history, onProgress, onSubmit }: Quiz
     return (
       <>
         {header}
-        <StartPage quiz={quiz} history={history} saved={loadAttemptState(quiz)} onStart={start} onContinue={(state) => setPhase({ name: 'play', state })} />
+        <StartPage
+          quiz={quiz}
+          history={history}
+          saved={loadAttemptState(quiz)}
+          started={started}
+          onStart={start}
+          onContinue={(state) => setPhase({ name: 'play', state })}
+          onDiscard={() => {
+            saveAttemptState(quiz, undefined);
+            onDiscard?.();
+            setDiscarded((n) => n + 1);
+          }}
+        />
       </>
     );
   }
@@ -99,8 +118,19 @@ export function QuizRunner({ quiz, header, history, onProgress, onSubmit }: Quiz
 
 export const subset = (item: QuizItem, ids: string[]): QuizItem => ({ ...item, questions: ids.flatMap((id) => item.questions.find((q) => q.id === id) ?? []) });
 
-function StartPage({ quiz, history, saved, onStart, onContinue }: { quiz: LoadedQuiz; history?: ReactNode; saved?: AttemptState; onStart: (f: Feedback) => void; onContinue: (s: AttemptState) => void }) {
+interface StartPageProps {
+  quiz: LoadedQuiz;
+  history?: ReactNode;
+  saved?: AttemptState;
+  started?: boolean;
+  onStart: (f: Feedback) => void;
+  onContinue: (s: AttemptState) => void;
+  onDiscard: () => void;
+}
+
+function StartPage({ quiz, history, saved, started, onStart, onContinue, onDiscard }: StartPageProps) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const [feedback, setFeedback] = useState<Feedback>(saved?.feedback ?? 'each');
   const answerable = quiz.item.questions.filter(isAnswerable).length;
   return (
@@ -135,6 +165,17 @@ function StartPage({ quiz, history, saved, onStart, onContinue }: { quiz: Loaded
             {t('quiz.start')}
           </Button>
         )}
+        {(saved || started) && (
+          <Button
+            variant="ghost"
+            icon={<X size={18} />}
+            onClick={async () => {
+              if (await confirm(t('quiz.discardConfirm'), { confirmLabel: t('quiz.discard'), danger: true })) onDiscard();
+            }}
+          >
+            {t('quiz.discard')}
+          </Button>
+        )}
       </div>
       {history}
     </div>
@@ -158,6 +199,7 @@ interface PlayProps {
 
 export function Play({ title, onLeave, leaveLabel, deadline, quiz, initial, ensureKey, keyLoaded, onProgress, onSubmit }: PlayProps) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const toast = useToast();
   const [state, setState] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -204,7 +246,7 @@ export function Play({ title, onLeave, leaveLabel, deadline, quiz, initial, ensu
 
   const submit = async (auto = false) => {
     const unanswered = answerable.length - answeredCount;
-    if (submitting.current || (!auto && unanswered > 0 && !window.confirm(t('quiz.confirmSubmit', { count: unanswered })))) return;
+    if (submitting.current || (!auto && unanswered > 0 && !(await confirm(t('quiz.confirmSubmit', { count: unanswered }), { confirmLabel: t('quiz.submit') })))) return;
     submitting.current = true;
     setBusy(true);
     try {

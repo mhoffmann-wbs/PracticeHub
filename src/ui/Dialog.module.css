@@ -46,3 +46,7 @@
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--line);
 }
+
+.dialog[data-size='s'] {
+  width: min(440px, calc(100vw - 2 * var(--space-4)));
+}

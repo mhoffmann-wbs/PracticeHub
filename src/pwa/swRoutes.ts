@@ -28,3 +28,18 @@ export const contentKey = (url: URL) => `${url.origin}${url.pathname}`;
 export const CACHE_PREFIX = 'ph-';
 /** Content survives app updates; precache and runtime assets belong to one build. */
 export const cacheNames = (build: string) => ({ precache: `ph-precache-${build}`, assets: `ph-assets-${build}`, content: 'ph-content' });
+
+/** Which builds the service worker keeps (in this cache, as a JSON list, oldest first). */
+export const BUILDS_CACHE = 'ph-builds';
+
+/**
+ * The builds whose caches stay when `build` takes over: it and the one before, which pages that are
+ * still open may need. Without a saved list (the first version that keeps one), every build with
+ * a precache stays until the next update.
+ */
+export function keptBuilds(saved: unknown, cacheKeys: readonly string[], build: string): string[] {
+  const before = Array.isArray(saved)
+    ? saved.filter((b): b is string => typeof b === 'string' && b !== build).slice(-1)
+    : cacheKeys.flatMap((k) => (k.startsWith('ph-precache-') && k !== `ph-precache-${build}` ? [k.slice('ph-precache-'.length)] : []));
+  return [...before, build];
+}

@@ -17,7 +17,7 @@ Goal: students install PracticeHub on their phone or laptop and study flashcards
   - Other built assets: cache first (their names change with their content), cached the first time a page uses them.
   - Content JSON (`content/**/*.json`, catalog included): network first, falling back to the last copy (any `?v=`), so content opened once works offline. Datasets, Firebase, GitHub and CDNs: never cached.
   - Navigation: network first, falling back to the precached `index.html`.
-  - A new version waits until the user reloads from the update banner; old caches are deleted on activation.
+  - A new version takes over as soon as it's installed; pages still open on the old one show the update banner. Caches older than the previous build are deleted on activation. (Originally the new version waited for the banner's "Reload", but a reload then still showed the old version, from the browser's HTTP cache.)
 - **Offline flashcards**: once the service worker controls the page, the app fetches every library pack in the catalog in the background (about 220 kB today), so all packs can be studied offline, not just those opened before.
 - **UI** (light, in the shell, no Firebase): an offline banner ("You're offline…"), an update banner ("A new version is available · Reload"), and an "App" section on the profile page with "Install PracticeHub" (the browser's prompt where there is one, instructions for iOS Safari otherwise) and whether flashcards are ready offline.
 - The service worker registers only in production builds; the dev server and unit tests never see it.

@@ -13,6 +13,7 @@ import { parseQuiz } from '../../content/quiz/parse';
 import { useMyAttempts } from '../../data/attempts';
 import { useSession } from '../../data/session';
 import { Button, IconButton } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { EmptyState } from '../../ui/EmptyState';
 import { AttemptList } from './AttemptList';
 import { CalibrationCard } from './Calibration';
@@ -74,6 +75,7 @@ export function QuizzesPage() {
 
 function MyQuizzes() {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const [quizzes, setQuizzes] = useState(loadMyQuizzes);
   const [sharing, setSharing] = useState<MyQuiz>();
@@ -113,8 +115,8 @@ function MyQuizzes() {
                   <IconButton
                     label={t('quiz.delete')}
                     icon={<Trash2 size={18} />}
-                    onClick={() => {
-                      if (!window.confirm(t('quiz.confirmDelete', { title: quiz?.meta.title ?? '' }))) return;
+                    onClick={async () => {
+                      if (!(await confirm(t('quiz.confirmDelete', { title: quiz?.meta.title ?? '' }), { confirmLabel: t('ui.delete'), danger: true }))) return;
                       deleteMyQuiz(q.id);
                       setQuizzes(loadMyQuizzes());
                     }}

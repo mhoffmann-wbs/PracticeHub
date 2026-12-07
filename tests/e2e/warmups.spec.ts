@@ -61,8 +61,7 @@ test('a student runs and checks SQL in the browser, and progress survives a relo
   await expect(page.getByText('3 of 3 tasks solved')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Your SQL for task 1' })).toContainText('GROUP BY m.name');
 
-  // Showing a solution before trying asks first.
-  page.once('dialog', (d) => void d.accept());
+  // A task tried already shows its solution without asking.
   await task(page, 'Works per museum').getByRole('button', { name: 'Show solution' }).click();
   await expect(task(page, 'Works per museum').getByRole('heading', { name: 'Solution' })).toBeVisible();
 });

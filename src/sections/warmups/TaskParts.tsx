@@ -2,6 +2,7 @@ import { CircleCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { WarmupKey, WarmupTaskItem } from '../../content/warmups/model';
 import { Button } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { Markdown } from '../../ui/Markdown';
 import { Tag } from '../../ui/Tag';
 import { InlineMarkdown } from '../quizzes/player/inputs';
@@ -33,8 +34,9 @@ export function TaskHeading({ task, index, progress }: { task: WarmupTaskItem; i
 /** Asks before showing a solution the student hasn't tried yet; records that it was viewed. */
 export function useShowSolution(task: WarmupTaskItem, progress: TaskProgress, onProgress: (patch: Partial<TaskProgress>, explicit?: boolean) => void, loadKey: () => Promise<WarmupKey>) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
   return async (): Promise<WarmupKey['tasks'][string] | undefined> => {
-    if (!progress.attempts && !progress.solved && !window.confirm(t('warmup.confirmSolution'))) return undefined;
+    if (!progress.attempts && !progress.solved && !(await confirm(t('warmup.confirmSolution')))) return undefined;
     const key = await loadKey();
     if (!progress.viewed) onProgress({ viewed: true }, true);
     return key.tasks[task.id] ?? { alternatives: [] };

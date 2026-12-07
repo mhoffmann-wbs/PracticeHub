@@ -5,9 +5,11 @@ import { Link, useNavigate } from 'react-router';
 import { leaveAsGuest, leaveAsVisitor, signOut } from '../data/actions';
 import type { Session } from '../data/session';
 import { useUnseenAnswers } from '../sections/reports/seen';
+import { useConfirm } from '../ui/Confirm';
 import { CountBadge } from '../ui/CountBadge';
 import { Tag } from '../ui/Tag';
 import styles from './AccountMenu.module.css';
+import { useToast } from '../ui/Toast';
 
 const initials = (name: string) =>
   name
@@ -33,6 +35,8 @@ export function AccountMenu({ session }: { session: Session }) {
 
 function SignedInMenu({ session }: { session: Extract<Session, { status: 'signedIn' }> }) {
   const { t } = useTranslation();
+  const confirm = useConfirm();
+  const toast = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -133,10 +137,10 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
+              onClick={async () => {
                 setOpen(false);
                 // Signing out would lose the guest access for good, so leaving is the only way out.
-                if (window.confirm(t('guest.leaveConfirm'))) void leaveAsGuest().then(() => navigate('/'), () => window.alert(t('errors.unknown')));
+                if (await confirm(t('guest.leaveConfirm'), { confirmLabel: t('ui.leave'), danger: true })) void leaveAsGuest().then(() => navigate('/'), () => toast(t('errors.unknown'), 'error'));
               }}
             >
               <LogOut size={18} aria-hidden="true" />
@@ -146,10 +150,10 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
             <button
               type="button"
               role="menuitem"
-              onClick={() => {
+              onClick={async () => {
                 setOpen(false);
                 // Visitors have nothing but the session; leaving deletes their answers and the anonymous user.
-                if (window.confirm(t('visitor.leaveConfirm'))) void leaveAsVisitor().then(() => navigate('/'), () => window.alert(t('errors.unknown')));
+                if (await confirm(t('visitor.leaveConfirm'), { confirmLabel: t('ui.leave'), danger: true })) void leaveAsVisitor().then(() => navigate('/'), () => toast(t('errors.unknown'), 'error'));
               }}
             >
               <LogOut size={18} aria-hidden="true" />

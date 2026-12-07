@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentKey, strategyFor } from './swRoutes';
+import { contentKey, keptBuilds, strategyFor } from './swRoutes';
 
 const scope = new URL('https://owner.github.io/PracticeHub/');
 const get = (path: string, mode = 'cors') => strategyFor(new URL(path, scope), { method: 'GET', mode }, scope);
@@ -37,5 +37,16 @@ describe('strategyFor', () => {
 describe('contentKey', () => {
   it('keeps one copy per file, whatever the version', () => {
     expect(contentKey(new URL('content/cards/a.json?v=1', scope))).toBe(contentKey(new URL('content/cards/a.json?v=2', scope)));
+  });
+});
+
+describe('keptBuilds', () => {
+  it('keeps the new build and the one before', () => {
+    expect(keptBuilds(['a', 'b'], [], 'c')).toEqual(['b', 'c']);
+    expect(keptBuilds(['a', 'b'], [], 'b')).toEqual(['a', 'b']);
+  });
+
+  it('without a saved list, keeps every build that has a precache', () => {
+    expect(keptBuilds(undefined, ['ph-precache-a', 'ph-assets-a', 'ph-content', 'ph-precache-c'], 'c')).toEqual(['a', 'c']);
   });
 });

@@ -12,6 +12,7 @@ import { isAnswerable, type ItemQuestion } from '../../content/quiz/model';
 import { closesAt } from '../../data/liveModel';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
+import { useConfirm } from '../../ui/Confirm';
 import { Select } from '../../ui/Field';
 import { Markdown } from '../../ui/Markdown';
 import { QrCode } from '../../ui/QrCode';
@@ -73,8 +74,9 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
   const teams = usesTeams(s.settings.game?.mode) && s.teams.length > 0;
   useSoundOn(sounds, `${s.phase}|${s.questionId}`, s.phase === 'open' ? 'start' : s.phase === 'revealed' ? 'reveal' : s.phase === 'final' ? 'win' : null);
   useCountdownSounds(sounds, closesAt(s));
-  const end = () => {
-    if (window.confirm(t('live.confirmEnd'))) actions.end();
+  const confirm = useConfirm();
+  const end = async () => {
+    if (await confirm(t('live.confirmEnd'), { confirmLabel: t('ui.end'), danger: true })) actions.end();
   };
 
   // Keyboard (and presentation clickers, which send PageDown): next, more time, Q&A, full screen.

@@ -10,7 +10,7 @@ import { itemPath, type Catalog } from '../content/schema';
 
 export interface PwaState {
   offline: boolean;
-  /** A new version is installed and waits for a reload. */
+  /** A newer version took over while this page was open: a reload switches to it. */
   updateReady: boolean;
   /** The browser offers its install prompt. */
   canInstall: boolean;
@@ -41,7 +41,6 @@ const subscribe = (listener: () => void) => {
 
 export const usePwa = () => useSyncExternalStore(subscribe, () => state);
 
-let waiting: ServiceWorker | null = null;
 let installPrompt: BeforeInstallPromptEvent | null = null;
 let started = false;
 
@@ -68,35 +67,52 @@ export function startPwa(): void {
   const base = import.meta.env.BASE_URL;
   navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).then(
     (reg) => {
-      const watch = (worker: ServiceWorker) =>
-        worker.addEventListener('statechange', () => {
-          // Installed while an older version controls the page: wait for the user to reload.
-          if (worker.state === 'installed' && navigator.serviceWorker.controller) markWaiting(worker);
-        });
-      if (reg.waiting && navigator.serviceWorker.controller) markWaiting(reg.waiting);
-      if (reg.installing) watch(reg.installing);
-      reg.addEventListener('updatefound', () => reg.installing && watch(reg.installing));
-      // Long-open tabs (an installed app) look for a new version every hour.
-      window.setInterval(() => void reg.update().catch(() => undefined), 3_600_000);
+      // Open tabs (an installed app) look for a new version when they come back to the front, and
+      // every hour; a new one installs and takes over by itself (src/pwa/sw.ts).
+      let checked = Date.now();
+      const check = () => {
+        checked = Date.now();
+        void reg.update().catch(() => undefined);
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && Date.now() - checked > 300_000) check();
+      });
+      window.setInterval(check, 3_600_000);
     },
     () => undefined,
   );
-  // The first visit: the service worker takes over once it's installed; packs can be fetched then.
-  navigator.serviceWorker.addEventListener('controllerchange', warmFlashcards);
+  let controlled = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // A new version took over. Pages loaded just now already run it; older ones offer a reload
+    // (not automatic: it would interrupt a quiz, a live session or an editor).
+    if (controlled) void runsOldBuild().then((old) => old && set({ updateReady: true }));
+    // The first visit: the service worker takes over once it's installed; packs can be fetched then.
+    controlled = true;
+    warmFlashcards();
+  });
   catalogStore.subscribe(warmFlashcards);
   warmFlashcards();
 }
 
-function markWaiting(worker: ServiceWorker) {
-  waiting = worker;
-  set({ updateReady: true });
+/** Whether this page's entry script isn't one of the controlling service worker's files. */
+function runsOldBuild(): Promise<boolean> {
+  const worker = navigator.serviceWorker.controller;
+  const entry = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
+  if (!worker || !entry) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timeout = window.setTimeout(() => resolve(false), 5000);
+    channel.port1.onmessage = (e) => {
+      window.clearTimeout(timeout);
+      resolve(e.data === false);
+    };
+    worker.postMessage({ type: 'HAS_FILE', url: entry }, [channel.port2]);
+  });
 }
 
-/** Switches to the new version and reloads the page. */
+/** Loads the new version. */
 export function applyUpdate(): void {
-  if (!waiting) return location.reload();
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-  waiting.postMessage({ type: 'SKIP_WAITING' });
+  location.reload();
 }
 
 /** Shows the browser's install prompt (where there is one). */

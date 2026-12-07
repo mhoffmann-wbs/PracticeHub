@@ -5,6 +5,7 @@ import type { LiveSession } from '../../data/liveModel';
 import type { Participant } from '../../data/schemas';
 import { Button, IconButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm, usePrompt } from '../../ui/Confirm';
 import { FormError } from '../../ui/Field';
 import { PersonName } from '../../ui/PersonName';
 import { useAction } from '../../ui/useAction';
@@ -17,12 +18,14 @@ import styles from './Live.module.css';
 export function ParticipantList({ session: s, participants }: { session: LiveSession; participants: readonly Participant[] }) {
   const { t } = useTranslation();
   const { error, run, pending } = useAction();
-  const rename = (p: Participant) => {
-    const name = window.prompt(t('live.renamePrompt', { name: p.displayName }), p.displayName)?.trim();
+  const confirm = useConfirm();
+  const prompt = usePrompt();
+  const rename = async (p: Participant) => {
+    const name = (await prompt(t('live.renamePrompt', { name: p.displayName }), { initial: p.displayName }))?.trim();
     if (name && name !== p.displayName) void run(() => renameParticipant(s, p.uid, name));
   };
-  const remove = (p: Participant) => {
-    if (window.confirm(t('live.removeConfirm', { name: p.displayName }))) void run(() => removeParticipant(s, p.uid));
+  const remove = async (p: Participant) => {
+    if (await confirm(t('live.removeConfirm', { name: p.displayName }), { confirmLabel: t('ui.remove'), danger: true })) void run(() => removeParticipant(s, p.uid));
   };
   return (
     <>
