@@ -35,31 +35,56 @@ data = pd.read_csv(path).drop(columns=to_drop)
 # Separate predictor features and target feature
 X = data.copy()
 y = X.pop('Survived')
+```
 
+## Use `train_test_split` for X and y, using 20% for testing {#t-s9tt}
+
+### Starter
+
+```python
+# Your code here
+```
+
+### Solution
+
+```python
 # Train test split
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(X, y, 
+test_size=0.2, random_state=42, stratify=y)
+```
 
+## Build a `numerical` and `categorical` preprocessor that includes imputing. Use only `OneHotEncoder` for categorical data {#t-s9pp}
+
+### Starter
+
+```python
+# Your code here
+```
+
+### Solution
+
+```python
 # Identify different data types
 cat_feats = X_train.select_dtypes(exclude='number').columns
 num_feats = X_train.select_dtypes(include='number').columns
 
-num_imputer = SimpleImputer(strategy="mean")
+
 num_pipe = Pipeline([
-    ('num_imputer', num_imputer)
+    ('num_imputer',  SimpleImputer(strategy="mean"))
 ])
 
-cat_imputer = SimpleImputer(strategy="most_frequent")
-cat_encoder = OneHotEncoder(handle_unknown="infrequent_if_exist",
-                            sparse_output=False)
 cat_pipe = Pipeline([
-    ('cat_imputer', cat_imputer),
-    ('cat_encoder', cat_encoder)
+    ('cat_imputer', SimpleImputer(strategy="most_frequent")),
+    ('cat_encoder', OneHotEncoder(handle_unknown="ignore",
+                            sparse_output=False
+                            ))
 ])
 
 preprocessor = ColumnTransformer([
     ('num_pipe', num_pipe, num_feats),
-    ('cat_pipe', cat_pipe, cat_feats)
-])
+    ('cat_pipe', cat_pipe, cat_feats),
+],
+remainder='drop')
 ```
 
 ## Combine the preprocessor, `SelectKBest` and a classifier in a pipeline {#t-h955}
