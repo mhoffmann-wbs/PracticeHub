@@ -9,10 +9,9 @@ import { Card } from '../../ui/Card';
 import { CodeEditor } from '../../ui/CodeEditor';
 import { Markdown } from '../../ui/Markdown';
 import { ProgressBar } from '../../ui/Progress';
-import { ReportButton } from '../reports/ReportButton';
 import { ResultTable } from './ResultTable';
 import { loadCode, saveCode, type TaskProgress } from './state';
-import { SolutionPanel, TaskHeading, taskHeadingId, useShowSolution } from './TaskParts';
+import { SolutionPanel, TaskHeading, taskHeadingId, TaskReport, useShowSolution } from './TaskParts';
 import styles from './Warmups.module.css';
 
 // Python warmups (docs/plan/11-warmups-python.md): like a notebook, every task runs in one
@@ -324,7 +323,7 @@ function PythonTaskCard({ item, task, index, progress, onProgress, loadKey, sess
       </div>
 
       {solution && <SolutionPanel solution={solution} language="python" onUse={setCode} />}
-      <ReportButton contentKey={item.key} itemId={task.id} excerpt={task.title} />
+      <TaskReport contentKey={item.key} task={task} />
     </Card>
   );
 }

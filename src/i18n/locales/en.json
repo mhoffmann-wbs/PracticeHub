@@ -1461,12 +1461,32 @@
       "checkError": "The check couldn't run on your code:"
     },
     "snapshot": {
-      "urls": "The setup reads data from the web. Warmups shouldn't depend on outside files that can change or disappear: snapshot the data into a dataset in the repository.",
-      "button": "Snapshot into a dataset",
-      "failed": "The download didn't work (the server may not allow it). Download the file yourself and add it to content/datasets/.",
+      "urls": "The setup reads data from the web. Students' browsers often can't (Google Drive doesn't allow it), and outside files can change or disappear: use a copy in a dataset instead.",
+      "button": "Download a copy",
+      "failed": "The download didn't work: Google Drive and many other servers don't allow it from the browser. Download the file yourself and upload it.",
       "taken": "Snapshot taken: dataset {{id}} with {{file}} ({{lines}} lines). The setup reads /data/{{file}} instead. The first lines:",
       "checked": "I checked the data: no names or other personal data (the repository is public).",
       "confirm": "Confirm that you checked the snapshot for personal data."
+    },
+    "editedInEditor": "edited in the editor",
+    "continueInEditor": "Continue in the editor",
+    "reviewHintEdited": "Warmups you edited in the editor are published as you left them there; the courses and topics here apply to the others.",
+    "saveAsDrafts": "Save as drafts",
+    "savedDrafts_one": "Saved as a draft in this browser: find it under Warmups → Drafts.",
+    "savedDrafts_other": "Saved {{count}} drafts in this browser: find them under Warmups → Drafts.",
+    "data": {
+      "legend": "Data",
+      "inEditor": "This warmup is open in the editor: its data stays as it was when you opened it.",
+      "new": "A new dataset with a copy of the data",
+      "existing": "A dataset that is already in the library",
+      "copy": "Copy: {{file}} ({{lines}} lines)",
+      "upload": "Upload the file",
+      "uploadFor": "Upload the data of {{url}}",
+      "chooseDataset": "Choose a dataset",
+      "fileFor": "File for {{url}}",
+      "keepUrl": "Keep the web address",
+      "rewritten": "The setup reads {{files}} instead of the web addresses.",
+      "tooBig": "{{name}} is larger than 50 MB."
     }
   },
   "warmupEditor": {
@@ -1495,7 +1515,26 @@
     "alternativeOf": "{{task}} (alternative {{n}})",
     "pythonOk": "the solution runs and passes its check.",
     "pythonFails": "the solution doesn't pass its own check:",
-    "pythonError": "the solution fails:"
+    "pythonError": "the solution fails:",
+    "preview": "Try as a student",
+    "updatePreview": "Update the preview",
+    "previewTitle": "Preview: {{title}}",
+    "closePreview": "Close the preview",
+    "previewHint": "The warmup as students will see it. Run, Check, hints and solutions work; nothing is recorded. Changes in the editor show after \"Update the preview\".",
+    "saveDraft": "Save draft",
+    "draftSaved": "Saved in this browser. Find it under Warmups → Drafts.",
+    "download": "Download",
+    "backToImport": "Back to the import",
+    "draftHint": "Saved as a draft in this browser while you work (Warmups → Drafts). \"Publish\" opens a pull request; \"Download\" gives you the file to add yourself.",
+    "newDataset": "New dataset in this pull request: {{title}} ({{id}}) with {{files}}.",
+    "newDatasetUnused": "The warmup doesn't use it: choose it as the dataset, or it is left out.",
+    "dataNotKept": "This data is too big to keep in the browser: it stays until you close this tab. Publish or download before.",
+    "removeDataset": "Remove the new dataset",
+    "solutionsFromNotebook": "Solutions from a notebook",
+    "solutionsFromNotebookHint": "A notebook (.ipynb or .py) with the solutions, matched to the tasks by order like the importer does. Tasks that have a solution keep it.",
+    "solutionsFailed": "No tasks found in that file: is it the notebook with the solutions?",
+    "solutionsAdded_one": "Added a solution to {{count}} task (the notebook has {{found}} tasks, this warmup {{total}}).",
+    "solutionsAdded_other": "Added solutions to {{count}} tasks (the notebook has {{found}} tasks, this warmup {{total}})."
   },
   "datasets": {
     "title": "Datasets",
@@ -2172,5 +2211,14 @@
       "estimateAll": "Estimate storage",
       "allTasks": "All assignments:"
     }
+  },
+  "warmupDrafts": {
+    "title": "Drafts",
+    "hint": "Warmups you are working on, kept in this browser until you publish or delete them.",
+    "untitled": "Untitled warmup",
+    "new": "new warmup",
+    "changes": "changes to a published warmup",
+    "delete": "Delete",
+    "confirmDelete": "Delete the draft \"{{title}}\"? This can't be undone."
   }
 }

@@ -136,9 +136,19 @@ async function download(url: string, onProgress?: Progress): Promise<ArrayBuffer
   return bytes.buffer;
 }
 
+/** Datasets that aren't published yet (a warmup editor's preview), by URL. */
+const unpublished = new Map<string, Uint8Array>();
+
+/** Makes `ref` load these bytes (a .zip of data files) instead of downloading them. */
+export function provideDataset(ref: DatasetRef, zip: Uint8Array) {
+  unpublished.set(urlOf(ref), zip);
+}
+
 /** The dataset's compressed bytes: from the browser's cache, else downloaded (and cached, older versions dropped). */
 async function compressed(ref: DatasetRef, onProgress?: Progress): Promise<ArrayBuffer> {
   const url = urlOf(ref);
+  const local = unpublished.get(url);
+  if (local) return local.slice().buffer;
   const cache = typeof caches === 'undefined' ? undefined : await caches.open(CACHE).catch(() => undefined);
   const hit = await cache?.match(url);
   if (hit) return hit.arrayBuffer();

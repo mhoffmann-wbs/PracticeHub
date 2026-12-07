@@ -11,3 +11,4 @@ The original example inputs from planning, kept as test inputs for the importers
 | `flashcards/tableau-excerpt.html` | Trimmed excerpt (7 cards) of the single-page Tableau flashcard app by Samaardi | step 9 |
 | `warmups/sql-museum.sql`, `sql-museum.solution.sql` | MySQL warmup tasks, and the same with solutions | [step 10](../../docs/plan/10-warmups-sql.md) |
 | `warmups/python-kmeans.ipynb` | Colab notebook with exercises and hints, no solutions | [step 11](../../docs/plan/11-warmups-python.md) |
+| `warmups/foods.csv` | A few made-up rows, uploaded in place of the notebook's Google Sheet | step 40 |

@@ -36,9 +36,16 @@ Choose **Import warmups** on the warmups page. You can bring:
 - a SQL script with one block per course day (`-- SQL-2 Warmup: …`) and numbered task comments
 - a Jupyter or Colab notebook (.ipynb) or a `.py` file with `# %%` cells and headings like "Exercise 1: …"
 
-Add the same file with solutions under **With solutions (optional)** to import those too. The imported warmups are listed with their task counts; open one with **Open in the editor** or use **Publish all as one pull request**. Check the tasks first: say which columns a result should have (SQL) or which variable holds it (Python), so **Check** can compare.
+Add the same file with solutions under **With solutions (optional)** to import those too. Notebooks may also use headings like "Question 1: …" or just "1. …". The imported warmups are listed with their task counts. **Try as a student** shows one as students will see it, with Run, Check, hints and solutions working but nothing recorded. **Open in the editor** opens it as a draft; **Back to the import** returns to the list as you left it, and the warmup is marked "edited in the editor" (its draft is what gets published). **Save as drafts** keeps them all in your browser to finish later, **Download** gives you the files, and **Publish all as one pull request** publishes them. Check the tasks first: say which columns a result should have (SQL) or which variable holds it (Python), so **Check** can compare.
 
-If a notebook's setup reads data from a web address, the page offers **Snapshot into a dataset**, which stores a copy in the repository. Confirm that the data has no personal data, because the repository is public.
+If a notebook's setup reads data from web addresses (Google Drive and Google Sheets links included), the **Data** section offers two ways to keep the warmup independent of them:
+
+- **A new dataset with a copy of the data**: **Download a copy** for each address, or **Upload the file** when the download is refused (Google Drive refuses it). The copies go into a new dataset in the same pull request. Confirm that the data has no personal data, because the repository is public.
+- **A dataset that is already in the library**: choose the dataset and, for each address, the file that holds the same data.
+
+Either way the setup then reads the files under `/data/` instead of the addresses. The new dataset comes along into the editor, too.
+
+A notebook without solutions can get them later: open the warmup in the editor and choose **Solutions from a notebook** with the notebook that has them. They are matched to the tasks by order; tasks that already have a solution keep it.
 
 ## Datasets
 

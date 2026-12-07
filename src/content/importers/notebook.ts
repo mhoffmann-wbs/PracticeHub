@@ -5,9 +5,10 @@ import { newTaskId, type Warmup, type WarmupTask } from '../warmups/model.ts';
 
 // Jupyter/Colab notebooks (.ipynb) and Jupytext scripts (.py with "# %%" cells) into a Python
 // warmup (docs/plan/11-warmups-python.md): Markdown headings like "Exercise 2: …", "Task",
-// "Aufgabe" or "Bonus: …" start tasks, cells after a "Hint" heading are the hint, code cells in
-// a task are the starter, code before the first task is the setup. An optional second notebook
-// with solutions is matched by task order.
+// "Question", "Aufgabe" or "Bonus: …" start tasks (numbered headings like "1. …" too, in a notebook
+// without such words), cells after a "Hint" heading are the hint, code cells in a task are the
+// starter, code before the first task is the setup. An optional second notebook with solutions is
+// matched by task order.
 
 export interface Cell {
   type: 'markdown' | 'code';
@@ -52,7 +53,9 @@ function heading(source: string): { level: number; text: string; rest: string } 
   return m ? { level: m[1]!.length, text: m[2]!.replace(/\*\*/g, '').trim(), rest: rest.join('\n').trim() } : null;
 }
 
-const TASK = /^(?:(bonus(?:\s+bonus)*)|exercise|task|aufgabe|übung|uebung)\b\s*(?:\d+[a-z]?)?\s*[:.)\-–—]?\s*(.*)$/i;
+const TASK = /^(?:(bonus(?:\s+bonus)*)|exercise|task|question|aufgabe|übung|uebung|frage)\b\s*(?:\d+[a-z]?)?\s*[:.)\-–—]?\s*(.*)$/i;
+/** "1. Loop through …": a task only in notebooks whose headings don't say "Exercise" and the like. */
+const NUMBERED = /^()\d+[a-z]?[.)]\s+(.+)$/i;
 const HINT = /^(?:hints?|tipps?|hinweise?)\s*:?$/i;
 /** Code cells that only say where the student's code goes. */
 const PLACEHOLDER = /^\s*(#\s*(your|dein|ihr)\s+code(\s+(here|hier))?\.?\s*|pass|\.\.\.)?\s*$/i;
@@ -77,6 +80,13 @@ interface Parsed {
 
 function parseCells(cells: Cell[]): Parsed {
   const parsed: Parsed = { intro: [], setup: [], tasks: [] };
+  const headings = cells.flatMap((c) => (c.type === 'markdown' ? [heading(c.source)] : [])).filter((h) => h !== null);
+  // A "Bonus: …" heading alone doesn't rule out numbered tasks.
+  const numbered = !headings.some((h) => {
+    const m = TASK.exec(h.text);
+    return m && !m[1];
+  });
+  const taskOf = (text: string) => TASK.exec(text) ?? (numbered ? NUMBERED.exec(text) : null);
   let inHint = false;
   for (const cell of cells) {
     const task = parsed.tasks.at(-1);
@@ -87,7 +97,7 @@ function parseCells(cells: Cell[]): Parsed {
       continue;
     }
     const h = heading(cell.source);
-    const taskHeading = h && TASK.exec(h.text);
+    const taskHeading = h && taskOf(h.text);
     if (h && taskHeading) {
       const [, bonus, title] = taskHeading;
       parsed.tasks.push({ title: title || h.text, bonus: !!bonus, prompt: h.rest ? [h.rest] : [], hint: [], code: [] });
@@ -120,20 +130,63 @@ export function detectPackages(code: string): string[] {
   return [...found].sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }
 
+export interface DataUrl {
+  /** Where the data can be downloaded (a Google Drive file's download link rather than its page). */
+  url: string;
+  /** The string literal in the code, quotes included. */
+  literal: string;
+  /** The variable the literal is assigned to, if any (`orders_url = "…"`). */
+  variable?: string;
+}
+
+const DRIVE_FILE = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/;
+/** Colab notebooks turn a Drive file's page into its download link: `"…uc?export=download&id=" + url.split("/")[-2]`. */
+const DRIVE_HELPER = /(["'])https:\/\/drive\.google\.com\/uc\?export=download&id=\1\s*\+\s*([A-Za-z_]\w*)\.split\((["'])\/\3\)\[-2\]/g;
+
 /** URLs the code reads data from; f-strings are filled in from simple string assignments. */
-export function findDataUrls(code: string): { url: string; literal: string }[] {
+export function findDataUrls(code: string): DataUrl[] {
   const vars = new Map<string, string>();
   for (const [, name, value] of code.matchAll(/^\s*([A-Za-z_]\w*)\s*=\s*["']([^"'\n]*)["']\s*$/gm)) vars.set(name!, value!);
-  const urls: { url: string; literal: string }[] = [];
-  for (const [literal, f, , raw] of code.matchAll(/\b(f?)(["'])(https?:\/\/[^"'\s]+)\2/g)) {
-    const url = f ? raw!.replace(/\{(\w+)\}/g, (all, name: string) => vars.get(name) ?? all) : raw!;
-    if (!/\{\w+\}/.test(url)) urls.push({ url, literal });
+  const urls: DataUrl[] = [];
+  for (const m of code.matchAll(/(?<![\w])(f?)(["'])(https?:\/\/[^"'\s]+)\2/g)) {
+    const [literal, f, , raw] = m;
+    const filled = f ? raw!.replace(/\{(\w+)\}/g, (all, name: string) => vars.get(name) ?? all) : raw!;
+    // The helper's prefix ("…&id=") is not data of its own.
+    if (/\{\w+\}/.test(filled) || /[?&]id=$/.test(filled) || urls.some((u) => u.literal === literal)) continue;
+    const drive = DRIVE_FILE.exec(filled);
+    const variable = /([A-Za-z_]\w*)\s*=\s*$/.exec(code.slice(code.lastIndexOf('\n', m.index) + 1, m.index))?.[1];
+    urls.push({ url: drive ? `https://drive.google.com/uc?export=download&id=${drive[1]}` : filled, literal, ...(variable ? { variable } : {}) });
   }
   return urls;
 }
 
-/** The setup reading a snapshot (/data/<file>) instead of the URL written as `literal`. */
-export const withSnapshot = (setup: string, literal: string, file: string) => setup.split(literal).join(JSON.stringify(`/data/${file}`));
+/**
+ * The setup reading a data file (/data/<file>) instead of the URL written as `literal`. Once no
+ * Drive page is left, the helper that turned them into download links is dropped too.
+ */
+export function withSnapshot(setup: string, literal: string, file: string): string {
+  const replaced = setup.split(literal).join(JSON.stringify(`/data/${file}`));
+  return /https:\/\/drive\.google\.com\/file\/d\//.test(replaced) ? replaced : replaced.replace(DRIVE_HELPER, '$2');
+}
+
+/** A file name for the data at a URL: from the variable (`orders_url` → orders.csv) or the URL's last part. */
+export function dataFileName(found: DataUrl, taken: ReadonlySet<string> = new Set()): string {
+  const fromVar = found.variable && found.variable !== 'url' ? found.variable.replace(/_(url|link|path)$/i, '') : '';
+  const fromUrl = /\/([\w-]+)\.(csv|tsv|json|txt)(?:[?#]|$)/i.exec(found.url)?.[1] ?? '';
+  const base = slugify(fromVar || fromUrl) || 'data';
+  let name = `${base}.csv`;
+  for (let n = 2; taken.has(name); n++) name = `${base}-${n}.csv`;
+  return name;
+}
+
+/** The code of each task in a notebook with solutions, by task order (for a warmup that has no solutions yet). */
+export function notebookSolutions(text: string): string[] | null {
+  try {
+    return parseCells(readCells(text)).tasks.map((t) => t.code.filter((c) => !PLACEHOLDER.test(c)).join('\n\n'));
+  } catch {
+    return null;
+  }
+}
 
 export interface NotebookImport {
   warmup?: Warmup;

@@ -266,7 +266,7 @@ assert list(scores_df["k"]) == list(range(2, 8)), "scores_df should have one row
 - `npm test` runs every solution in order and checks it against its own task's check (Pyodide under Node; packages are downloaded once into `node_modules/.cache/pyodide/`).
 - Reading data from URLs works only where the server allows it (CORS); snapshot the data into a dataset instead.
 
-Jupyter and Colab notebooks (`.ipynb`, or Jupytext `.py` files with `# %%` cells) can be imported too: Markdown headings like `Exercise 1: …`, `Task`, `Aufgabe` or `Bonus: …` start tasks (a missing space after the `#` is fine), cells after a `Hint` heading become the hint, code cells in a task the starter, code before the first task the setup. A second notebook with solutions is matched by task order. When the setup reads a URL, the importer offers to snapshot it into a new dataset in the same pull request.
+Jupyter and Colab notebooks (`.ipynb`, or Jupytext `.py` files with `# %%` cells) can be imported too: Markdown headings like `Exercise 1: …`, `Task`, `Question 1: …`, `Aufgabe` or `Bonus: …` start tasks (a missing space after the `#` is fine; in a notebook without such headings, numbered ones like `1. …` do), cells after a `Hint` heading become the hint, code cells in a task the starter, code before the first task the setup. A second notebook with solutions is matched by task order; the editor's "Solutions from a notebook" adds them to a warmup later the same way. When the setup reads URLs (Google Drive links included), the importer replaces them with files under `/data/`: copies in a new dataset in the same pull request (downloaded, or uploaded when the server refuses), or files of a dataset that is already in the library.
 
 ## Badges
 

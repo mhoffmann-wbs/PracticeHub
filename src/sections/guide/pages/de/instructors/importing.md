@@ -36,9 +36,16 @@ Wähle auf der Warm-up-Seite **Warm-ups importieren**. Du kannst mitbringen:
 - ein SQL-Skript mit einem Block pro Kurstag (`-- SQL-2 Warmup: …`) und nummerierten Aufgaben-Kommentaren
 - ein Jupyter- oder Colab-Notebook (.ipynb) oder eine `.py`-Datei mit `# %%`-Zellen und Überschriften wie „Exercise 1: …“
 
-Füge unter **Mit Lösungen (optional)** dieselbe Datei mit Lösungen hinzu, um sie ebenfalls zu importieren. Die importierten Warm-ups erscheinen mit ihrer Aufgabenzahl; öffne eines mit **Im Editor öffnen** oder nutze **Alle als einen Pull Request veröffentlichen**. Prüfe die Aufgaben vorher: Gib an, welche Spalten ein Ergebnis haben soll (SQL) oder welche Variable es enthält (Python), damit **Prüfen** vergleichen kann.
+Füge unter **Mit Lösungen (optional)** dieselbe Datei mit Lösungen hinzu, um sie ebenfalls zu importieren. Notebooks dürfen auch Überschriften wie „Question 1: …“ oder einfach „1. …“ verwenden. Die importierten Warm-ups erscheinen mit ihrer Aufgabenzahl. **Aus Sicht der Studierenden testen** zeigt eines so, wie Studierende es sehen: Ausführen, Prüfen, Tipps und Lösungen funktionieren, gespeichert wird nichts. **Im Editor öffnen** öffnet es als Entwurf; **Zurück zum Import** führt zur Liste, wie du sie verlassen hast, und das Warm-up ist als „im Editor bearbeitet“ markiert (veröffentlicht wird sein Entwurf). **Als Entwürfe speichern** behält alle in deinem Browser, um sie später fertigzustellen, **Herunterladen** gibt dir die Dateien, und **Alle als einen Pull Request veröffentlichen** veröffentlicht sie. Prüfe die Aufgaben vorher: Gib an, welche Spalten ein Ergebnis haben soll (SQL) oder welche Variable es enthält (Python), damit **Prüfen** vergleichen kann.
 
-Liest das Setup eines Notebooks Daten von einer Webadresse, bietet die Seite **Als Datensatz speichern** an, was eine Kopie im Repository ablegt. Bestätige, dass die Daten keine personenbezogenen Daten enthalten, denn das Repository ist öffentlich.
+Liest das Setup eines Notebooks Daten von Webadressen (auch Links zu Google Drive und Google Sheets), bietet der Abschnitt **Daten** zwei Wege, das Warm-up davon unabhängig zu machen:
+
+- **Ein neuer Datensatz mit einer Kopie der Daten**: **Kopie herunterladen** für jede Adresse, oder **Datei hochladen**, wenn der Download verweigert wird (Google Drive verweigert ihn). Die Kopien kommen als neuer Datensatz in denselben Pull Request. Bestätige, dass die Daten keine personenbezogenen Daten enthalten, denn das Repository ist öffentlich.
+- **Ein Datensatz, der schon in der Bibliothek ist**: Wähle den Datensatz und für jede Adresse die Datei mit denselben Daten.
+
+In beiden Fällen liest das Setup danach die Dateien unter `/data/` statt der Adressen. Der neue Datensatz kommt auch mit in den Editor.
+
+Ein Notebook ohne Lösungen kann sie später bekommen: Öffne das Warm-up im Editor und wähle **Lösungen aus einem Notebook** mit dem Notebook, das sie enthält. Sie werden den Aufgaben nach Reihenfolge zugeordnet; Aufgaben mit Lösung behalten sie.
 
 ## Datensätze
 

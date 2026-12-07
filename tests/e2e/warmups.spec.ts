@@ -90,6 +90,28 @@ test('an instructor imports the SQL warmup scripts and publishes them in one pul
   await expect(page.getByText('2 tasks, 2 with a solution.')).toBeVisible();
   await page.getByRole('button', { name: 'Check solutions' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: /the solution runs \(\d+ rows?\), alternatives agree/ })).toHaveCount(2);
+
+  // Tried as a student before publishing: the tasks run on the dataset, nothing is recorded.
+  await page.getByLabel('Title', { exact: true }).fill('Averages and subqueries');
+  await page.getByRole('button', { name: 'Try as a student' }).click();
+  const preview = page.getByRole('region', { name: 'Preview: Averages and subqueries' });
+  await expect(preview.getByRole('heading', { name: /What is the average sales price/ })).toBeVisible();
+  await write(page, 1, 'SELECT AVG(sale_price) FROM product_prices;');
+  await preview.getByRole('button', { name: 'Check' }).first().click();
+  await expect(preview.getByText('Correct: same result as the reference solution.')).toBeVisible();
+  await expect(preview.getByRole('button', { name: 'Report a problem' })).toHaveCount(0);
+
+  // Back to the import: it is as it was, and the edited warmup is marked.
+  await page.getByRole('link', { name: 'Back to the import' }).click();
+  await expect(page.getByRole('heading', { name: '3 warmups' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'SQL-2 warmup' })).toContainText('edited in the editor');
+
+  // The draft waits on the warmups page.
+  await page.goto('./#/warmups');
+  const drafts = page.getByRole('region', { name: 'Drafts' });
+  await expect(drafts.getByRole('link', { name: 'Averages and subqueries' })).toBeVisible();
+  await drafts.getByRole('link', { name: 'Averages and subqueries' }).click();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Averages and subqueries');
 });
 
 test('a student runs Python in the browser: notebook namespace, checks, plots', async ({ page }, testInfo) => {
@@ -159,10 +181,22 @@ test('an instructor imports a Colab notebook into a Python warmup', async ({ pag
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(page.getByRole('heading', { name: '1 warmup' })).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'Python kmeans' })).toContainText('7 tasks · 0 with solutions');
-  // The setup reads a Google Sheet: it can be snapshotted into a dataset.
-  await expect(page.getByRole('button', { name: 'Snapshot into a dataset' })).toBeVisible();
+  // The setup reads a Google Sheet: a copy goes into a new dataset (uploaded, as the download may be refused).
+  await expect(page.getByRole('button', { name: 'Download a copy' })).toBeVisible();
+  await page.getByLabel(/^Upload the data of https:\/\/docs\.google\.com/).setInputFiles('tests/fixtures/warmups/foods.csv');
+  await expect(page.getByText('Copy: data.csv (4 lines)')).toBeVisible();
+  await expect(page.getByText('The setup reads /data/data.csv instead of the web addresses.')).toBeVisible();
   await page.getByRole('listitem').filter({ hasText: 'Python kmeans' }).getByRole('button', { name: 'Open in the editor' }).click();
   await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('python');
   await expect(page.getByLabel('Python packages')).toHaveValue('pandas, scikit-learn, seaborn');
   await expect(page.getByText('7 tasks, 0 with a solution.')).toBeVisible();
+  // The new dataset came along and is the warmup's data.
+  await expect(page.getByText('New dataset in this pull request: Python kmeans: data (python-kmeans-data) with data.csv.')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Dataset' })).toHaveValue('python-kmeans-data');
+  await expect(page.getByLabel('Introduction and tasks (Markdown)')).toContainText('"/data/data.csv"');
+
+  // Solutions added later from a notebook, matched by order.
+  const solutions = JSON.stringify({ cells: [{ cell_type: 'markdown', source: '## Exercise 1: Scaler' }, { cell_type: 'code', source: 'from sklearn.preprocessing import StandardScaler\nscaler = StandardScaler()' }] });
+  await page.getByText('Solutions from a notebook').locator('input[type=file]').setInputFiles({ name: 'solutions.ipynb', mimeType: 'application/json', buffer: Buffer.from(solutions) });
+  await expect(page.getByText('7 tasks, 1 with a solution.')).toBeVisible();
 });
