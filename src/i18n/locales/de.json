@@ -941,7 +941,8 @@
     "talkTo": "Sprechen mit:",
     "talkClass": "Klasse",
     "talkTeam": "Team {{team}}",
-    "hostCamOn": "Die Kamera der Lehrkraft ist an: Tritt bei, um sie zu sehen."
+    "hostCamOn": "Die Kamera der Lehrkraft ist an: Tritt bei, um sie zu sehen.",
+    "presenterMic": "Mein Mikrofon"
   },
   "live": {
     "title": "Live-Quizze",
@@ -1117,7 +1118,6 @@
     "gameQuestionsNote_other": "{{count}} Fragen können gespielt werden ({{left}} andere ohne richtige Antwort, etwa Folien, Umfragen und Wortwolken, fallen weg).",
     "delete": "Löschen",
     "confirmDelete": "Die Live-Session „{{title}}“ mit allen Antworten und Ergebnissen löschen? Ihr eigenes Ergebnis behalten die Studierenden in ihrer Historie.",
-    "hostPanels": "Steuerung",
     "chartLook": "Darstellung der Ergebnisse",
     "chartLooks": {
       "bars": "Balken",
@@ -1137,7 +1137,8 @@
     "avClosedHint": "Diese Session ist öffentlich. Niemand kann sprechen, die Kamera zeigen oder chatten, bis du sie öffnest.",
     "openAv": "Sprache, Video und Chat öffnen",
     "joinHintPublic": "Scanne den Code oder öffne den Link, um mitzumachen. Ohne Konto.",
-    "publicTag": "Öffentlich"
+    "publicTag": "Öffentlich",
+    "makeTeamsThere": "Teams bilden"
   },
   "cards": {
     "tab": {

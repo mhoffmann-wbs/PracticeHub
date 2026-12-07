@@ -941,7 +941,8 @@
     "talkTo": "Talk to:",
     "talkClass": "Class",
     "talkTeam": "Team {{team}}",
-    "hostCamOn": "The instructor's camera is on: join to see it."
+    "hostCamOn": "The instructor's camera is on: join to see it.",
+    "presenterMic": "My microphone"
   },
   "live": {
     "title": "Live quizzes",
@@ -1117,7 +1118,6 @@
     "gameQuestionsNote_other": "{{count}} questions can be played ({{left}} others without a right answer, like slides, polls and word clouds, are left out).",
     "delete": "Delete",
     "confirmDelete": "Delete the live session “{{title}}” with all its answers and results? Students keep their own result in their history.",
-    "hostPanels": "Controls",
     "chartLook": "How results are shown",
     "chartLooks": {
       "bars": "Bars",
@@ -1137,7 +1137,8 @@
     "avClosedHint": "This session is public. Nobody can talk, show their camera or chat until you open them.",
     "openAv": "Open voice, video and chat",
     "joinHintPublic": "Scan the code or open the link to join. No account needed.",
-    "publicTag": "Public"
+    "publicTag": "Public",
+    "makeTeamsThere": "Make the teams"
   },
   "cards": {
     "tab": {

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Expand, ExternalLink, MessageCircleQuestion, PanelRight, Plus, Square, Video, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowRight, Check, CircleStop, Expand, ExternalLink, MessageCircleQuestion, Mic, MicOff, Plus, Video, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +21,9 @@ import { HostFrame, EXTEND_SEC, type HostActions, type HostContext } from './Hos
 import { questionOf } from './hostScoring';
 import { CHART_LOOKS, LiveChart, useChartLook, type ChartLook } from './LiveChart';
 import { FloatingReactions, Leaderboard, QnaPanel } from './parts';
-import { HostPanels } from './HostPanels';
 import { liveJoinUrl } from './joinLink';
 import { LiveAv } from './av/LiveAv';
-import { usePresenterCamera } from './av/PresenterCamera';
+import { usePresenterCamera, usePresenterMic } from './av/PresenterCamera';
 import { useActionLabel } from './labels';
 import { useCountdownSounds, useSoundOn, useSoundSetting } from './sounds';
 import { PresenterBoard, showsBoard, TileResult } from './board';
@@ -62,10 +61,12 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
   const { session: s, item } = ctx;
   usePageTitle(t('live.presenterTitle', { title: s.title }));
   const stage = useRef<HTMLDivElement>(null);
-  // Beside the stage: the Q&A as the class sees it, or the host's panels.
-  const [aside, setAside] = useState<'qna' | 'controls' | null>(null);
-  const toggleAside = (which: 'qna' | 'controls') => setAside((now) => (now === which ? null : which));
+  // Beside the stage: the Q&A as the class sees it. The host's own panels are on the controls page
+  // (another tab or device), so nothing private reaches the shared screen.
+  const [aside, setAside] = useState<'qna' | null>(null);
+  const toggleAside = (which: 'qna') => setAside((now) => (now === which ? null : which));
   const camera = usePresenterCamera();
+  const mic = usePresenterMic();
   const [sounds, setSounds] = useSoundSetting();
   const [look, setLook] = useChartLook();
   const label = useActionLabel(actions.next, s);
@@ -108,12 +109,14 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
               {t('live.qna')}
             </Button>
           )}
-          <Button size="s" icon={<PanelRight size={16} />} aria-pressed={aside === 'controls'} onClick={() => toggleAside('controls')}>
-            {t('live.hostPanels')}
-          </Button>
           <Button size="s" icon={sounds ? <Volume2 size={16} /> : <VolumeX size={16} />} aria-pressed={sounds} onClick={() => setSounds(!sounds)}>
             {t('live.sounds')}
           </Button>
+          {mic.available && (
+            <Button size="s" icon={mic.on ? <Mic size={16} /> : <MicOff size={16} />} aria-pressed={mic.on} onClick={mic.toggle}>
+              {t('liveAv.presenterMic')}
+            </Button>
+          )}
           <Button size="s" icon={<Video size={16} />} aria-pressed={camera.on} onClick={camera.toggle}>
             {t('liveAv.presenterCamera')}
           </Button>
@@ -128,10 +131,11 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
             {t('live.fullscreen')}
           </Button>
           <Link to={`/live/${s.id}/host`} className={styles.stageLink} target="_blank" rel="noopener">
-            <ExternalLink size={16} aria-hidden="true" /> {t('live.hostPage')}
+            {/* Team games: the teams are made on the controls page, before the quiz starts. */}
+            <ExternalLink size={16} aria-hidden="true" /> {usesTeams(s.settings.game?.mode) && s.phase === 'lobby' && !s.teams.length ? t('live.makeTeamsThere') : t('live.hostPage')}
           </Link>
           {s.phase !== 'ended' && actions.next?.kind !== 'end' && (
-            <Button size="s" variant="ghost" icon={<Square size={16} />} onClick={end} disabled={actions.pending}>
+            <Button size="s" variant="ghost" icon={<CircleStop size={16} />} onClick={end} disabled={actions.pending}>
               {t('live.action.end')}
             </Button>
           )}
@@ -160,11 +164,6 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
         {aside === 'qna' && (
           <aside className={styles.stageAside}>
             <QnaPanel sessionId={s.id} mode="projector" />
-          </aside>
-        )}
-        {aside === 'controls' && (
-          <aside className={styles.stageAside} aria-label={t('live.hostPanels')}>
-            <HostPanels ctx={ctx} actions={actions} onStage />
           </aside>
         )}
       </div>

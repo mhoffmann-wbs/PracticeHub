@@ -16,6 +16,7 @@ import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
 import { closesAt, REACTIONS, resultsVisible, type LiveSession } from '../../data/liveModel';
 import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore, useTeamVotes } from '../../data/liveSessions';
 import { XP } from '../../data/gameModel';
+import { useMyAttempts } from '../../data/attempts';
 import { useActiveTime, useItemProgress, useProgressSummary } from '../../data/progress';
 import type { LiveResponseDoc, LiveResult, LiveScore } from '../../data/schemas';
 import { useSession } from '../../data/session';
@@ -538,6 +539,12 @@ function StudentFinal({
   // The leaderboard after the last scored question.
   const board = [...s.questionIds].reverse().map((id) => results[id]?.leaderboard).find((l) => l);
   const scorable = s.questionIds.some((id) => results[id]?.key);
+  // The host's browser saves the history entry right after the final results; the link waits for
+  // it. Visitors of a public session get none, and have nothing outside the session to go to.
+  const attemptId = `live_${s.id}_${uid}`;
+  const saved = useMyAttempts(s.contentKey).attempts.some((a) => a.id === attemptId);
+  const session = useSession();
+  const visitor = session.status === 'signedIn' && !!session.visitor;
   return (
     <Card as="section" aria-labelledby="final-title" className={styles.waiting}>
       <h2 id="final-title">{s.phase === 'ended' ? t('live.ended') : t('live.finalResults')}</h2>
@@ -550,11 +557,17 @@ function StudentFinal({
       )}
       {score && scorable && <p className={styles.bigText}>{t('live.totalRank', { total: score.total.toLocaleString(i18n.language), rank: score.rank })}</p>}
       {s.settings.leaderboard && board && <Leaderboard entries={board} podium highlight={score?.rank} />}
-      <p>
-        <Link to={`/quizzes/attempts/live_${s.id}_${uid}`}>{t('live.reviewAnswers')}</Link>
-        {' · '}
-        <Link to={`/quizzes/${item.id}`}>{t('live.practiseAgain')}</Link>
-      </p>
+      {!visitor && (
+        <p>
+          {saved && (
+            <>
+              <Link to={`/quizzes/attempts/${attemptId}`}>{t('live.reviewAnswers')}</Link>
+              {' · '}
+            </>
+          )}
+          <Link to={`/quizzes/${item.id}`}>{t('live.practiseAgain')}</Link>
+        </p>
+      )}
     </Card>
   );
 }

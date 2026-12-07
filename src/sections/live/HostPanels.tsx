@@ -16,12 +16,8 @@ import { TeamScores, TeamSetup } from './teams';
 import { ParticipantList } from './Moderation';
 import styles from './Live.module.css';
 
-/**
- * The host's panels below the steps: who hasn't answered, the board, teams, standings and Q&A.
- * On the host's page, and beside the stage in the presenter view (`onStage`: without what the
- * stage shows anyway).
- */
-export function HostPanels({ ctx, actions, onStage }: { ctx: HostContext; actions: HostActions; onStage?: boolean }) {
+/** The host's panels below the steps on the controls page: who hasn't answered, who joined, the board, teams, standings and Q&A. */
+export function HostPanels({ ctx, actions }: { ctx: HostContext; actions: HostActions }) {
   const { t } = useTranslation();
   const { session: s } = ctx;
   const q = questionOf(ctx.item, s.questionId);
@@ -45,7 +41,7 @@ export function HostPanels({ ctx, actions, onStage }: { ctx: HostContext; action
         </Card>
       )}
 
-      {s.phase === 'lobby' && !onStage && (
+      {s.phase === 'lobby' && (
         <Card as="section" aria-labelledby="host-joined" className={styles.hostCard}>
           <h2 id="host-joined">{t('live.joined', { count: ctx.participants.length })}</h2>
           <div className={styles.hostQr}>
@@ -58,7 +54,7 @@ export function HostPanels({ ctx, actions, onStage }: { ctx: HostContext; action
         </Card>
       )}
 
-      {s.phase !== 'lobby' && s.phase !== 'ended' && !onStage && (
+      {s.phase !== 'lobby' && s.phase !== 'ended' && (
         <Card as="section" className={styles.hostCard}>
           <details>
             <summary>{t('live.joined', { count: ctx.participants.length })}</summary>
@@ -85,14 +81,14 @@ export function HostPanels({ ctx, actions, onStage }: { ctx: HostContext; action
         </Card>
       )}
 
-      {!onStage && usesTeams(s.settings.game?.mode) && s.teams.length > 0 && s.questionIndex >= 0 && (
+      {usesTeams(s.settings.game?.mode) && s.teams.length > 0 && s.questionIndex >= 0 && (
         <Card as="section" aria-labelledby="host-team-standings" className={styles.hostCard}>
           <h2 id="host-team-standings">{t('live.teamStandings')}</h2>
           {s.game.race ? <RaceView session={s} /> : <TeamScores session={s} />}
         </Card>
       )}
 
-      {s.game.boss && !onStage && (
+      {s.game.boss && (
         <Card className={styles.hostCard}>
           <BossView session={s} />
         </Card>

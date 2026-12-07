@@ -1,4 +1,4 @@
-import { ArrowRight, MonitorPlay, Plus, Square } from 'lucide-react';
+import { ArrowRight, CircleStop, MonitorPlay, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
@@ -92,7 +92,7 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
             </Button>
           )}
           {s.phase !== 'ended' && (
-            <Button variant={s.phase === 'final' ? 'primary' : 'ghost'} icon={<Square size={18} />} onClick={end} disabled={actions.pending}>
+            <Button variant={s.phase === 'final' ? 'primary' : 'ghost'} icon={<CircleStop size={18} />} onClick={end} disabled={actions.pending}>
               {t('live.action.end')}
             </Button>
           )}

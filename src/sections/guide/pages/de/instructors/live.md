@@ -19,12 +19,11 @@ Hat das Quiz Übersetzungen, wählen Teilnehmende die Sprache der Fragen auf ihr
 
 ## Die Präsentationsansicht
 
-Beim Start einer Session öffnet sich die **Präsentationsansicht**, und mehr brauchst du nicht: Sie zeigt die große Frage, den Countdown, wie viele geantwortet haben, die Ergebnisse, die Bestenliste, schwebende Reaktionen und die Fragen, und sie hat alle Knöpfe, um das Quiz zu leiten. Tastatur: Leertaste oder Pfeil nach rechts für den nächsten Schritt, + für mehr Zeit, Q für Fragen und F für Vollbild (im Vollbild nur die Bühne, ohne Chatbereich).
+Beim Start einer Session öffnet sich die **Präsentationsansicht**, die Seite, die du mit der Klasse teilst: Sie zeigt die große Frage, den Countdown, wie viele geantwortet haben, die Ergebnisse, die Bestenliste, schwebende Reaktionen und die Fragen, und sie hat die Knöpfe, um das Quiz zu leiten. Was nur du sehen sollst (wer noch nicht geantwortet hat, den ganzen Zwischenstand, die Moderation, das Bilden der Teams), steht auf der **Steuerungsseite**. Tastatur: Leertaste oder Pfeil nach rechts für den nächsten Schritt, + für mehr Zeit, Q für Fragen und F für Vollbild (im Vollbild nur die Bühne, ohne Chatbereich).
 
-- **Steuerung** öffnet einen Bereich neben der Bühne: wer noch nicht geantwortet hat, den Zwischenstand, die Moderation der Fragen und in Spielen die Teams und das Board. Schließ ihn wieder, wenn die Klasse nur die Bühne sehen soll.
 - **Töne** spielt kurze Töne, wenn eine Frage öffnet, ein Ticken in ihren letzten fünf Sekunden, einen Ton, wenn die Zeit um ist, und Töne für Ergebnisse und das Ende. Die Töne sind zu Beginn an; schaltest du sie einmal aus, bleiben sie in diesem Browser aus. Wenn du den Bildschirm mit Ton teilst, hören die Teilnehmenden sie.
 - Im Menü **Balken**, **Säulen** oder **Torte** wählst du, wie Antworten auf Auswahl-, Skalen- und Zahlenfragen dargestellt werden. Die Optionen tragen Buchstaben (A, B, C …) auf den Antwortkacheln und in den Ergebnissen, und neben Säulen und Torte stehen die Antworten ausgeschrieben.
-- **Steuerungsseite** öffnet die Steuerung auf einer eigenen Seite, etwa auf deinem Handy, während der Laptop die Präsentationsansicht zeigt.
+- **Steuerungsseite** öffnet die Steuerung auf einer eigenen Seite, etwa in einem zweiten Fenster oder auf deinem Handy, während der Laptop die Präsentationsansicht zeigt. In Teamspielen heißt der Link, solange die Teams noch nicht gebildet sind, **Teams bilden**.
 
 ::example live-chart
 
@@ -38,7 +37,7 @@ Der Hauptknopf zeigt immer den nächsten Schritt. Eine Session läuft so:
 - **Nächste Frage** geht weiter. Nach der letzten Frage zeigt **Endergebnis** das Siegertreppchen.
 - **Session beenden** schließt für alle ab (du bestätigst vorher).
 
-Unter **Steuerung** siehst du auch, wer noch nicht geantwortet hat („Noch nicht geantwortet: N“), und wer dabei ist: in der Lobby und später unter „N dabei“. Neben jedem Namen stehen **Umbenennen** (bei einem unpassenden Namen) und **Entfernen** (die Person verlässt die Session und kann nicht wieder beitreten; ihre bisherigen Antworten bleiben). Die Punkte werden in deinem Browser berechnet. Lass die Präsentationsansicht (oder die Steuerungsseite) also während des Quiz offen. Wer später beitritt, steigt bei der aktuellen Frage ein.
+Auf der **Steuerungsseite** siehst du, wer noch nicht geantwortet hat („Noch nicht geantwortet: N“), und wer dabei ist: in der Lobby und später unter „N dabei“. Neben jedem Namen stehen **Umbenennen** (bei einem unpassenden Namen) und **Entfernen** (die Person verlässt die Session und kann nicht wieder beitreten; ihre bisherigen Antworten bleiben). Die Punkte werden in deinem Browser berechnet. Lass die Präsentationsansicht (oder die Steuerungsseite) also während des Quiz offen. Wer später beitritt, steigt bei der aktuellen Frage ein.
 
 ::example live-leaderboard
 
@@ -46,11 +45,11 @@ Unter **Steuerung** siehst du auch, wer noch nicht geantwortet hat („Noch nich
 
 Setze beim Start den Haken bei **Öffentlich: Alle mit dem Link können mitmachen**, um eine Session für Leute ohne Konto zu leiten, etwa bei einer Infoveranstaltung oder einem Workshop. Batches kannst du dann weglassen oder zusätzlich einladen. Die Präsentationsansicht zeigt den QR-Code und den vollständigen Link; wer ihn öffnet, gibt einen Namen ein und drückt **Mitmachen**, ohne Anmeldung. Angemeldete Teilnehmende, die in keinem eingeladenen Batch sind, machen ebenfalls mit ihrem Namen mit. Mitglieder deiner Batches machen wie gewohnt mit und haben die Session in ihrem Verlauf; wer über den Link mitmacht, bekommt keinen Verlauf, und Name und Antworten bleiben bei der Session, bis du sie löschst. Die Liste der Sessions markiert öffentliche mit **Öffentlich**.
 
-Sprache, Video und Chat sind in einer öffentlichen Session zunächst zu, auch für dich. Wenn du sie brauchst, drücke unter **Steuerung** auf **Sprache, Video und Chat öffnen**; bis dahin kann niemand sprechen, die Kamera zeigen oder chatten. Mit **Umbenennen** und **Entfernen** (siehe oben) gehst du mit Störenden um.
+Sprache, Video und Chat sind in einer öffentlichen Session zunächst zu, auch für dich. Wenn du sie brauchst, drücke auf der **Steuerungsseite** auf **Sprache, Video und Chat öffnen**; bis dahin kann niemand sprechen, die Kamera zeigen oder chatten. Mit **Umbenennen** und **Entfernen** (siehe oben) gehst du mit Störenden um.
 
 ## Fragen aus der Klasse
 
-Sind Fragen eingeschaltet, stellen Teilnehmende anonym Fragen und unterstützen die der anderen. Sie erscheinen ohne Namen, auch bei dir. Unter **Steuerung** kannst du eine Frage **Als beantwortet markieren**, **Wieder öffnen** oder **Ausblenden**; ausgeblendete Fragen verschwinden aus der Liste der Teilnehmenden. Die Präsentationsansicht zeigt die Fragen auf Wunsch.
+Sind Fragen eingeschaltet, stellen Teilnehmende anonym Fragen und unterstützen die der anderen. Sie erscheinen ohne Namen, auch bei dir. Auf der **Steuerungsseite** kannst du eine Frage **Als beantwortet markieren**, **Wieder öffnen** oder **Ausblenden**; ausgeblendete Fragen verschwinden aus der Liste der Teilnehmenden. Die Präsentationsansicht zeigt die Fragen auf Wunsch.
 
 ## Sprache, Video und Chat
 
@@ -60,6 +59,7 @@ Der Bereich **Chat und Sprache** ist auch in der Präsentationsansicht (zunächs
 - **Bildschirm teilen** zeigt deinen Bildschirm, ein Fenster oder einen Tab allen in der Session. Wenn du nur ein Fenster teilst, bleiben Benachrichtigungen privat.
 - Gehobene Hände stehen oben in der Liste. Nutze **Senken** neben einem Namen oder **Alle senken**.
 - Ein Ring an einer Kachel und ein Balken in der Personenliste zeigen, wer gerade spricht.
+- **Mein Mikrofon** in der Präsentationsansicht tritt der Sprache mit eingeschaltetem Mikrofon und ausgeschalteter Kamera bei und schaltet dich danach stumm und wieder laut: So sprichst du mit der Klasse, ohne die Kamera zu zeigen.
 - **Meine Kamera** in der Präsentationsansicht schaltet deine Kamera ein: Sie erscheint in einer Ecke der Bühne und geht an die Klasse, mit ausgeschaltetem Mikrofon, bis du es im Bereich einschaltest. Teilnehmende sehen Video, sobald sie der Sprache beigetreten sind; bis dahin weist ihr Bereich darauf hin, dass deine Kamera an ist.
 - **Chat herunterladen** speichert das Protokoll als CSV, auch nach der Session. Der Chat wird sonst nirgends gespeichert.
 

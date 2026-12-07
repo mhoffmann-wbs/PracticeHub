@@ -28,6 +28,27 @@ export function usePresenterCamera(): { on: boolean; toggle: () => void; view: R
   };
 }
 
+/**
+ * The instructor's microphone from the presenter's bar: from off, joins the room with the
+ * microphone only (the camera stays off); then mutes and unmutes. Unavailable without a room
+ * (old sessions, or voice closed in a public session).
+ */
+export function usePresenterMic(): { available: boolean; on: boolean; toggle: () => void } {
+  const local = useLocalAv();
+  const state = useEmitterValue(local?.events ?? NO_EVENTS, 'state', () => local?.get() ?? null);
+  if (!local || !state) return { available: false, on: false, toggle: () => undefined };
+  const on = state.status !== 'off' && state.mic;
+  return {
+    available: true,
+    on,
+    toggle: () => {
+      if (local.get().status !== 'off') return local.setMic(!on);
+      local.setMic(true);
+      void local.start();
+    },
+  };
+}
+
 /** Turns the camera on or off; from off, joins the room with the camera only (the microphone stays off until unmuted in the panel). */
 async function toggleRoomCamera(local: LocalMedia, on: boolean) {
   const joining = !on && local.get().status === 'off';
