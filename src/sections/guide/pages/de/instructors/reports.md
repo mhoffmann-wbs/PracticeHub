@@ -4,7 +4,7 @@ Studierende melden Probleme in Fragen, Karten, Aufgaben und ganzen Seiten. Du fi
 
 ## Eine Meldung lesen
 
-Der Posteingang hat zwei Tabs: **Offen** mit einer Zahl und **Beantwortet**. Die Meldungen sind nach Inhalt gruppiert, die neuesten zuerst. Jede Meldung zeigt den Namen der meldenden Person, die Kategorie, die Details und den Text des Inhalts zum Zeitpunkt der Meldung. Hat sich der Inhalt seitdem geändert, steht dort „Inhalt seitdem geändert“. Eine Meldung zu einer ganzen Seite trägt das Label **Ganze Seite**.
+Der Posteingang hat zwei Tabs: **Offen** mit einer Zahl und **Beantwortet**. Die Meldungen sind nach Inhalt gruppiert, die neuesten zuerst. Jede Meldung zeigt den Namen der meldenden Person, die Kategorie, die Details und den Text des Inhalts zum Zeitpunkt der Meldung. Hat sich der Inhalt seitdem geändert, steht dort „Inhalt seitdem geändert“. Eine Meldung zu einer ganzen Seite trägt das Label **Ganze Seite**. Beantwortete Meldungen entfernst du mit **Löschen**; wer sie geschickt hat, sieht sie und deine Antwort dann nicht mehr.
 
 ::example report
 

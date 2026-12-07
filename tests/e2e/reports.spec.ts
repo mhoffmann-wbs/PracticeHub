@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { SEED } from '../../scripts/emulatorSeed';
 import { fakeGitHub } from './github';
-import { signIn, signUp, uniqueEmail } from './helpers';
+import { expectNoOverflow, signIn, signUp, uniqueEmail } from './helpers';
 
 const QUIZ = 'Unsupervised learning and clustering';
 const QUIZ_FILE = 'content/quizzes/uml-clustering.md';
@@ -136,5 +136,12 @@ test('a report is fixed by itself once the pull request that answers it is merge
   await expect(report).toBeHidden();
   await instructor.getByRole('tab', { name: 'Answered' }).click();
   await expect(report.getByText(`Fixed in the library (pull request #${pull}). Thanks for reporting it!`)).toBeVisible();
+  // Answered reports can be deleted; the tab bar doesn't scroll.
+  await expectNoOverflow(instructor);
+  expect(await instructor.getByRole('tablist').evaluate((bar) => bar.scrollHeight - bar.clientHeight)).toBe(0);
+  await report.getByRole('button', { name: 'Delete' }).click();
+  await instructor.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(instructor.getByText('Report deleted.')).toBeVisible();
+  await expect(report).toHaveCount(0);
   await instructor.close();
 });

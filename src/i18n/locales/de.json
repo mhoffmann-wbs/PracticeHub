@@ -1820,6 +1820,8 @@
     "replyHint": "Optional; wird mit dem Status angezeigt.",
     "saveAnswer": "Speichern",
     "saved": "Gespeichert. Die Person sieht den neuen Status.",
+    "confirmDelete": "Diese Meldung löschen? Wer sie geschickt hat, sieht sie und deine Antwort dann nicht mehr.",
+    "deleted": "Meldung gelöscht.",
     "openInEditor": "Im Editor öffnen",
     "mineTitle": "Deine Meldungen",
     "mineIntro": "Probleme, die du gemeldet hast, und was deine Lehrkräfte geantwortet haben.",

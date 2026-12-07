@@ -1,4 +1,4 @@
-import { Flag, Link2, SquarePen } from 'lucide-react';
+import { Flag, Link2, SquarePen, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -8,11 +8,12 @@ import { usePageTitle } from '../../app/usePageTitle';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import type { Catalog } from '../../content/schema';
 import { editorLink, groupReports, REPORT_STATUSES, waitingOnPulls, type Report, type ReportGroup, type ReportStatus } from '../../data/reportModel';
-import { answerReport, settlePull, useReportInbox } from '../../data/reports';
+import { answerReport, deleteReport, settlePull, useReportInbox } from '../../data/reports';
 import { useSession } from '../../data/session';
 import { usePublisher } from '../../publish/session';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { EmptyState } from '../../ui/EmptyState';
 import { Field, FormError, Select } from '../../ui/Field';
 import { Skeleton } from '../../ui/Skeleton';
@@ -147,12 +148,17 @@ function Group({ group, catalog }: { group: ReportGroup; catalog: Catalog }) {
 function InboxReport({ report, changed, editHref }: { report: Report; changed: boolean; editHref?: string }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const confirm = useConfirm();
   const { pending, error, run } = useAction();
   const [status, setStatus] = useState<ReportStatus>(report.status === 'open' ? 'fixed' : report.status);
   const [reply, setReply] = useState(report.reply ?? '');
 
   const save = async () => {
     if ((await run(() => answerReport(report.id, status, reply))).ok) toast(t('reports.saved'), 'success');
+  };
+  const remove = async () => {
+    if (!(await confirm(t('reports.confirmDelete'), { confirmLabel: t('ui.delete'), danger: true }))) return;
+    if ((await run(() => deleteReport(report.id))).ok) toast(t('reports.deleted'), 'success');
   };
 
   return (
@@ -192,6 +198,11 @@ function InboxReport({ report, changed, editHref }: { report: Report; changed: b
               <SquarePen size={16} aria-hidden="true" />
               {t('reports.openInEditor')}
             </Link>
+          )}
+          {report.status !== 'open' && (
+            <Button size="s" variant="ghost" icon={<Trash2 size={14} />} disabled={pending} onClick={() => void remove()}>
+              {t('ui.delete')}
+            </Button>
           )}
         </div>
         <FormError>{error}</FormError>

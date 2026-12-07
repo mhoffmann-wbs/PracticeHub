@@ -4,7 +4,7 @@ Students report problems in questions, cards, tasks and whole pages. You find th
 
 ## Reading a report
 
-The inbox has two tabs: **Open** with a count, and **Answered**. Reports are grouped by item, newest first. Each report shows the reporter's name, the category, the details, and the item's text at the time of the report. If the item changed since, you see "Content changed since". A report on a whole page has the tag **Whole page**.
+The inbox has two tabs: **Open** with a count, and **Answered**. Reports are grouped by item, newest first. Each report shows the reporter's name, the category, the details, and the item's text at the time of the report. If the item changed since, you see "Content changed since". A report on a whole page has the tag **Whole page**. Answered reports can be removed with **Delete**; the student who sent one then no longer sees it or your reply.
 
 ::example report
 

@@ -1820,6 +1820,8 @@
     "replyHint": "Optional; shown with the status.",
     "saveAnswer": "Save",
     "saved": "Saved. The student sees the new status.",
+    "confirmDelete": "Delete this report? The student who sent it no longer sees it or your reply.",
+    "deleted": "Report deleted.",
     "openInEditor": "Open in editor",
     "mineTitle": "Your reports",
     "mineIntro": "Problems you reported and what your instructors answered.",

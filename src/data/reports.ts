@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, limit as take, type QuerySnapshot } from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where, writeBatch, limit as take, type QuerySnapshot } from 'firebase/firestore';
 import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
 import { useLive, type Live } from './live';
@@ -57,6 +57,9 @@ export const createReport = (input: ReportInput) =>
 /** Instructors: sets the status and the reply the reporter sees. */
 export const answerReport = (id: string, status: ReportStatus, reply: string) =>
   guarded(() => updateDoc(doc(reports(), id), { status, reply: reply.trim() ? reply.trim().slice(0, 1000) : null, updatedAt: serverTimestamp() }));
+
+/** Instructors: removes an answered report (the reporter no longer sees it either). */
+export const deleteReport = (id: string) => guarded(() => deleteDoc(doc(reports(), id)));
 
 /** Instructors: the pull request that answers these reports (step 26: they are fixed once it is merged). */
 export const linkReportsToPull = (ids: readonly string[], pull: number) =>
