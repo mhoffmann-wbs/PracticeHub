@@ -19,7 +19,8 @@
     "instructor": "Instructor",
     "collapse": "Collapse navigation",
     "expand": "Expand navigation",
-    "tasks": "Assignments"
+    "tasks": "Assignments",
+    "reviews": "Reviews"
   },
   "topbar": {
     "search": "Search",
@@ -2029,7 +2030,6 @@
       "mine": "My assignments",
       "all": "All"
     },
-    "tabReview": "To review ({{count}})",
     "showArchived": "Show archived",
     "nothingToReview": "Nothing waiting for your review.",
     "reviewItem": "{{who}}: {{title}}",
@@ -2150,7 +2150,7 @@
       "acceptHint": "None ticked: all of these.",
       "showRating": "Show the rating to students",
       "owners": "Reviewers",
-      "ownersHint": "Reviewers see submissions in their “To review” list and on their badge, and may edit and rate the assignment.",
+      "ownersHint": "Reviewers see submissions under Reviews and on its badge, and may edit and rate the assignment.",
       "grouped": "Group submission (one submission per group)",
       "groups": "Groups",
       "groupsHint": "Every member of a group can hand in and change the group's submission; the rating counts for all of them.",
@@ -2258,6 +2258,10 @@
       "estimateAll": "Estimate storage",
       "allTasks": "All assignments:"
     }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "intro": "Submissions to the assignments you review, waiting for your rating. Rating one or sending it back takes it off the list."
   },
   "warmupDrafts": {
     "title": "Drafts",

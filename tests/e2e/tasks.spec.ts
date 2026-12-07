@@ -41,9 +41,8 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await expect(ada.getByRole('button', { name: 'Update submission' })).toBeVisible();
   await expectNoOverflow(ada);
 
-  // The instructor finds it under "To review", opens the file, rates it and sends it back.
-  await page.goto('./#/assignments');
-  await page.getByRole('tab', { name: /^To review/ }).click();
+  // The instructor finds it under Reviews, opens the file, rates it and sends it back.
+  await page.goto('./#/reviews');
   await page.getByRole('link', { name: `Ada: ${title}` }).click();
   await expect(page.getByText('I liked it.')).toBeVisible();
   await page.getByRole('button', { name: 'Show answer.py' }).click();
@@ -65,8 +64,7 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await expect(ada.getByRole('heading', { name: 'Earlier rounds' })).toBeVisible();
 
   // Rated complete: the student sees the rating (the task shows ratings).
-  await page.goto('./#/assignments');
-  await page.getByRole('tab', { name: /^To review/ }).click();
+  await page.goto('./#/reviews');
   await page.getByRole('link', { name: `Ada: ${title}` }).click();
   await expect(page.getByText('I liked it because it was clear.')).toBeVisible();
   // The rating from round 1 is selected again.

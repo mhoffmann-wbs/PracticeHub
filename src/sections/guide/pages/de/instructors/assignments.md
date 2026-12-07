@@ -1,6 +1,6 @@
 # Aufgaben
 
-Gib einem Batch eine Aufgabe, sammle Texte und Dateien, bewerte sie und schicke sie mit Feedback zurück. Du findest sie unter **Aufgaben** in der Navigation; eine Markierung zählt die Abgaben, die auf deine Bewertung warten.
+Gib einem Batch eine Aufgabe, sammle Texte und Dateien, bewerte sie und schicke sie mit Feedback zurück. Du findest sie unter **Aufgaben** in der Navigation, mit den Tabs **Meine Aufgaben** und **Alle**. Abgaben, die auf deine Bewertung warten, stehen unter **Bewertungen** im Lehrkraft-Teil der Navigation, deren Markierung sie zählt.
 
 ## Eine Aufgabe erstellen
 
@@ -21,7 +21,7 @@ Wähle **Veröffentlichen**, um die Aufgabe auszuteilen, oder **Als Entwurf spei
 
 ## Bewertende
 
-Füge Co-Lehrkräfte unter **Bewertende** hinzu. Nur Bewertende sehen die Abgaben der Aufgabe in ihrer Liste **Zu bewerten** und an ihrem Zähler, und nur sie können die Aufgabe bearbeiten und bewerten. Alle anderen Lehrkräfte können die Aufgabe und die Abgaben trotzdem lesen, sehen aber einen Hinweis, dass sie nicht zu den Bewertenden gehören.
+Füge Co-Lehrkräfte unter **Bewertende** hinzu. Nur Bewertende sehen die Abgaben der Aufgabe unter **Bewertungen** und an deren Zähler, und nur sie können die Aufgabe bearbeiten und bewerten. Alle anderen Lehrkräfte können die Aufgabe und die Abgaben trotzdem lesen, sehen aber einen Hinweis, dass sie nicht zu den Bewertenden gehören.
 
 ## Gruppen
 

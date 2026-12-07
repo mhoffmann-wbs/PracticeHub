@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
-import { formatDateTime } from '../../catalog/assignmentText';
 import { useAllBatches } from '../../data/batches';
 import { useSession, type SignedInSession } from '../../data/session';
-import { sortForStudent, submissionsByTask, taskStorage, waitingForReview, type Submission, type Task } from '../../data/taskModel';
+import { sortForStudent, submissionsByTask, taskStorage, type Submission, type Task } from '../../data/taskModel';
 import { loadAllSubmissions, useAllTasks, usePendingSubmissions } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -98,19 +97,17 @@ function StudentTasks({ session }: { session: SignedInSession }) {
   );
 }
 
-type View = 'review' | 'mine' | 'all';
+type View = 'mine' | 'all';
 
 function InstructorTasks({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [view, setView] = useState<View>('review');
+  const [view, setView] = useState<View>('mine');
   const tasks = useAllTasks();
   const pending = usePendingSubmissions();
   const batches = useAllBatches();
   const batchName = (id: string) => (batches.status === 'ready' ? (batches.data.find((b) => b.id === id)?.name ?? id) : '');
   const mine = tasks.status === 'ready' ? tasks.data.filter((x) => x.owners.includes(uid)) : [];
-  const owned = new Map(mine.filter((x) => x.status !== 'draft').map((x) => [`${x.batchId}/${x.id}`, x]));
-  const toReview = pending.status === 'ready' ? waitingForReview(pending.data).filter((s) => owned.has(`${s.batchId}/${s.taskId}`)) : [];
 
   return (
     <>
@@ -124,9 +121,9 @@ function InstructorTasks({ uid }: { uid: string }) {
         </Button>
       </div>
       <div role="tablist" aria-label={t('tasks.view')} className="tabs">
-        {(['review', 'mine', 'all'] as const).map((v) => (
+        {(['mine', 'all'] as const).map((v) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}>
-            {v === 'review' ? t('tasks.tabReview', { count: toReview.length }) : t(`tasks.tab.${v}`)}
+            {t(`tasks.tab.${v}`)}
           </button>
         ))}
       </div>
@@ -134,43 +131,10 @@ function InstructorTasks({ uid }: { uid: string }) {
         <Skeleton lines={4} height={20} />
       ) : tasks.status === 'error' || pending.status === 'error' ? (
         <p role="alert">{t('errors.unknown')}</p>
-      ) : view === 'review' ? (
-        <ReviewQueue subs={toReview} tasks={owned} batchName={batchName} />
       ) : (
         <TaskTable tasks={view === 'mine' ? mine : tasks.data} pending={pending.data} batchName={batchName} />
       )}
     </>
-  );
-}
-
-function ReviewQueue({ subs, tasks, batchName }: { subs: Submission[]; tasks: Map<string, Task>; batchName: (id: string) => string }) {
-  const { t, i18n } = useTranslation();
-  const now = useNow(60_000);
-  if (!subs.length) return <EmptyState icon={<ClipboardCheck size={28} />} title={t('tasks.nothingToReview')} />;
-  return (
-    <ul className={styles.list}>
-      {subs.map((s) => {
-        const task = tasks.get(`${s.batchId}/${s.taskId}`)!;
-        const who = task.groups ? (task.groups[s.id]?.name ?? s.id) : s.name;
-        return (
-          <li key={`${s.batchId}/${s.taskId}/${s.id}`}>
-            <Card className={styles.item}>
-              <div>
-                <h2>
-                  <Link to={`${taskHref(task)}/review/${s.id}`}>{t('tasks.reviewItem', { who, title: task.title })}</Link>
-                </h2>
-                <span className={styles.meta}>
-                  <span>{batchName(s.batchId)}</span>
-                  {s.submittedAt !== null && <span>· {t('tasks.submittedAt', { date: formatDateTime(s.submittedAt, i18n.language) })}</span>}
-                  {s.round > 1 && <span>· {t('tasks.round', { n: s.round })}</span>}
-                </span>
-              </div>
-              <TaskTags task={task} sub={s} now={now} />
-            </Card>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 

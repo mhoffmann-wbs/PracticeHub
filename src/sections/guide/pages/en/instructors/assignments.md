@@ -1,6 +1,6 @@
 # Assignments
 
-Give a batch a task, collect text and file submissions, rate them and send them back with feedback. Find it under **Assignments** in the navigation; a badge counts the submissions waiting for your review.
+Give a batch a task, collect text and file submissions, rate them and send them back with feedback. Find it under **Assignments** in the navigation, with the tabs **My assignments** and **All**. Submissions waiting for your rating are listed under **Reviews** in the instructor part of the navigation, whose badge counts them.
 
 ## Creating an assignment
 
@@ -21,7 +21,7 @@ Choose **Publish** to hand it out, or **Save as draft** to finish it later. A dr
 
 ## Reviewers
 
-Add co-instructors under **Reviewers**. Only reviewers see the assignment's submissions in their **To review** tab and on their badge, and only they can edit and rate it. Every other instructor can still read the assignment and the submissions, but sees a notice that they aren't one of its reviewers.
+Add co-instructors under **Reviewers**. Only reviewers see the assignment's submissions under **Reviews** and on its badge, and only they can edit and rate it. Every other instructor can still read the assignment and the submissions, but sees a notice that they aren't one of its reviewers.
 
 ## Groups
 

@@ -53,8 +53,9 @@ describe('section registry', () => {
       'main:progress',
       'main:guide',
       'instructor:staff',
-      'instructor:live',
       'instructor:batches',
+      'instructor:live',
+      'instructor:reviews',
       'instructor:reports',
       'instructor:publishing',
     ]);

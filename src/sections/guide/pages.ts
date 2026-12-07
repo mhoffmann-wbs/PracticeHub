@@ -33,7 +33,7 @@ export const GUIDE: Record<Audience, readonly GuidePageDef[]> = {
     { id: 'batches', sections: ['batches'] },
     { id: 'sharing', sections: ['batches'] },
     { id: 'dashboard', sections: ['batches'] },
-    { id: 'assignments', sections: ['tasks'] },
+    { id: 'assignments', sections: ['tasks', 'reviews'] },
     { id: 'content', sections: ['publishing', 'quizzes', 'materials', 'flashcards', 'warmups'] },
     { id: 'importing', sections: ['quizzes', 'flashcards', 'warmups'] },
     { id: 'live', sections: ['live'] },

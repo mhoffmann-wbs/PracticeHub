@@ -19,7 +19,8 @@
     "instructor": "Lehrkraft",
     "collapse": "Navigation einklappen",
     "expand": "Navigation ausklappen",
-    "tasks": "Aufgaben"
+    "tasks": "Aufgaben",
+    "reviews": "Bewertungen"
   },
   "topbar": {
     "search": "Suche",
@@ -2029,7 +2030,6 @@
       "mine": "Meine Aufgaben",
       "all": "Alle"
     },
-    "tabReview": "Zu bewerten ({{count}})",
     "showArchived": "Archivierte zeigen",
     "nothingToReview": "Nichts wartet auf deine Bewertung.",
     "reviewItem": "{{who}}: {{title}}",
@@ -2150,7 +2150,7 @@
       "acceptHint": "Nichts angehakt: alle diese.",
       "showRating": "Bewertung den Studierenden zeigen",
       "owners": "Bewertende",
-      "ownersHint": "Bewertende sehen Abgaben in ihrer Liste „Zu bewerten“ und an ihrem Zähler und dürfen die Aufgabe bearbeiten und bewerten.",
+      "ownersHint": "Bewertende sehen Abgaben unter Bewertungen und an deren Zähler und dürfen die Aufgabe bearbeiten und bewerten.",
       "grouped": "Gruppenabgabe (eine Abgabe pro Gruppe)",
       "groups": "Gruppen",
       "groupsHint": "Alle Mitglieder einer Gruppe können die Gruppenabgabe abgeben und ändern; die Bewertung gilt für alle.",
@@ -2258,6 +2258,10 @@
       "estimateAll": "Speicher schätzen",
       "allTasks": "Alle Aufgaben:"
     }
+  },
+  "reviews": {
+    "title": "Bewertungen",
+    "intro": "Abgaben zu den Aufgaben, die du bewertest, die auf deine Bewertung warten. Bewertest du eine oder schickst sie zurück, verschwindet sie aus der Liste."
   },
   "warmupDrafts": {
     "title": "Entwürfe",

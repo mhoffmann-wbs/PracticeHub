@@ -31,10 +31,11 @@ Geht die Verbindung nach einiger Zeit verloren, liegt es wahrscheinlich daran, d
 
 ## Was du zusätzlich siehst
 
-Sobald du als Lehrkraft erkannt wirst, hat die Navigation vier weitere Einträge. Sie stehen in einer eigenen Gruppe unten in der Navigation, unter der Überschrift **Lehrkraft**:
+Sobald du als Lehrkraft erkannt wirst, hat die Navigation fünf weitere Einträge. Sie stehen in einer eigenen Gruppe unten in der Navigation, unter der Überschrift **Lehrkraft**:
 
 - **Batches**: deine Klassen, ihre Passwörter, Mitglieder und das Dashboard.
 - **Live**: Live-Quizze und Spielmodi durchführen.
+- **Bewertungen**: Abgaben zu den Aufgaben, die du bewertest, die auf deine Bewertung warten.
 - **Meldungen**: der Posteingang für Probleme, die Studierende bei Fragen, Karten und Aufgaben melden.
 - **Veröffentlichen**: Bibliotheksinhalte erstellen und bearbeiten.
 

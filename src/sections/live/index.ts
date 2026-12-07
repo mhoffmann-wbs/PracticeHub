@@ -13,6 +13,6 @@ export const liveSection: Section = {
     { path: ':sessionId/host', lazy: async () => ({ Component: (await import('./HostPage')).HostPage }) },
     { path: ':sessionId/results', lazy: async () => ({ Component: (await import('./LiveResultsPage')).LiveResultsPage }) },
   ],
-  nav: { icon: Radio, labelKey: 'nav.live', order: 15, roles: ['instructor'] },
+  nav: { icon: Radio, labelKey: 'nav.live', order: 91, roles: ['instructor'] },
   banner: LiveBanner,
 };

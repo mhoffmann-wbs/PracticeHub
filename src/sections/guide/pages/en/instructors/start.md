@@ -31,10 +31,11 @@ If the connection is lost after a while, the likely cause is that GitHub keeps a
 
 ## What you see in addition
 
-Once you are recognised as an instructor, the navigation gains four entries. They appear in their own group at the bottom of the navigation, under the heading **Instructor**:
+Once you are recognised as an instructor, the navigation gains five entries. They appear in their own group at the bottom of the navigation, under the heading **Instructor**:
 
 - **Batches**: your classes, their passwords, members and the dashboard.
 - **Live**: run live quizzes and game modes.
+- **Reviews**: submissions to the assignments you review, waiting for your rating.
 - **Reports**: the inbox for problems students report on questions, cards and tasks.
 - **Publishing**: create and edit library content.
 

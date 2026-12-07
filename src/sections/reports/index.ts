@@ -9,5 +9,5 @@ export const reportsSection: Section = {
     { index: true, lazy: async () => ({ Component: (await import('./InboxPage')).InboxPage }) },
     { path: 'mine', lazy: async () => ({ Component: (await import('./MyReportsPage')).MyReportsPage }) },
   ],
-  nav: { icon: Flag, labelKey: 'nav.reports', order: 92, roles: ['instructor'], badge: OpenReportsBadge },
+  nav: { icon: Flag, labelKey: 'nav.reports', order: 93, roles: ['instructor'], badge: OpenReportsBadge },
 };
