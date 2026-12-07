@@ -8,13 +8,18 @@ PracticeHub erkennt Lehrkräfte an ihrem GitHub-Konto. Im Repository gibt es ein
 
 Um aufgenommen zu werden, bitte eine Maintainer:in, `npm run instructors:add -- <dein GitHub-Login>` auszuführen und die Änderung zu mergen. Die Sicherheitsregeln werden mit dem nächsten Release veröffentlicht, danach wird dein Konto erkannt.
 
-Alternativ kann eine Maintainer:in die Repository-Variable `INSTRUCTOR_ORG` auf eine GitHub-Organisation (`org`) oder eines ihrer Teams (`org/team`) setzen. Alle Mitglieder sind dann zusätzlich zur Liste Lehrkräfte. Die Regeln werden mit jedem Release und einmal täglich aktualisiert, wer der Organisation oder dem Team beitritt oder es verlässt, wird also beim nächsten Durchlauf berücksichtigt. Private Mitgliedschaften sieht PracticeHub nur, wenn das Secret `INSTRUCTOR_ORG_TOKEN` (ein Token mit `read:org`) gesetzt ist; sonst zählen nur öffentliche Mitglieder. Sind auch Studierende Mitglieder der Organisation, nimm ein Team statt der ganzen Organisation. Die Mitglieder verbinden ihr GitHub-Konto trotzdem im Profil, wie unten beschrieben.
+Alternativ kann eine Maintainer:in die Repository-Variable `INSTRUCTOR_ORG` auf eine GitHub-Organisation (`org`) oder eines ihrer Teams (`org/team`) setzen. Alle Mitglieder sind dann zusätzlich zur Liste Lehrkräfte. Die Regeln werden mit jedem Release und einmal täglich aktualisiert, wer der Organisation oder dem Team beitritt oder es verlässt, wird also beim nächsten Durchlauf berücksichtigt. Private Mitgliedschaften sieht PracticeHub nur, wenn das Secret `INSTRUCTOR_ORG_TOKEN` (ein Token mit `read:org`) gesetzt ist; sonst zählen nur öffentliche Mitglieder. Sind auch Studierende Mitglieder der Organisation, nimm ein Team statt der ganzen Organisation. Die Mitglieder melden sich trotzdem mit GitHub an oder verbinden es im Profil, wie unten beschrieben.
 
 ## Registrieren und GitHub verbinden
 
-1. Registriere dich wie alle anderen mit Name, E-Mail und Passwort und bestätige deine E-Mail-Adresse.
-2. Öffne dein [Profil](#/account/profile) und such den Abschnitt **GitHub (Dozierende)**.
-3. Wähle **GitHub verbinden** und melde dich mit dem GitHub-Konto von der Liste an.
+Am schnellsten: Wähle auf der Anmeldeseite **Weiter mit GitHub** und melde dich mit dem GitHub-Konto von der Liste an. Damit entsteht dein Konto, und GitHub ist in einem Schritt verbunden.
+
+Hast du schon ein Konto mit E-Mail und Passwort, verbinde GitHub stattdessen damit:
+
+1. Öffne dein [Profil](#/account/profile) und such den Abschnitt **GitHub**.
+2. Wähle **GitHub verbinden** und melde dich mit dem GitHub-Konto von der Liste an.
+
+**Weiter mit GitHub** wird abgelehnt, wenn es schon ein Konto mit der E-Mail-Adresse deines GitHub-Kontos gibt; verbinde GitHub dann wie oben mit diesem Konto.
 
 Steht das Konto auf der Liste, zeigt das Profil, dass es verbunden ist. Heißt es, das Konto stehe nicht auf der Liste der Dozierenden, ist die Änderung noch nicht veröffentlicht, oder du hast ein anderes GitHub-Konto benutzt.
 

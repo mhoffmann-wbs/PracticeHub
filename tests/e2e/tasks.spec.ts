@@ -69,6 +69,8 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await page.getByRole('tab', { name: /^To review/ }).click();
   await page.getByRole('link', { name: `Ada: ${title}` }).click();
   await expect(page.getByText('I liked it because it was clear.')).toBeVisible();
+  // The rating from round 1 is selected again.
+  await expect(page.getByRole('radio', { name: 'Partial' })).toBeChecked();
   // Round 2 kept the file: it moved into the new round.
   await page.getByRole('button', { name: 'Show answer.py' }).first().click();
   await expect(page.getByText('print("hello from ada")').first()).toBeVisible();
@@ -78,6 +80,9 @@ test('hand in, review, send back and hand in again', async ({ page, browser }) =
   await ada.reload();
   await expect(ada.getByRole('heading', { name: 'Rated' })).toBeVisible();
   await expect(ada.getByText('Correct/Complete').first()).toBeVisible();
+  // Reopened, the review shows the saved rating.
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Correct/Complete' })).toBeChecked();
 
   // Storage (step 37): the estimate, all files as one download, then deleting them once archived.
   await page.getByRole('link', { name: title }).click();

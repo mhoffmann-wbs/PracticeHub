@@ -52,6 +52,9 @@
     "passwordHint_other": "At least {{count}} characters.",
     "privacyConsent": "I have read the",
     "haveAccount": "Already have an account? Sign in",
+    "or": "or",
+    "continueWithGitHub": "Continue with GitHub",
+    "githubConsent": "The first time, this creates an account with your GitHub name and email address, as described in the",
     "resetPassword": "Reset password",
     "resetIntro": "Enter your account's email address and we'll send you a link to choose a new password.",
     "sendResetLink": "Send link",
@@ -287,7 +290,9 @@
     "deleteAccount": "Delete account",
     "deleteTitle": "Delete your account?",
     "deleteText": "This removes your profile, your batch memberships and your progress for good. Enter your password to confirm.",
-    "deleteConfirm": "Delete for good"
+    "deleteConfirm": "Delete for good",
+    "deleteTextGitHub": "This removes your profile, your batch memberships and your progress for good. Confirm with GitHub in the window that opens.",
+    "deleteConfirmGitHub": "Confirm with GitHub and delete"
   },
   "batch": {
     "password": "Batch password",
@@ -374,6 +379,7 @@
     "alreadyMember": "You're already in this batch.",
     "unknown": "Something went wrong. Please try again.",
     "githubInUse": "This GitHub account is already connected to another PracticeHub account.",
+    "emailAccountExists": "An account with this GitHub account's email address already exists. Sign in with your email and password, then connect GitHub in your profile to use it from then on.",
     "githubNotEnabled": "GitHub sign-in is not enabled for this site yet.",
     "popupBlocked": "The browser blocked the GitHub window. Allow pop-ups for this site and try again.",
     "cancelled": "Cancelled.",
@@ -384,8 +390,9 @@
     "invalidAlias": "Please choose an alias of 1 to 30 characters, without “/” and not starting with “.”."
   },
   "github": {
-    "title": "GitHub (instructors)",
-    "intro": "Instructors connect the GitHub account listed in the instructor list; that makes them instructors here. Students don't need this.",
+    "title": "GitHub",
+    "intro": "Connect a GitHub account to sign in with it. Instructors connect the GitHub account listed in the instructor list; that makes them instructors here.",
+    "onlySignIn": "You signed up with this GitHub account, so it stays connected.",
     "connect": "Connect GitHub",
     "disconnect": "Disconnect",
     "connected": "Connected to the GitHub account {{name}}.",

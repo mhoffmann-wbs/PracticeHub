@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
-import { MIN_PASSWORD_LENGTH, signUp } from '../../data/auth';
+import { MIN_PASSWORD_LENGTH, signInWithGitHub, signUp } from '../../data/auth';
 import { joinBatch } from '../../data/batches';
 import { toAppError } from '../../data/errors';
 import { useSession } from '../../data/session';
@@ -13,6 +13,7 @@ import { useToast } from '../../ui/Toast';
 import { useAction } from '../../ui/useAction';
 import { PrivacyNotice } from '../privacy/PrivacyNotice';
 import { AuthLayout } from './AuthLayout';
+import { GitHubSignIn } from './GitHubSignIn';
 import styles from './AuthLayout.module.css';
 
 export function SignUpPage() {
@@ -31,9 +32,12 @@ export function SignUpPage() {
 
   if (session.status === 'signedIn' && !pending && !done) return <Navigate to={next} replace />;
 
-  const submit = async () => {
+  /** Email and password, or GitHub; the batch password applies to both. */
+  const submit = async (withGitHub = false) => {
     const created = await run(() =>
-      signUp({ displayName: form.displayName, email: form.email, password: form.password, locale: i18n.language === 'de' ? 'de' : 'en' }),
+      withGitHub
+        ? signInWithGitHub()
+        : signUp({ displayName: form.displayName, email: form.email, password: form.password, locale: i18n.language === 'de' ? 'de' : 'en' }),
     );
     if (!created.ok) return;
     setDone(true);
@@ -104,6 +108,7 @@ export function SignUpPage() {
         <Button type="submit" variant="primary" disabled={pending}>
           {t('account.createAccount')}
         </Button>
+        <GitHubSignIn disabled={pending} onClick={() => void submit(true)} />
         <div className={styles.links}>
           <Link to={`/account/signin?next=${encodeURIComponent(next)}`}>{t('account.haveAccount')}</Link>
         </div>

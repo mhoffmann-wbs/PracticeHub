@@ -6,7 +6,9 @@ PracticeHub is where you practise between lessons: quizzes, flashcards, Python a
 
 Open **Create account** and enter a display name, your email address and a password (at least 8 characters). Tick the box to confirm you have read the privacy notice. We send you a link to confirm your email address; you can use **Send again** if it doesn't arrive, and **I've confirmed it** once you have clicked the link.
 
-Next time, use **Sign in**. If you forgot your password, choose **Forgot password?** and we email you a link to pick a new one.
+Have a GitHub account? Choose **Continue with GitHub** instead: that creates your account with your GitHub name and email address, with no password and no confirmation email. A batch password entered on **Create account** applies here too.
+
+Next time, use **Sign in** (or **Continue with GitHub**). If you forgot your password, choose **Forgot password?** and we email you a link to pick a new one.
 
 ## Joining your batch
 

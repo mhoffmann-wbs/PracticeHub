@@ -8,13 +8,18 @@ PracticeHub recognises instructors by their GitHub account. There is an allowlis
 
 To be added, ask a maintainer to run `npm run instructors:add -- <your GitHub login>` and merge the change. The security rules are then deployed with the next release, and your account is recognised from then on.
 
-Alternatively, a maintainer can set the repository variable `INSTRUCTOR_ORG` to a GitHub organisation (`org`) or one of its teams (`org/team`). Every member of it is then an instructor, besides the allowlist. The rules are updated with every release and once a day, so people who join or leave the organisation or team are picked up with the next run. Private memberships are only seen when the secret `INSTRUCTOR_ORG_TOKEN` (a token with `read:org`) is set; otherwise only public members count. If students are members of the organisation too, use a team, not the whole organisation. Members still link their GitHub account in their profile, as described below.
+Alternatively, a maintainer can set the repository variable `INSTRUCTOR_ORG` to a GitHub organisation (`org`) or one of its teams (`org/team`). Every member of it is then an instructor, besides the allowlist. The rules are updated with every release and once a day, so people who join or leave the organisation or team are picked up with the next run. Private memberships are only seen when the secret `INSTRUCTOR_ORG_TOKEN` (a token with `read:org`) is set; otherwise only public members count. If students are members of the organisation too, use a team, not the whole organisation. Members still sign in with GitHub or link it in their profile, as described below.
 
 ## Sign up and link GitHub
 
-1. Sign up like everyone else, with your name, email and password, and confirm your email address.
-2. Open your [profile](#/account/profile) and find the **GitHub (instructors)** section.
-3. Choose **Connect GitHub** and sign in with the GitHub account from the allowlist.
+The quickest way: choose **Continue with GitHub** on the sign-in page and sign in with the GitHub account from the allowlist. That creates your account and links GitHub in one step.
+
+If you already have an account with email and password, link GitHub to it instead:
+
+1. Open your [profile](#/account/profile) and find the **GitHub** section.
+2. Choose **Connect GitHub** and sign in with the GitHub account from the allowlist.
+
+**Continue with GitHub** is refused when an account with your GitHub email address already exists; link GitHub to that account as above.
 
 When the account is on the list, the profile shows that it is connected. If it says that the account is not on the instructor list, the allowlist change has not been deployed yet, or you used a different GitHub account.
 

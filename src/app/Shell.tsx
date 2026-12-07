@@ -97,7 +97,8 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
         )}
         <main id="main" tabIndex={-1} className={styles.main}>
           <PwaBanners />
-          {session.status === 'signedIn' && !session.guest && !session.user.emailVerified && <VerifyBanner email={session.user.email} />}
+          {/* Accounts created with GitHub have no password and GitHub's address needs no check. */}
+          {session.status === 'signedIn' && !session.guest && session.user.hasPassword && !session.user.emailVerified && <VerifyBanner email={session.user.email} />}
           {session.status === 'signedIn' && session.guest?.ended && <GuestEndedBanner />}
           {sections.map((s) => s.banner && <s.banner key={s.id} />)}
           <div className={styles.content}>

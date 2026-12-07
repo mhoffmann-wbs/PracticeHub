@@ -5,6 +5,7 @@ import {
   linkWithPopup,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  signInWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -54,6 +55,17 @@ export const signIn = (email: string, password: string) =>
     await signInWithEmailAndPassword(firebase().auth, email.trim(), password);
   });
 
+/**
+ * Signs in with GitHub (popup). The first time this creates the account; the session then adds
+ * the profile with the GitHub name. Refused with `emailAccountExists` when an account with
+ * GitHub's email address already signs in with a password: connecting GitHub in the profile
+ * links the two.
+ */
+export const signInWithGitHub = () =>
+  guarded(async () => {
+    await signInWithPopup(firebase().auth, new GithubAuthProvider());
+  });
+
 export const signOut = () => guarded(() => firebaseSignOut(firebase().auth));
 
 export const sendPasswordReset = (email: string) => guarded(() => sendPasswordResetEmail(firebase().auth, email.trim(), { url: appUrl() }));
@@ -72,10 +84,14 @@ function currentUser() {
   return user;
 }
 
-/** Sensitive changes need the password again (Firebase requires a recent sign-in). */
-async function reauthenticate(password: string) {
+/**
+ * Sensitive changes need the password again (Firebase requires a recent sign-in); accounts
+ * without a password (`null`) confirm with GitHub instead.
+ */
+async function reauthenticate(password: string | null) {
   const user = currentUser();
-  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
+  if (password === null) await reauthenticateWithPopup(user, new GithubAuthProvider());
+  else await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email ?? '', password));
   return user;
 }
 

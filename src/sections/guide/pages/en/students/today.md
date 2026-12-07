@@ -4,15 +4,15 @@
 
 ## What you see
 
-Items are grouped:
+What is waiting for you comes first, then **Explore** with a tile for each section, then what is new:
 
 - **Due**: open timed quizzes and shared items with a due date, nearest first.
 - **Flashcards due today**: cards waiting across all your packs. **Study all due** starts a session with every due card.
 - **Continue**: quizzes, flashcard packs or warmups you have started but not finished, with how far you got.
-- **New for you**: items shared with your batch and recently added library content.
-- **Suggested practice**: for example a topic where your answers have been wrong more often than right.
+- **New for you** (below **Explore**): items shared with your batch and recently added library content, for 7 days after they first appear here.
+- **Suggested practice** (below **Explore**): for example a topic where your answers have been wrong more often than right.
 
-If nothing is waiting, you see "Nothing waiting for you" and can pick something under **Explore**. Items shared with your batch are marked "Shared with your batch".
+If nothing is due or half done, you see "Nothing waiting for you" and can pick something under **Explore**. Items shared with your batch are marked "Shared with your batch".
 
 ## Streaks and XP
 

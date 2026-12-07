@@ -37,8 +37,8 @@ export function ProfilePage() {
       <BatchesCard session={session} />
       <GitHubCard session={session} />
       <AppCard />
-      <PasswordCard />
-      <DataCard />
+      {session.user.hasPassword && <PasswordCard />}
+      <DataCard hasPassword={session.user.hasPassword} />
     </div>
   );
 }
@@ -151,7 +151,10 @@ function BatchesCard({ session }: { session: SignedIn }) {
   );
 }
 
-/** Instructors link the GitHub account named in content/instructors.yml; students don't need this. */
+/**
+ * Instructors link the GitHub account named in content/instructors.yml; anyone may link one to
+ * sign in with it. An account created with GitHub has no password, so it can't disconnect.
+ */
 function GitHubCard({ session }: { session: SignedIn }) {
   const { t } = useTranslation();
   const { pending, error, run } = useAction();
@@ -165,11 +168,15 @@ function GitHubCard({ session }: { session: SignedIn }) {
         <>
           <p>{t('github.connected', { name: github.name })}</p>
           <p className={styles.muted}>{session.role === 'instructor' ? t('github.isInstructor') : t('github.notListed', { id: github.id })}</p>
-          <div className={styles.row}>
-            <Button variant="ghost" disabled={pending} onClick={() => void run(disconnectGitHub)}>
-              {t('github.disconnect')}
-            </Button>
-          </div>
+          {session.user.hasPassword ? (
+            <div className={styles.row}>
+              <Button variant="ghost" disabled={pending} onClick={() => void run(disconnectGitHub)}>
+                {t('github.disconnect')}
+              </Button>
+            </div>
+          ) : (
+            <p className={styles.muted}>{t('github.onlySignIn')}</p>
+          )}
         </>
       ) : (
         <div className={styles.row}>
@@ -221,7 +228,7 @@ function PasswordCard() {
   );
 }
 
-function DataCard() {
+function DataCard({ hasPassword }: { hasPassword: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
@@ -260,19 +267,21 @@ function DataCard() {
             <Button onClick={() => setDeleting(false)}>{t('ui.cancel')}</Button>
             <Button
               variant="danger"
-              disabled={remove.pending || !password}
-              onClick={() => void remove.run(() => deleteMyAccount(password)).then((r) => r.ok && navigate('/'))}
+              disabled={remove.pending || (hasPassword && !password)}
+              onClick={() => void remove.run(() => deleteMyAccount(hasPassword ? password : null)).then((r) => r.ok && navigate('/'))}
             >
-              {t('profile.deleteConfirm')}
+              {hasPassword ? t('profile.deleteConfirm') : t('profile.deleteConfirmGitHub')}
             </Button>
           </>
         }
       >
         <FormStack onSubmit={(e) => e.preventDefault()}>
-          <p>{t('profile.deleteText')}</p>
-          <Field label={t('account.password')}>
-            {(p) => <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
-          </Field>
+          <p>{hasPassword ? t('profile.deleteText') : t('profile.deleteTextGitHub')}</p>
+          {hasPassword && (
+            <Field label={t('account.password')}>
+              {(p) => <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+            </Field>
+          )}
           <FormError>{remove.error}</FormError>
         </FormStack>
       </Dialog>

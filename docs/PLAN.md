@@ -15,8 +15,8 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Ownership | Starts under Markus's business accounts (GitHub user, Firebase project on the business Google account); may move to central WBS accounts later. The default Pages URL is fine even though it changes on transfer. Handover: transfer the repo, add the WBS Google account as Firebase project Owner (the project and its data stay), transfer or recreate the GitHub OAuth app. Firebase console access is for project admins only; instructors get their role through `instructors.yml`, not the console |
 | Data store | Firebase Spark plan: Authentication and Cloud Firestore (EU location); no Realtime Database (voice and video signal through public relays). No Cloud Functions (they need the paid Blaze plan) |
 | Swappability | All Firebase access goes through `src/data/`; nothing else imports the Firebase SDK, so the backend can be replaced later |
-| Student login | Email and password (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches. Guests (step 17) join one batch with an alias through Firebase Anonymous Auth, if the batch allows it; their practice stays in the browser |
-| Instructors | Allowlist of GitHub accounts in the repo (`content/instructors.yml`: login and numeric id, no emails). Instructors sign in like everyone else and link their GitHub account in the profile; the Firestore security rules (generated from the allowlist, deployed by the deploy workflow) recognise them by the linked account's id, and the app learns the role from the rules themselves. The same link later lets them publish content as pull requests. Instructors can read every student's data (the app shows them the batches they open); see [architecture.md](architecture.md#firebase-data-model) for why |
+| Student login | Email and password or GitHub (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches. Guests (step 17) join one batch with an alias through Firebase Anonymous Auth, if the batch allows it; their practice stays in the browser |
+| Instructors | Allowlist of GitHub accounts in the repo (`content/instructors.yml`: login and numeric id, no emails). Instructors sign in with GitHub, or with email and password and link their GitHub account in the profile; the Firestore security rules (generated from the allowlist, deployed by the deploy workflow) recognise them by the linked account's id, and the app learns the role from the rules themselves. The same link later lets them publish content as pull requests. Instructors can read every student's data (the app shows them the batches they open); see [architecture.md](architecture.md#firebase-data-model) for why |
 | Content → PR | Instructors sign in with GitHub through Firebase Auth's GitHub provider, which hands the app a GitHub token; the app creates branch, commit and pull request with the GitHub REST API. No server |
 | Offline authoring | Content can be written directly in the repo; the same files the editors produce. CI validates every file |
 | Content format | One Markdown file per quiz, flashcard subtopic, warmup and material page, with YAML front matter. Datasets stored next to the content in the repo |
@@ -78,6 +78,8 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 35 | [Assignments: text and file submissions, rating, sending back, groups and peer review](plan/35-assignments.md) | done ✅ |
 | 36 | [Automatic Python and SQL checks on assignment submissions](plan/35-assignments.md#step-36--automatic-checks) | done ✅ |
 | 37 | [Assignment storage: estimates, download all, delete files](plan/37-assignment-storage.md) | done ✅ |
+| 38 | [Multi-language quizzes: players choose their language](plan/38-multilingual-quizzes.md) | planned |
+| 39 | [Public live sessions: join from a link with an alias, no account](plan/39-public-live-sessions.md) | planned |
 
 Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md). Step 35 adds the Assignments page; step 36 (automatic checks on submissions) builds on it.
 
@@ -104,7 +106,7 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 
 - Assignments: peer reviews with a rating suggestion, public checks students can run before handing in (like the warmups' checks), and reminders before a due date (needs a server for email or push).
 - Images for the four Tableau practice questions marked `*Image to follow.*` (quizzes can show images since step 34).
-- Sets for flashcard packs and material, and translations for the other content types (quizzes have `set`, `order` and `translationOf`; warmups have `set` since December 2026), and sharing all language versions of an item with a batch at once.
+- Sets for flashcard packs and material, and translations for the other content types (quizzes have `set`, `order` and `translationOf`; warmups have `set` since December 2026), (sharing all language versions of a quiz at once is part of [step 38](plan/38-multilingual-quizzes.md)).
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.

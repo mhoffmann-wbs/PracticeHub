@@ -8,7 +8,8 @@ Alles über dich findest du in deinem [Profil](#/account/profile). Du öffnest e
 - **Meinen Namen in Bestenlisten von Live-Quizzen ausblenden**: Mit gesetztem Haken erscheinst du als „Anonym“ in Bestenlisten. Lehrkräfte sehen weiterhin, wer du bist.
 - **Serien, XP und Abzeichen anzeigen**: siehe [Heute](#/guide/students/today).
 - **Deine Batches**: Hier siehst du, in welchen Batches du bist, kannst einen **Verlassen** oder ein weiteres **Batch-Passwort** eingeben und **Batch beitreten** wählen.
-- **Passwort**: Mit **Passwort ändern** änderst du es. Du brauchst dafür dein aktuelles.
+- **GitHub**: Verbinde ein GitHub-Konto, dann kannst du dich ab da mit **Weiter mit GitHub** statt mit E-Mail und Passwort anmelden.
+- **Passwort**: Mit **Passwort ändern** änderst du es. Du brauchst dafür dein aktuelles. Konten, die mit **Weiter mit GitHub** angelegt wurden, haben kein Passwort; dieser Abschnitt fehlt dann, und GitHub bleibt verbunden.
 
 Mit dem Sprachschalter in der oberen Leiste wechselst du zwischen English und Deutsch. Er wird in deinem Browser gemerkt.
 
@@ -17,7 +18,7 @@ Mit dem Sprachschalter in der oberen Leiste wechselst du zwischen English und De
 PracticeHub speichert dein Profil, deine Batch-Mitgliedschaften, deinen Fortschritt und deine Quiz-Versuche. Unter **Deine Daten**:
 
 - **Meine Daten herunterladen** gibt dir alles, was PracticeHub über dich speichert.
-- **Konto löschen** entfernt dein Profil, deine Batch-Mitgliedschaften und deinen Fortschritt endgültig. Du bestätigst mit deinem Passwort. Das lässt sich nicht rückgängig machen.
+- **Konto löschen** entfernt dein Profil, deine Batch-Mitgliedschaften und deinen Fortschritt endgültig. Du bestätigst mit deinem Passwort oder, wenn du dich mit GitHub registriert hast, mit GitHub. Das lässt sich nicht rückgängig machen.
 
 ## Gäste, die ein Konto möchten
 

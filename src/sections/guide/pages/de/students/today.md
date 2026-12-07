@@ -4,15 +4,15 @@
 
 ## Was du siehst
 
-Die Einträge sind gruppiert:
+Zuerst kommt, was auf dich wartet, dann **Entdecken** mit einer Kachel pro Bereich, dann das Neue:
 
 - **Fällig**: offene Quizze mit Zeitlimit und geteilte Inhalte mit Fälligkeitsdatum, das nächste zuerst.
 - **Heute fällige Karten**: Karten, die über alle deine Stapel hinweg warten. **Alle fälligen lernen** startet eine Sitzung mit allen fälligen Karten.
 - **Weitermachen**: Quizze, Kartenstapel oder Warm-ups, die du begonnen, aber nicht abgeschlossen hast, mit deinem Stand.
-- **Neu für dich**: Inhalte, die mit deinem Batch geteilt sind, und neue Inhalte aus der Bibliothek.
-- **Übungsvorschläge**: zum Beispiel ein Thema, in dem du bisher öfter falsch als richtig lagst.
+- **Neu für dich** (unter **Entdecken**): Inhalte, die mit deinem Batch geteilt sind, und neue Inhalte aus der Bibliothek, 7 Tage lang, nachdem sie hier zum ersten Mal erscheinen.
+- **Übungsvorschläge** (unter **Entdecken**): zum Beispiel ein Thema, in dem du bisher öfter falsch als richtig lagst.
 
-Wartet nichts auf dich, siehst du „Nichts wartet auf dich“ und kannst unter **Entdecken** etwas auswählen. Mit deinem Batch geteilte Inhalte sind mit „Mit deinem Batch geteilt“ markiert.
+Ist nichts fällig und nichts halb fertig, siehst du „Nichts wartet auf dich“ und kannst unter **Entdecken** etwas auswählen. Mit deinem Batch geteilte Inhalte sind mit „Mit deinem Batch geteilt“ markiert.
 
 ## Serien und XP
 

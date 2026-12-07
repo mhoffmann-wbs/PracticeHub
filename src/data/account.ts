@@ -98,8 +98,8 @@ export const exportMyData = () =>
     return JSON.stringify(plain(data), null, 2);
   });
 
-/** Deletes all of the student's documents, then the account itself. Needs the password. */
-export const deleteMyAccount = (password: string) =>
+/** Deletes all of the student's documents, then the account itself. Needs the password (`null`: GitHub). */
+export const deleteMyAccount = (password: string | null) =>
   guarded(async () => {
     const user = await reauthenticate(password);
     const { db } = firebase();

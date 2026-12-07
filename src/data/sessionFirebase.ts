@@ -39,6 +39,7 @@ function toSessionUser(user: User): SessionUser {
     uid: user.uid,
     email: user.email ?? '',
     emailVerified: user.emailVerified,
+    hasPassword: user.providerData.some((p) => p.providerId === 'password'),
     displayName: user.displayName ?? '',
     github: github && { id: github.uid, name: github.displayName || github.email || github.uid },
   };

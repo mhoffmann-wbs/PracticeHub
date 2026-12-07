@@ -12,6 +12,7 @@ export type ErrorKey =
   | 'expiredCode'
   | 'alreadyMember'
   | 'githubInUse'
+  | 'emailAccountExists'
   | 'githubNotEnabled'
   | 'popupBlocked'
   | 'cancelled'
@@ -46,6 +47,7 @@ const FIREBASE_CODES: Record<string, ErrorKey> = {
   'permission-denied': 'permissionDenied',
   'auth/credential-already-in-use': 'githubInUse',
   'auth/provider-already-linked': 'githubInUse',
+  'auth/account-exists-with-different-credential': 'emailAccountExists',
   'auth/operation-not-allowed': 'githubNotEnabled',
   'auth/popup-blocked': 'popupBlocked',
   'auth/popup-closed-by-user': 'cancelled',

@@ -29,6 +29,9 @@ export type TodayGroup = 'due' | 'cards' | 'continue' | 'new' | 'suggested';
 /** The groups in the order the page shows them. */
 export const TODAY_GROUPS: readonly TodayGroup[] = ['due', 'cards', 'continue', 'new', 'suggested'];
 
+/** Groups shown below the section tiles: worth a look, but nothing is waiting in them. */
+export const LATER_GROUPS: ReadonlySet<TodayGroup> = new Set(['new', 'suggested']);
+
 export interface TodayItem {
   /** Unique on the page. */
   id: string;

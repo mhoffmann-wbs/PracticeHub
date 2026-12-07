@@ -21,7 +21,8 @@ test('signed-out visitors see the sign-in page; privacy stays public', async ({ 
 test('the privacy notice opens over the sign-up form without losing what was typed', async ({ page }) => {
   await page.goto('./#/account/signup');
   await page.getByLabel('Display name').fill('Katherine');
-  await page.getByRole('button', { name: 'Privacy notice' }).click();
+  // The first link: the consent checkbox's (the second is under "Continue with GitHub").
+  await page.getByRole('button', { name: 'Privacy notice' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Privacy notice' });
   await expect(dialog.getByRole('heading', { name: 'What we store' })).toBeVisible();
   await expect(page.getByRole('checkbox')).not.toBeChecked();
@@ -150,7 +151,7 @@ test('deleting an account removes its profile and memberships', async ({ page })
 test('connecting GitHub: unknown accounts stay students; accounts linked elsewhere are refused', async ({ page }) => {
   await signUp(page, uniqueEmail('linker'), 'Margaret');
   await page.goto('./#/account/profile');
-  const card = page.getByRole('region', { name: 'GitHub (instructors)' });
+  const card = page.getByRole('region', { name: 'GitHub', exact: true });
 
   // The Auth emulator shows its own GitHub sign-in window with a form for a new fake account.
   let popupPromise = page.waitForEvent('popup');
@@ -182,9 +183,43 @@ test('connecting GitHub: unknown accounts stay students; accounts linked elsewhe
   await expect(card.getByText('This GitHub account is already connected to another PracticeHub account.')).toBeVisible();
 });
 
+test('signing up with GitHub joins the batch; the account has no password and is deleted with GitHub', async ({ page }) => {
+  await page.goto(`./#/account/signup?code=${SEED.joinCode}`);
+  const popupPromise = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Continue with GitHub' }).click();
+  const popup = await popupPromise;
+  await popup.waitForLoadState();
+  await expect(async () => {
+    await popup.getByText('Add new account').click();
+    await expect(popup.locator('#email-input')).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await popup.locator('#email-input').fill(uniqueEmail('ghnew'));
+  await popup.locator('#display-name-input').fill('hedy-gh');
+  await popup.locator('#sign-in').click();
+  await expect(page.getByText('You joined DS-2026-09.')).toBeVisible();
+  // GitHub's address needs no confirmation.
+  await expect(page.getByText(/Please confirm your email address/)).toHaveCount(0);
+
+  await page.goto('./#/account/profile');
+  await expect(page.getByLabel('Display name')).toHaveValue('hedy-gh');
+  await expect(page.getByRole('region', { name: 'Your batches' }).getByText('DS-2026-09')).toBeVisible();
+  const card = page.getByRole('region', { name: 'GitHub', exact: true });
+  await expect(card.getByText('You signed up with this GitHub account, so it stays connected.')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Disconnect' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Password' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  const confirm = page.waitForEvent('popup');
+  await page.getByRole('button', { name: 'Confirm with GitHub and delete' }).click();
+  const again = await confirm;
+  await again.waitForLoadState();
+  await again.getByText('hedy-gh').click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});
+
 test('the seeded instructor is recognised through the linked GitHub account', async ({ page }) => {
   await signIn(page, SEED.instructor.email, './#/account/profile');
-  const card = page.getByRole('region', { name: 'GitHub (instructors)' });
+  const card = page.getByRole('region', { name: 'GitHub', exact: true });
   await expect(card.getByText(`Connected to the GitHub account ${SEED.instructor.githubName}.`)).toBeVisible();
   await expect(card.getByText('You are recognised as an instructor.')).toBeVisible();
 });

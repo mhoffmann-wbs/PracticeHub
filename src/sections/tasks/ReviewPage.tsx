@@ -106,7 +106,10 @@ function Review({ task, subId, sub, people }: { task: Task; subId: string; sub: 
           {sub && sub.round > 1 && <Rounds sub={sub} />}
         </div>
         <div className={styles.stack}>
-          {owner ? (
+          {owner && ratings.status === 'loading' ? (
+            // The form takes the earlier rating as its starting value, so it waits for it.
+            <Skeleton lines={6} height={20} />
+          ) : owner ? (
             <RateForm task={task} subId={subId} sub={sub} current={current?.rating} nextHref={nextWaiting ? `${taskHref(task)}/review/${nextWaiting.id}` : undefined} />
           ) : (
             <Card>

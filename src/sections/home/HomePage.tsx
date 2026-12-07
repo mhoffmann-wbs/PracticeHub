@@ -12,7 +12,7 @@ import styles from './HomePage.module.css';
 // Home is part of the initial bundle; Today reads progress (Firebase), so it loads on demand.
 const Today = lazy(async () => ({ default: (await import('./TodayView')).Today }));
 
-/** The Today page: what to practise now (for signed-in users), then one card per section. */
+/** The Today page: what to practise now (for signed-in users), one card per section, then what is new. */
 export function HomePage() {
   const { t } = useTranslation();
   usePageTitle();
@@ -22,15 +22,9 @@ export function HomePage() {
   const signedIn = session.status === 'signedIn';
   const name = signedIn ? session.profile?.displayName || session.user.displayName : '';
 
-  return (
-    <>
-      <h1>{signedIn ? t('today.title') : t('home.title')}</h1>
-      <p className={styles.lead}>{!signedIn ? t('home.lead') : name ? t('today.lead', { name }) : t('today.leadNoName')}</p>
-      {signedIn && (
-        <Suspense fallback={<Skeleton lines={6} height={20} />}>
-          <Today />
-        </Suspense>
-      )}
+  // The section tiles; the Today view puts them between what is waiting and what is new.
+  const explore = (
+    <div className={styles.exploreBlock}>
       <h2 className={signedIn ? styles.explore : 'visually-hidden'}>{t('today.explore')}</h2>
       <SectionTiles entries={entries.filter((entry) => entry.group !== 'instructor')} />
       {instructorEntries.length > 0 && (
@@ -39,6 +33,27 @@ export function HomePage() {
           <h2 className="visually-hidden">{t('home.instructorTiles')}</h2>
           <SectionTiles entries={instructorEntries} />
         </>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      <h1>{signedIn ? t('today.title') : t('home.title')}</h1>
+      <p className={styles.lead}>{!signedIn ? t('home.lead') : name ? t('today.lead', { name }) : t('today.leadNoName')}</p>
+      {signedIn ? (
+        <Suspense
+          fallback={
+            <>
+              <Skeleton lines={6} height={20} />
+              {explore}
+            </>
+          }
+        >
+          <Today explore={explore} />
+        </Suspense>
+      ) : (
+        explore
       )}
     </>
   );

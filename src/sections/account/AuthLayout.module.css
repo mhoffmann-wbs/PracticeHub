@@ -84,3 +84,32 @@
   border-top: 1px solid var(--line);
   font-size: var(--text-s);
 }
+
+/* "Continue with GitHub" below the email form. */
+.github {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}

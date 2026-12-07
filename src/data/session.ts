@@ -15,6 +15,8 @@ export interface SessionUser {
   uid: string;
   email: string;
   emailVerified: boolean;
+  /** Signs in with a password (false for accounts created with GitHub). */
+  hasPassword: boolean;
   displayName: string;
   /** The linked GitHub account; instructors are recognised by its numeric id. */
   github?: { id: string; name: string };

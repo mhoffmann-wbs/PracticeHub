@@ -6,7 +6,9 @@ PracticeHub ist der Ort, an dem du zwischen den Unterrichtseinheiten übst: Quiz
 
 Öffne **Konto erstellen** und gib einen Anzeigenamen, deine E-Mail-Adresse und ein Passwort ein (mindestens 8 Zeichen). Setze den Haken, dass du den Datenschutzhinweis gelesen hast. Wir schicken dir einen Link zur Bestätigung deiner E-Mail-Adresse; mit **Erneut senden** kommt er noch einmal, und mit **Ich habe bestätigt** machst du weiter, sobald du den Link angeklickt hast.
 
-Beim nächsten Mal meldest du dich mit **Anmelden** an. Hast du dein Passwort vergessen, wähle **Passwort vergessen?**, dann schicken wir dir einen Link für ein neues.
+Du hast ein GitHub-Konto? Wähle stattdessen **Weiter mit GitHub**: Damit entsteht dein Konto mit deinem GitHub-Namen und deiner E-Mail-Adresse, ohne Passwort und ohne Bestätigungsmail. Ein Batch-Passwort, das du bei **Konto erstellen** eingegeben hast, gilt auch hier.
+
+Beim nächsten Mal meldest du dich mit **Anmelden** (oder **Weiter mit GitHub**) an. Hast du dein Passwort vergessen, wähle **Passwort vergessen?**, dann schicken wir dir einen Link für ein neues.
 
 ## Deinem Batch beitreten
 

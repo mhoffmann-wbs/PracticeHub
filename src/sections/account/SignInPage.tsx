@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
-import { signIn } from '../../data/auth';
+import { signIn, signInWithGitHub } from '../../data/auth';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { Field, FormError, FormStack, Input } from '../../ui/Field';
 import { useAction } from '../../ui/useAction';
 import { AuthLayout } from './AuthLayout';
+import { GitHubSignIn } from './GitHubSignIn';
 import styles from './AuthLayout.module.css';
 
 /**
@@ -47,6 +48,7 @@ export function SignInPage() {
         <Button type="submit" variant="primary" disabled={pending}>
           {t('account.signIn')}
         </Button>
+        <GitHubSignIn disabled={pending} onClick={() => void run(signInWithGitHub)} />
         <div className={styles.links}>
           <Link to={`/account/signup?next=${encodeURIComponent(next)}`}>{t('account.createAccount')}</Link>
           <Link to="/account/reset">{t('account.forgotPassword')}</Link>

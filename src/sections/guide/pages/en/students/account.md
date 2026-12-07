@@ -8,7 +8,8 @@ Everything about you lives in your [profile](#/account/profile). Open it from th
 - **Hide my name on live quiz leaderboards**: with this ticked, you appear as "Anonymous" on leaderboards. Instructors still see who you are.
 - **Show streaks, XP and badges**: see [Today](#/guide/students/today).
 - **Your batches**: see which batches you are in, **Leave** one, or enter another **Batch password** and choose **Join batch**.
-- **Password**: change it with **Change password**. You need your current one.
+- **GitHub**: connect a GitHub account, and from then on you can sign in with **Continue with GitHub** instead of your email and password.
+- **Password**: change it with **Change password**. You need your current one. Accounts created with **Continue with GitHub** have no password, so this section is missing and GitHub stays connected.
 
 Use the language switch in the top bar to change between English and Deutsch. It is remembered in your browser.
 
@@ -17,7 +18,7 @@ Use the language switch in the top bar to change between English and Deutsch. It
 PracticeHub stores your profile, batch memberships, progress and quiz attempts. Under **Your data**:
 
 - **Download my data** gives you everything PracticeHub stores about you.
-- **Delete account** removes your profile, batch memberships and progress for good. You confirm with your password. This can't be undone.
+- **Delete account** removes your profile, batch memberships and progress for good. You confirm with your password, or with GitHub if you signed up with it. This can't be undone.
 
 ## Guests who want an account
 

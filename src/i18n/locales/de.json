@@ -52,6 +52,9 @@
     "passwordHint_other": "Mindestens {{count}} Zeichen.",
     "privacyConsent": "Ich habe gelesen:",
     "haveAccount": "Schon ein Konto? Anmelden",
+    "or": "oder",
+    "continueWithGitHub": "Weiter mit GitHub",
+    "githubConsent": "Beim ersten Mal entsteht damit ein Konto mit deinem GitHub-Namen und deiner E-Mail-Adresse, wie beschrieben im",
     "resetPassword": "Passwort zurücksetzen",
     "resetIntro": "Gib die E-Mail-Adresse deines Kontos ein. Wir schicken dir einen Link, mit dem du ein neues Passwort wählst.",
     "sendResetLink": "Link senden",
@@ -287,7 +290,9 @@
     "deleteAccount": "Konto löschen",
     "deleteTitle": "Konto löschen?",
     "deleteText": "Dabei werden dein Profil, deine Batch-Mitgliedschaften und dein Fortschritt endgültig entfernt. Gib zur Bestätigung dein Passwort ein.",
-    "deleteConfirm": "Endgültig löschen"
+    "deleteConfirm": "Endgültig löschen",
+    "deleteTextGitHub": "Dabei werden dein Profil, deine Batch-Mitgliedschaften und dein Fortschritt endgültig entfernt. Bestätige mit GitHub im Fenster, das sich öffnet.",
+    "deleteConfirmGitHub": "Mit GitHub bestätigen und löschen"
   },
   "batch": {
     "password": "Batch-Passwort",
@@ -374,6 +379,7 @@
     "alreadyMember": "Du bist schon in diesem Batch.",
     "unknown": "Etwas ist schiefgelaufen. Bitte versuche es noch einmal.",
     "githubInUse": "Dieses GitHub-Konto ist schon mit einem anderen PracticeHub-Konto verbunden.",
+    "emailAccountExists": "Es gibt schon ein Konto mit der E-Mail-Adresse dieses GitHub-Kontos. Melde dich mit E-Mail und Passwort an und verbinde GitHub dann in deinem Profil, um dich ab da damit anzumelden.",
     "githubNotEnabled": "Die Anmeldung mit GitHub ist für diese Seite noch nicht eingerichtet.",
     "popupBlocked": "Der Browser hat das GitHub-Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es noch einmal.",
     "cancelled": "Abgebrochen.",
@@ -384,8 +390,9 @@
     "invalidAlias": "Bitte wähle einen Alias mit 1 bis 30 Zeichen, ohne „/“ und nicht mit „.“ am Anfang."
   },
   "github": {
-    "title": "GitHub (Dozierende)",
-    "intro": "Dozierende verbinden das GitHub-Konto, das in der Liste der Dozierenden steht – damit sind sie hier Dozierende. Teilnehmende brauchen das nicht.",
+    "title": "GitHub",
+    "intro": "Verbinde ein GitHub-Konto, um dich damit anzumelden. Dozierende verbinden das GitHub-Konto, das in der Liste der Dozierenden steht – damit sind sie hier Dozierende.",
+    "onlySignIn": "Du hast dich mit diesem GitHub-Konto registriert, deshalb bleibt es verbunden.",
     "connect": "GitHub verbinden",
     "disconnect": "Trennen",
     "connected": "Verbunden mit dem GitHub-Konto {{name}}.",
