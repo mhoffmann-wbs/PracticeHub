@@ -18,6 +18,10 @@ The learning content itself (quizzes, flashcards, warmups, material) is public o
 
 If your batch allows it, you can join with the batch password and an alias instead of an account. Firebase then gives your browser an anonymous sign-in (no email, no password). Stored on our side are only: your alias and when you joined (in your batch), your answers, points and reactions in live quizzes, and the timed quizzes you submit. Your practice progress, streaks and self-paced quiz results stay in your browser and never reach us; they are lost when you clear the browser's data. Your instructors see your alias, marked as a guest, next to your live and timed quiz results; other students see your alias on live leaderboards. **Leave guest access** in the account menu deletes all of it. **Create an account** in the same menu turns your guest access into an account (or moves your progress into the account you have); from then on, what is said above about accounts applies. Guest access ends when the batch is archived, and instructors can delete a batch's guest data at any time.
 
+## Public live quizzes
+
+An instructor can open a live quiz to anyone with its link, for example at an event. You then join with a name you choose, and Firebase gives your browser an anonymous sign-in (no email, no password). Stored on our side are only: your name and when you joined, and your answers, points, reactions and questions in that live quiz, kept with the quiz session until the instructor deletes it. The instructor sees your name and answers; other players see your name on the leaderboard. You get no history and no progress on our side. **Leave** in the account menu deletes your name and answers at once. Voice, video and chat go directly between the browsers and are not stored, as described above.
+
 ## Why
 
 To let you sign in, to show you your batch's content and your own progress, and to let your instructors follow how the batch is doing and support you.

@@ -20,6 +20,7 @@ export type ErrorKey =
   | 'guestsNotAllowed'
   | 'guestsNotEnabled'
   | 'aliasTaken'
+  | 'notPublic'
   | 'invalidAlias'
   | 'unknown';
 

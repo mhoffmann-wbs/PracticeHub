@@ -52,6 +52,12 @@ export interface LiveSession {
   teams: Team[];
   teamOf: Record<string, string>;
   game: GameState;
+  /** Anyone with the link may join, without a batch (step 39). */
+  public: boolean;
+  /** Voice, video and chat are closed (public sessions start so, until the host opens them). */
+  avOff: boolean;
+  /** Who the host removed; they can't join again. */
+  removed: string[];
 }
 
 /** "Live now": a session a student's batch is invited to (batches/{b}/live/current). */

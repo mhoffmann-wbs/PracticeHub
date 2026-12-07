@@ -15,9 +15,10 @@ import { currentSession, useSession } from './session';
 // batch, at most every 30 s per item (progressQueue.ts). Guests' progress stays in the browser
 // (guestProgress.ts) in the same shape.
 
+/** Guests, and visitors of public live sessions (step 39), keep their progress in the browser. */
 function isGuest(uid: string) {
   const session = currentSession();
-  return session.status === 'signedIn' && !!session.guest && session.user.uid === uid;
+  return session.status === 'signedIn' && !!(session.guest || session.visitor) && session.user.uid === uid;
 }
 
 const fromLocal = (local: LocalSummary): Summary => ({
@@ -278,7 +279,7 @@ export function useItemProgress(key: string, type: string): ItemProgress {
 export function useItemDetails(key: string): { loaded: boolean; details: Record<string, unknown> } {
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
-  const guest = session.status === 'signedIn' && !!session.guest;
+  const guest = session.status === 'signedIn' && !!(session.guest || session.visitor);
   const [state, setState] = useState<{ id: string; details: Record<string, unknown> }>();
   const id = `${uid}/${key}`;
   const local = useMemo(() => (guest && uid ? readLocalDetails(uid, key) : undefined), [guest, uid, key]);
@@ -329,7 +330,7 @@ export function useCachedDetails<T extends Stamped>(key: string, schema: z.ZodTy
 export function useCachedDetailsOf<T extends Stamped>(keys: readonly string[], schema: z.ZodType<T>): Record<string, Record<string, T>> | undefined {
   const session = useSession();
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
-  const guest = session.status === 'signedIn' && !!session.guest;
+  const guest = session.status === 'signedIn' && !!(session.guest || session.visitor);
   const id = `${uid}|${keys.join(',')}`;
   const [state, setState] = useState<{ id: string; values: Record<string, Record<string, T>> }>();
   useEffect(() => {

@@ -31,6 +31,18 @@ describe('LocalMedia', () => {
     expect(new LocalMedia().wantsOn()).toBe(false);
   });
 
+  it('remembers A/V and the camera for one session only: a new session starts with both off', async () => {
+    getUserMedia.mockImplementation((c: MediaStreamConstraints) => Promise.resolve(stream(!!c.video)));
+    const local = new LocalMedia({ startMuted: true, session: 's1' });
+    await local.start();
+    await local.setCam(true);
+    expect(new LocalMedia({ session: 's1' }).wantsOn()).toBe(true);
+    const next = new LocalMedia({ startMuted: true, session: 's2' });
+    expect(next.wantsOn()).toBe(false);
+    await next.start();
+    expect(next.get()).toMatchObject({ status: 'on', mic: false, cam: false });
+  });
+
   it('students join muted', async () => {
     const s = stream(false);
     getUserMedia.mockResolvedValue(s);

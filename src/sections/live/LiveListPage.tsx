@@ -46,6 +46,7 @@ function Sessions() {
                   <span className={styles.muted}>
                     {' · '}
                     {s.createdAt !== null && formatDateTime(s.createdAt, i18n.language)} · {t(phaseKey(s.phase))}
+                    {s.public && ` · ${t('live.publicTag')}`}
                   </span>
                 </span>
                 {s.phase !== 'ended' && (

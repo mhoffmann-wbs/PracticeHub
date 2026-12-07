@@ -4,7 +4,7 @@ Bei einem Live-Quiz zeigt deine Lehrkraft die Fragen auf einem gemeinsamen Bilds
 
 ## Mitmachen
 
-Wenn deine Lehrkraft ein Live-Quiz für deinen Batch startet, erscheint oben auf jeder Seite ein Banner **Jetzt live:** mit dem Titel des Quiz. Zeigt die Präsentationsansicht einen QR-Code, scanne ihn mit dem Handy, um direkt dorthin zu kommen (melde dich an, falls du gefragt wirst). Sonst klicke auf **Mitmachen**, dann landest du in der Lobby („Du bist dabei!“). Dort siehst du, wer schon da ist, und wartest, bis die Spielleitung das Quiz startet. Auch die Seite [Live](#/live) listet Live-Sessions auf. Du kannst später dazukommen: Dann steigst du bei der aktuellen Frage ein. Wenn du die Seite neu lädst, bist du sofort wieder dabei.
+Wenn deine Lehrkraft ein Live-Quiz für deinen Batch startet, erscheint oben auf jeder Seite ein Banner **Jetzt live:** mit dem Titel des Quiz. Zeigt die Präsentationsansicht einen QR-Code, scanne ihn mit dem Handy, um direkt dorthin zu kommen (melde dich an, falls du gefragt wirst). Sonst klicke auf **Mitmachen**, dann landest du in der Lobby („Du bist dabei!“). Dort siehst du, wer schon da ist, und wartest, bis die Spielleitung das Quiz startet. Auch die Seite [Live](#/live) listet Live-Sessions auf. Du kannst später dazukommen: Dann steigst du bei der aktuellen Frage ein. Wenn du die Seite neu lädst, bist du sofort wieder dabei. Manchmal öffnen Dozierende ein Live-Quiz für alle, etwa bei einer Veranstaltung: Dann funktioniert der Link auch ohne Konto, und du gibst nur einen Namen ein und drückst **Mitmachen**.
 
 ## Antworten
 

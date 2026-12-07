@@ -2,7 +2,7 @@ import { Flag, LogIn, LogOut, UserPlus, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { leaveAsGuest, signOut } from '../data/actions';
+import { leaveAsGuest, leaveAsVisitor, signOut } from '../data/actions';
 import type { Session } from '../data/session';
 import { useUnseenAnswers } from '../sections/reports/seen';
 import { CountBadge } from '../ui/CountBadge';
@@ -101,6 +101,10 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
               <span>
                 <Tag color="var(--warn)">{t('guest.tag')}</Tag> {session.batches[0]?.name}
               </span>
+            ) : session.visitor ? (
+              <span>
+                <Tag color="var(--warn)">{t('visitor.tag')}</Tag>
+              </span>
             ) : (
               <span>{session.user.email}</span>
             )}
@@ -112,7 +116,7 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
               {t('guest.upgrade')}
             </button>
           )}
-          {!session.guest && (
+          {!session.guest && !session.visitor && (
             <button type="button" role="menuitem" onClick={() => go('/account/profile')}>
               <UserRound size={18} aria-hidden="true" />
               {t('account.profile')}
@@ -137,6 +141,19 @@ function SignedInMenu({ session }: { session: Extract<Session, { status: 'signed
             >
               <LogOut size={18} aria-hidden="true" />
               {t('guest.leave')}
+            </button>
+          ) : session.visitor ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                // Visitors have nothing but the session; leaving deletes their answers and the anonymous user.
+                if (window.confirm(t('visitor.leaveConfirm'))) void leaveAsVisitor().then(() => navigate('/'), () => window.alert(t('errors.unknown')));
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {t('visitor.leave')}
             </button>
           ) : (
             <button

@@ -97,6 +97,24 @@
     "moved": "Signed in. Your progress moved to your account.",
     "movedNotJoined": "Signed in and your progress moved, but joining the batch failed (the batch password may have expired). Ask your instructor for a new one and enter it in your profile."
   },
+  "visitor": {
+    "tag": "Visitor",
+    "title": "Join the live quiz",
+    "intro": "Answer the questions on this device while the quiz runs on the shared screen. No account needed: choose a name to be shown on the leaderboard.",
+    "alias": "Your name",
+    "aliasHint_one": "Up to {{count}} character. Keep it friendly: the host can rename or remove you.",
+    "aliasHint_other": "Up to {{count}} characters. Keep it friendly: the host can rename or remove you.",
+    "stored": "Your name and answers are stored with this session until the host deletes it, or until you leave.",
+    "join": "Join",
+    "joinAs": "Join as {{name}}?",
+    "haveAccount": "In a batch of this course?",
+    "aliasBlocked": "Please choose another name.",
+    "removed": "The host removed you from this session",
+    "otherSession": "You are in another live quiz",
+    "backToYours": "Back to your live quiz",
+    "leave": "Leave",
+    "leaveConfirm": "Leave the live quiz? Your name and answers are deleted, and you can't come back under this name."
+  },
   "home": {
     "title": "Welcome to PracticeHub",
     "lead": "Practise data and cloud skills your way: quizzes, flashcards, small coding warmups and hand-picked learning material.",
@@ -387,7 +405,8 @@
     "guestsNotAllowed": "This batch doesn't take guests, or it has been archived. Ask your instructor.",
     "guestsNotEnabled": "Joining as a guest isn't set up for this site yet.",
     "aliasTaken": "Someone in this batch already uses this alias. Please choose another one.",
-    "invalidAlias": "Please choose an alias of 1 to 30 characters, without “/” and not starting with “.”."
+    "invalidAlias": "Please choose an alias of 1 to 30 characters, without “/” and not starting with “.”.",
+    "notPublic": "This live quiz isn't open to everyone, has ended, or the host removed you. If you are in its batch, sign in."
   },
   "github": {
     "title": "GitHub",
@@ -1105,7 +1124,20 @@
       "columns": "Columns",
       "pie": "Pie"
     },
-    "hostPage": "Controls page"
+    "hostPage": "Controls page",
+    "fromLink": "From the link",
+    "public": "Public: anyone with the link can join",
+    "publicHint": "without an account, under a name they choose. Voice, video and chat stay closed until you open them.",
+    "pickBatchOrPublic": "Choose at least one batch, or make the session public.",
+    "rename": "Rename {{name}}",
+    "renamePrompt": "New name for {{name}}:",
+    "remove": "Remove {{name}}",
+    "removeConfirm": "Remove {{name}} from this session? They can't join again; their answers so far stay.",
+    "avClosed": "Voice, video and chat are closed",
+    "avClosedHint": "This session is public. Nobody can talk, show their camera or chat until you open them.",
+    "openAv": "Open voice, video and chat",
+    "joinHintPublic": "Scan the code or open the link to join. No account needed.",
+    "publicTag": "Public"
   },
   "cards": {
     "tab": {

@@ -14,7 +14,18 @@ Only live sessions are public. Self-paced and timed quizzes still need an accoun
 - **Results**: the host sees the results and can export them as CSV as today. Public participants get no history (they have no account); batch members in the session get their attempts as usual.
 - **Cleanup**: ending or deleting the session deletes the public participants' documents; their anonymous users are left for Firebase to expire (Auth has no client-side bulk delete).
 
-## Design
+## As built
+
+- **Session**: `public`, `avOff` and `removed` on `liveSessions/{id}` (`StartLiveDialog`: "Public: anyone with the link can join", batches optional then). The join link is the session's existing link (`liveJoinUrl`, QR code); the presenter's lobby shows it in full for public sessions, and the session list marks them "Public".
+- **Joining**: `/live/:sessionId` is a public route. Signed out: a name (alias rules of guests, a short word filter) and **Join** → `joinAsVisitor` (`src/data/visitors.ts`): anonymous sign-in, participant with `batchId: null`, `ph.visitor.<uid>` in the browser, a session with `visitor` set (`watchVisitor`). Signed in but not invited through a batch: **Join** with the profile's name (`PublicJoin`). A visitor who opens another session's link is sent back to theirs.
+- **Visitors in the app**: no navigation; pages that need an account redirect to their session (`Shell`); progress stays in the browser like guests'; the account menu has **Leave**, which deletes their participant document, answers, score and reaction and the anonymous user.
+- **Moderation** (every session): the host's participant list (lobby card, and "N joined" later on the controls page) has **Rename** (participants: host may update `displayName` only) and **Remove** (`removed` on the session plus deleting the participant in one batch; the join rule refuses removed uids). A removed visitor sees "The host removed you from this session".
+- **Voice, video and chat**: public sessions start with `avOff`; `LiveAv` renders nothing while it's set, and the controls page offers **Open voice, video and chat** (`OpenAvCard`). In every session everyone, the host included, now joins voice muted with the camera off, and the "rejoin after reload" preference only applies to the same session (`LocalMedia` remembers the session id), so nothing starts by itself in a new session.
+- **History**: the host saves live attempts only for participants with a batch (`throughBatches` in `HostFrame`); results pages list visitors with "From the link".
+- **Cleanup** as planned was simplified: visitors' documents stay with the session until the host deletes it (as for batch sessions), or until the visitor leaves. The privacy notice says so.
+- **Rules**: `tests/rules/live.rules.test.ts` ("public sessions"): fields and fixed `public`, reading and joining public sessions (visitors and accounts, not batch-only ones), answering, rename and remove. E2E: `tests/e2e/publicLive.spec.ts`.
+
+## Design (as planned)
 
 - **Session**: `public: true` on `live/{id}`; `batchIds` may then be empty (the rules allow `size() >= 0` only with `public`).
 - **Rules**: an anonymous user may create their own participant document in a public session that is not ended, with an alias (length and character checks); responses, reactions and Q&A for public participants are checked like members'. A public participant can read the session and its public results, nothing else (no batches, no content access). New rules get tests in `tests/rules/` (create, alias, after end, other sessions, no attempt writes).

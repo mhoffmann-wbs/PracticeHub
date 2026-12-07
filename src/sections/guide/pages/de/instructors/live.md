@@ -38,9 +38,15 @@ Der Hauptknopf zeigt immer den nächsten Schritt. Eine Session läuft so:
 - **Nächste Frage** geht weiter. Nach der letzten Frage zeigt **Endergebnis** das Siegertreppchen.
 - **Session beenden** schließt für alle ab (du bestätigst vorher).
 
-Unter **Steuerung** siehst du auch, wer noch nicht geantwortet hat („Noch nicht geantwortet: N“). Die Punkte werden in deinem Browser berechnet. Lass die Präsentationsansicht (oder die Steuerungsseite) also während des Quiz offen. Wer später beitritt, steigt bei der aktuellen Frage ein.
+Unter **Steuerung** siehst du auch, wer noch nicht geantwortet hat („Noch nicht geantwortet: N“), und wer dabei ist: in der Lobby und später unter „N dabei“. Neben jedem Namen stehen **Umbenennen** (bei einem unpassenden Namen) und **Entfernen** (die Person verlässt die Session und kann nicht wieder beitreten; ihre bisherigen Antworten bleiben). Die Punkte werden in deinem Browser berechnet. Lass die Präsentationsansicht (oder die Steuerungsseite) also während des Quiz offen. Wer später beitritt, steigt bei der aktuellen Frage ein.
 
 ::example live-leaderboard
+
+## Öffentliche Sessions
+
+Setze beim Start den Haken bei **Öffentlich: Alle mit dem Link können mitmachen**, um eine Session für Leute ohne Konto zu leiten, etwa bei einer Infoveranstaltung oder einem Workshop. Batches kannst du dann weglassen oder zusätzlich einladen. Die Präsentationsansicht zeigt den QR-Code und den vollständigen Link; wer ihn öffnet, gibt einen Namen ein und drückt **Mitmachen**, ohne Anmeldung. Angemeldete Teilnehmende, die in keinem eingeladenen Batch sind, machen ebenfalls mit ihrem Namen mit. Mitglieder deiner Batches machen wie gewohnt mit und haben die Session in ihrem Verlauf; wer über den Link mitmacht, bekommt keinen Verlauf, und Name und Antworten bleiben bei der Session, bis du sie löschst. Die Liste der Sessions markiert öffentliche mit **Öffentlich**.
+
+Sprache, Video und Chat sind in einer öffentlichen Session zunächst zu, auch für dich. Wenn du sie brauchst, drücke unter **Steuerung** auf **Sprache, Video und Chat öffnen**; bis dahin kann niemand sprechen, die Kamera zeigen oder chatten. Mit **Umbenennen** und **Entfernen** (siehe oben) gehst du mit Störenden um.
 
 ## Fragen aus der Klasse
 
@@ -48,7 +54,7 @@ Sind Fragen eingeschaltet, stellen Teilnehmende anonym Fragen und unterstützen 
 
 ## Sprache, Video und Chat
 
-Der Bereich **Chat und Sprache** ist auch in der Präsentationsansicht (zunächst eingeklappt). Drücke auf **Sprache beitreten**; Teilnehmende treten stummgeschaltet bei, und alle, die der Sprache beitreten, hören dich.
+Der Bereich **Chat und Sprache** ist auch in der Präsentationsansicht (zunächst eingeklappt). Drücke auf **Sprache beitreten**; alle treten stummgeschaltet und ohne Kamera bei, auch du, damit du entscheidest, wann du das Mikrofon oder die Kamera einschaltest. In einer neuen Session startet nichts von selbst, auch wenn Sprache oder Video beim letzten Mal an waren (beim Neuladen der Seite bleibt an, was in dieser Session an war).
 
 - **Alle stummschalten** bittet alle Teilnehmenden, sich stummzuschalten. Sie können sich wieder einschalten.
 - **Bildschirm teilen** zeigt deinen Bildschirm, ein Fenster oder einen Tab allen in der Session. Wenn du nur ein Fenster teilst, bleiben Benachrichtigungen privat.

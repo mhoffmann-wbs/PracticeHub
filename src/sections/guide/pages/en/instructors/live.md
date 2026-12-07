@@ -38,9 +38,15 @@ The main button always shows the next step. A session moves through these steps:
 - **Next question** moves on. After the last question, **Final results** shows the podium.
 - **End session** finishes for everyone (you confirm first).
 
-Under **Controls** you also see who hasn't answered yet ("Not answered yet: N"). Points are calculated in your browser, so keep the presenter view (or the controls page) open during the quiz. Students who joined late get the current question.
+Under **Controls** you also see who hasn't answered yet ("Not answered yet: N"), and who joined: in the lobby, and later under "N joined". Each name has **Rename** (for an unsuitable name) and **Remove** (they leave the session and can't join again; their answers so far stay). Points are calculated in your browser, so keep the presenter view (or the controls page) open during the quiz. Students who joined late get the current question.
 
 ::example live-leaderboard
+
+## Public sessions
+
+Tick **Public: anyone with the link can join** when you start a session to run it for people without an account, for example at an info event or a workshop. You may then leave out the batches, or invite some as well. The presenter view shows the QR code and the full link; people who open it enter a name and press **Join**, without signing in. Signed-in students who are not in an invited batch join with their name too. Your batches' members join as usual and get the session in their history; people who joined from the link get no history, and their name and answers stay with the session until you delete it. The session list marks public sessions with **Public**.
+
+Voice, video and chat start closed in a public session, for you too. When you want them, press **Open voice, video and chat** under **Controls**; until then nobody can talk, show their camera or chat. Use **Rename** and **Remove** (see above) for anyone who misbehaves.
 
 ## Q&A
 
@@ -48,7 +54,7 @@ When Q&A is on, students ask questions anonymously and upvote each other's. They
 
 ## Voice, video and chat
 
-The **Chat and voice** panel is on the presenter view too (closed at first). Press **Join voice**; students join muted, and everyone who joins voice hears you.
+The **Chat and voice** panel is on the presenter view too (closed at first). Press **Join voice**; everyone joins muted with the camera off, you included, so you decide when to unmute or turn your camera on. In a new session nothing starts by itself, even if you had voice or video on last time (reloading the page keeps what you had on in this session).
 
 - **Mute everyone** asks all students to mute. They can unmute again.
 - **Share screen** shows your screen, window or tab to everyone in the session. Sharing one window keeps notifications private.

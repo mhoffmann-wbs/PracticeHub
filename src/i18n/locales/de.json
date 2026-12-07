@@ -97,6 +97,24 @@
     "moved": "Angemeldet. Dein Fortschritt ist in deinem Konto.",
     "movedNotJoined": "Angemeldet und Fortschritt übertragen, aber der Beitritt zum Batch ist fehlgeschlagen (vielleicht ist das Batch-Passwort abgelaufen). Frag deine Lehrkraft nach einem neuen und gib es in deinem Profil ein."
   },
+  "visitor": {
+    "tag": "Gast",
+    "title": "Beim Live-Quiz mitmachen",
+    "intro": "Beantworte die Fragen auf diesem Gerät, während das Quiz auf dem geteilten Bildschirm läuft. Ohne Konto: Wähle einen Namen für die Bestenliste.",
+    "alias": "Dein Name",
+    "aliasHint_one": "Bis zu {{count}} Zeichen. Bleib freundlich: Die Spielleitung kann dich umbenennen oder entfernen.",
+    "aliasHint_other": "Bis zu {{count}} Zeichen. Bleib freundlich: Die Spielleitung kann dich umbenennen oder entfernen.",
+    "stored": "Dein Name und deine Antworten werden mit dieser Session gespeichert, bis die Spielleitung sie löscht oder du gehst.",
+    "join": "Mitmachen",
+    "joinAs": "Als {{name}} mitmachen?",
+    "haveAccount": "In einem Batch dieses Kurses?",
+    "aliasBlocked": "Bitte wähle einen anderen Namen.",
+    "removed": "Die Spielleitung hat dich aus dieser Session entfernt",
+    "otherSession": "Du bist in einem anderen Live-Quiz",
+    "backToYours": "Zurück zu deinem Live-Quiz",
+    "leave": "Verlassen",
+    "leaveConfirm": "Das Live-Quiz verlassen? Dein Name und deine Antworten werden gelöscht, und du kannst unter diesem Namen nicht zurück."
+  },
   "home": {
     "title": "Willkommen bei PracticeHub",
     "lead": "Übe Data- und Cloud-Skills auf deine Art: Quizze, Karteikarten, kleine Coding-Warm-ups und ausgewähltes Lernmaterial.",
@@ -387,7 +405,8 @@
     "guestsNotAllowed": "Dieser Batch nimmt keine Gäste auf oder wurde archiviert. Frag deine Lehrkraft.",
     "guestsNotEnabled": "Die Teilnahme als Gast ist für diese Seite noch nicht eingerichtet.",
     "aliasTaken": "Jemand in diesem Batch nutzt diesen Alias schon. Bitte wähle einen anderen.",
-    "invalidAlias": "Bitte wähle einen Alias mit 1 bis 30 Zeichen, ohne „/“ und nicht mit „.“ am Anfang."
+    "invalidAlias": "Bitte wähle einen Alias mit 1 bis 30 Zeichen, ohne „/“ und nicht mit „.“ am Anfang.",
+    "notPublic": "Dieses Live-Quiz ist nicht für alle offen, ist vorbei, oder die Spielleitung hat dich entfernt. Bist du in seinem Batch, melde dich an."
   },
   "github": {
     "title": "GitHub",
@@ -1105,7 +1124,20 @@
       "columns": "Säulen",
       "pie": "Torte"
     },
-    "hostPage": "Steuerungsseite"
+    "hostPage": "Steuerungsseite",
+    "fromLink": "Über den Link",
+    "public": "Öffentlich: Alle mit dem Link können mitmachen",
+    "publicHint": "ohne Konto, unter einem selbst gewählten Namen. Sprache, Video und Chat bleiben zu, bis du sie öffnest.",
+    "pickBatchOrPublic": "Wähle mindestens einen Batch oder mach die Session öffentlich.",
+    "rename": "{{name}} umbenennen",
+    "renamePrompt": "Neuer Name für {{name}}:",
+    "remove": "{{name}} entfernen",
+    "removeConfirm": "{{name}} aus dieser Session entfernen? Sie können nicht wieder beitreten; ihre bisherigen Antworten bleiben.",
+    "avClosed": "Sprache, Video und Chat sind zu",
+    "avClosedHint": "Diese Session ist öffentlich. Niemand kann sprechen, die Kamera zeigen oder chatten, bis du sie öffnest.",
+    "openAv": "Sprache, Video und Chat öffnen",
+    "joinHintPublic": "Scanne den Code oder öffne den Link, um mitzumachen. Ohne Konto.",
+    "publicTag": "Öffentlich"
   },
   "cards": {
     "tab": {

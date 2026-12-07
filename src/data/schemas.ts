@@ -219,6 +219,10 @@ export const liveSessionSchema = z.object({
   teams: z.array(teamSchema).default([]),
   teamOf: z.record(z.string(), z.string()).default({}),
   game: gameStateSchema.default({ scores: {}, rounds: {} }),
+  /** Public sessions (step 39): joined from the link without a batch; voice, video and chat off until the host opens them; who was removed. */
+  public: z.boolean().default(false),
+  avOff: z.boolean().default(false),
+  removed: z.array(z.string()).default([]),
 });
 
 /** A team's room secret and members (liveSessions/{id}/teams/{teamId}): only they and instructors read it. */
@@ -234,7 +238,8 @@ export function parseLiveSession(id: string, data: unknown): LiveSession | undef
 
 export const liveNoticeSchema = z.object({ sessionId: z.string(), contentKey: z.string(), title: z.string(), createdAt: millis });
 
-export const participantSchema = z.object({ uid: z.string(), displayName: z.string(), anonymous: z.boolean(), batchId: z.string(), joinedAt: pendingTimestamp, guest: z.boolean().default(false) });
+/** `batchId` is null for people who joined a public session from its link (step 39). */
+export const participantSchema = z.object({ uid: z.string(), displayName: z.string(), anonymous: z.boolean(), batchId: z.string().nullable(), joinedAt: pendingTimestamp, guest: z.boolean().default(false) });
 export type Participant = z.infer<typeof participantSchema>;
 
 export const liveResponseSchema = z.object({

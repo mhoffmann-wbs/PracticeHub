@@ -255,6 +255,29 @@ export async function duringGuestJoin<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+export const storedVisitorSchema = z.object({ sessionId: z.string(), alias: z.string() });
+export type StoredVisitor = z.infer<typeof storedVisitorSchema>;
+/** Which public live session an anonymous user joined from its link (step 39), and their alias. */
+export const visitorKey = (uid: string) => `visitor.${uid}`;
+
+/** While joining a public session, the new anonymous user isn't stored yet: joinAsVisitor starts the session itself. */
+let visitorJoinInProgress = false;
+
+export async function duringVisitorJoin<T>(fn: () => Promise<T>): Promise<T> {
+  visitorJoinInProgress = true;
+  try {
+    return await fn();
+  } finally {
+    visitorJoinInProgress = false;
+  }
+}
+
+/** A visitor's session: one public live session and nothing else (no batches, progress or profile). */
+export function watchVisitor(user: User, visitor: StoredVisitor) {
+  stopWatching();
+  setSession({ status: 'signedIn', user: { ...toSessionUser(user), displayName: visitor.alias }, visitor, role: 'student', batches: [], assignments: [], live: [], tasks: [], reports: [], submissions: [], peerReviews: [] });
+}
+
 /** A guest's session: their one batch, through the guest document (no profile, reports or roster). */
 export function watchGuest(user: User, guest: StoredGuest) {
   stopWatching();
@@ -305,9 +328,11 @@ function stopWatching() {
 export function startSession() {
   onAuthStateChanged(firebase().auth, (user) => {
     if (user?.isAnonymous) {
-      if (guestJoinInProgress) return;
+      if (guestJoinInProgress || visitorJoinInProgress) return;
       const guest = readStored(guestKey(user.uid), storedGuestSchema);
+      const visitor = readStored(visitorKey(user.uid), storedVisitorSchema);
       if (guest) watchGuest(user, guest);
+      else if (visitor) watchVisitor(user, visitor);
       else {
         // A guest whose browser lost what it knew: nothing to show, so back to the sign-in page.
         stopWatching();
@@ -334,7 +359,9 @@ export async function withoutSessionListeners<T>(fn: () => Promise<T>): Promise<
   } catch (err) {
     const user = firebase().auth.currentUser;
     const guest = user?.isAnonymous ? readStored(guestKey(user.uid), storedGuestSchema) : undefined;
+    const visitor = user?.isAnonymous ? readStored(visitorKey(user.uid), storedVisitorSchema) : undefined;
     if (user && guest) watchGuest(user, guest);
+    else if (user && visitor) watchVisitor(user, visitor);
     else if (user) watchUser(user);
     throw err;
   }

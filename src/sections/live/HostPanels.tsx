@@ -13,6 +13,7 @@ import { BoardHostPanel, BoardSetup } from './board';
 import { BossView } from './boss';
 import { RaceView } from './race';
 import { TeamScores, TeamSetup } from './teams';
+import { ParticipantList } from './Moderation';
 import styles from './Live.module.css';
 
 /**
@@ -53,13 +54,16 @@ export function HostPanels({ ctx, actions, onStage }: { ctx: HostContext; action
               {t('live.joinLinkHint')} <a href={liveJoinUrl(s.id)}>{liveJoinUrl(s.id)}</a>
             </p>
           </div>
-          <ul className={styles.names}>
-            {ctx.participants.map((p) => (
-              <li key={p.uid}>
-                <PersonName name={p.displayName} guest={p.guest} />
-              </li>
-            ))}
-          </ul>
+          <ParticipantList session={s} participants={ctx.participants} />
+        </Card>
+      )}
+
+      {s.phase !== 'lobby' && s.phase !== 'ended' && !onStage && (
+        <Card as="section" className={styles.hostCard}>
+          <details>
+            <summary>{t('live.joined', { count: ctx.participants.length })}</summary>
+            <ParticipantList session={s} participants={ctx.participants} />
+          </details>
         </Card>
       )}
 

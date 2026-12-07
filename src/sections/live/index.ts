@@ -1,5 +1,5 @@
 import { Radio } from 'lucide-react';
-import type { Section } from '../../app/section';
+import { PUBLIC_ROUTE, type Section } from '../../app/section';
 import { LiveBanner } from './LiveBanner';
 
 export const liveSection: Section = {
@@ -7,7 +7,8 @@ export const liveSection: Section = {
   path: 'live',
   routes: [
     { index: true, lazy: async () => ({ Component: (await import('./LiveListPage')).LiveListPage }) },
-    { path: ':sessionId', lazy: async () => ({ Component: (await import('./StudentLivePage')).StudentLivePage }) },
+    // Public (step 39): visitors of a public session join here without an account; others sign in from it.
+    { path: ':sessionId', handle: PUBLIC_ROUTE, lazy: async () => ({ Component: (await import('./StudentLivePage')).StudentLivePage }) },
     { path: ':sessionId/present', lazy: async () => ({ Component: (await import('./PresenterPage')).PresenterPage }) },
     { path: ':sessionId/host', lazy: async () => ({ Component: (await import('./HostPage')).HostPage }) },
     { path: ':sessionId/results', lazy: async () => ({ Component: (await import('./LiveResultsPage')).LiveResultsPage }) },

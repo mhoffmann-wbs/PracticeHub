@@ -2,7 +2,7 @@ import { Languages, Monitor, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun } 
 import { Fragment, lazy, Suspense, useMemo, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink, Outlet, useMatches, useNavigate } from 'react-router';
+import { Link, Navigate, NavLink, Outlet, useMatches, useNavigate } from 'react-router';
 import { updateMyProfile } from '../data/actions';
 import { useSession, type Session } from '../data/session';
 import { LANGUAGES, type Language } from '../i18n';
@@ -27,7 +27,8 @@ const COLLAPSED_KEY = 'navCollapsed';
 
 export function roleOf(session: Session): Role {
   if (session.status === 'disabled') return 'student';
-  return session.status === 'signedIn' ? session.role : 'guest';
+  // Visitors of a public live session (step 39) see no navigation, like signed-out users.
+  return session.status === 'signedIn' && !session.visitor ? session.role : 'guest';
 }
 
 export function Shell({ sections }: { sections: readonly Section[] }) {
@@ -49,6 +50,8 @@ export function Shell({ sections }: { sections: readonly Section[] }) {
   let page = <Outlet />;
   if (!isPublic && session.status === 'loading') page = <PageLoading inline />;
   if (!isPublic && session.status === 'signedOut') page = <SignInPage />;
+  // Visitors have their live session and the public pages, nothing else.
+  if (!isPublic && session.status === 'signedIn' && session.visitor) page = <Navigate to={`/live/${session.visitor.sessionId}`} replace />;
 
   return (
     <SectionsContext.Provider value={info}>
@@ -153,7 +156,7 @@ function TopBar({ session, links }: { session: Session; links: readonly NavEntry
   const switchLanguage = () => {
     void i18n.changeLanguage(nextLanguage);
     // Remembered in the profile too, e.g. for emails and other devices.
-    if (session.status === 'signedIn' && !session.guest) void updateMyProfile({ locale: nextLanguage }).catch(() => undefined);
+    if (session.status === 'signedIn' && !session.guest && !session.visitor) void updateMyProfile({ locale: nextLanguage }).catch(() => undefined);
   };
 
   return (

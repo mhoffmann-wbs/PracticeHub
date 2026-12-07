@@ -15,6 +15,7 @@ import { EXTEND_SEC, HostFrame, type HostActions, type HostContext } from './Hos
 import { questionOf } from './hostScoring';
 import { phaseKey, useActionLabel } from './labels';
 import { HostPanels } from './HostPanels';
+import { OpenAvCard } from './Moderation';
 import { LiveAv } from './av/LiveAv';
 import styles from './Live.module.css';
 
@@ -100,6 +101,7 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
         <p className={styles.muted}>{t('live.keyboardHint')}</p>
       </Card>
 
+      <OpenAvCard session={s} />
       <HostPanels ctx={ctx} actions={actions} />
     </LiveAv>
   );

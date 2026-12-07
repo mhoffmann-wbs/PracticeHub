@@ -512,7 +512,8 @@ service cloud.firestore {
 
     // Live quizzes. The host (an instructor) drives the session; students join through their
     // batch, and from then on the participant document is what lets them in. Answers are
-    // accepted only while the current question is open, by server time.
+    // accepted only while the current question is open, by server time. A public session
+    // (step 39) can also be joined without a batch, from its link, anonymously under an alias.
     match /liveSessions/{sessionId} {
       function session() {
         return get(docPath('liveSessions', sessionId)).data;
@@ -529,11 +530,16 @@ service cloud.firestore {
       function validSession() {
         let d = request.resource.data;
         let st = d.settings;
-        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt', 'avSecret', 'avHosts', 'teams', 'teamOf', 'game'])
+        return d.keys().hasOnly(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt', 'avSecret', 'avHosts', 'teams', 'teamOf', 'game', 'public', 'avOff', 'removed'])
           && d.keys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds', 'phase', 'questionIndex', 'questionId', 'questionOpenedAt', 'questionTimeSec', 'endedAt'])
           && d.contentKey.matches('^quiz:.+')
           && isText(d.title, 1, 200)
-          && d.batchIds is list && d.batchIds.size() >= 1 && d.batchIds.size() <= 10
+          && d.batchIds is list && (d.batchIds.size() >= 1 || d.get('public', false) == true) && d.batchIds.size() <= 10
+          // Public sessions (step 39): voice, video and chat stay off until the host opens them;
+          // people the host removed can't join again.
+          && (!('public' in d) || d.public is bool)
+          && (!('avOff' in d) || d.avOff is bool)
+          && (!('removed' in d) || (d.removed is list && d.removed.size() <= 300))
           && d.questionIds is list && d.questionIds.size() >= 1 && d.questionIds.size() <= 200
           && st.keys().hasOnly(['resultsMode', 'leaderboard', 'speedPoints', 'timePerQuestion', 'qna', 'reactions', 'game', 'bets'])
           && (!('bets' in st) || st.bets is bool)
@@ -561,7 +567,7 @@ service cloud.firestore {
           && (!('game' in d) || (d.game is map && d.game.keys().hasOnly(['scores', 'rounds', 'board', 'race', 'boss', 'bingo'])));
       }
 
-      allow get: if isInstructor() || isParticipant();
+      allow get: if isInstructor() || isParticipant() || (signedIn() && resource.data.get('public', false) == true);
       allow list: if isInstructor();
       allow create: if isInstructor() && validSession()
         && request.resource.data.hostUid == request.auth.uid
@@ -574,7 +580,7 @@ service cloud.firestore {
       // Opening a question stamps it with the server time; what was fixed at the start stays.
       allow update: if isHost() && resource.data.phase != 'ended' && validSession()
         && request.resource.data.diff(resource.data).unchangedKeys().hasAll(['contentKey', 'title', 'batchIds', 'hostUid', 'createdAt', 'settings', 'questionIds'])
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['avSecret'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['avSecret', 'public'])
         && (request.resource.data.questionOpenedAt == resource.data.questionOpenedAt
           || request.resource.data.questionOpenedAt == request.time
           || request.resource.data.questionOpenedAt == null)
@@ -583,8 +589,9 @@ service cloud.firestore {
       // the host's delete), then the session.
       allow delete: if isHost();
 
-      // Who joined (through which of the session's batches). Display name as the student chose
-      // it; `anonymous` keeps them off the leaderboard. Guests join under their alias, with `guest`.
+      // Who joined (through which of the session's batches, or null: from a public session's
+      // link). Display name as the student chose it; `anonymous` keeps them off the leaderboard.
+      // Guests join under their alias, with `guest`; so do visitors of public sessions.
       match /participants/{uid} {
         function validJoin() {
           let d = request.resource.data;
@@ -594,10 +601,11 @@ service cloud.firestore {
             && d.uid == uid
             && isText(d.displayName, 1, 60)
             && d.anonymous is bool
-            && d.batchId in s.batchIds
-            && inBatch(d.batchId)
+            && ((d.batchId == null && s.get('public', false) == true)
+              || (d.batchId != null && d.batchId in s.batchIds && inBatch(d.batchId)
+                && (!isAnonymous() || d.displayName == get(/databases/$(database)/documents/batches/$(d.batchId)/guests/$(uid)).data.alias)))
             && d.get('guest', false) == isAnonymous()
-            && (!isAnonymous() || d.displayName == get(/databases/$(database)/documents/batches/$(d.batchId)/guests/$(uid)).data.alias)
+            && !(uid in s.get('removed', []))
             && s.phase != 'ended'
             && d.joinedAt == request.time;
         }
@@ -605,6 +613,9 @@ service cloud.firestore {
         allow get: if isSelf(uid) || isInstructor();
         allow list: if isInstructor();
         allow create: if isSelf(uid) && validJoin();
+        // The host renames someone (an unsuitable alias), nothing else.
+        allow update: if isHost() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+          && isText(request.resource.data.displayName, 1, 60);
         allow delete: if isSelf(uid) || isHost();
       }
 

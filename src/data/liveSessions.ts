@@ -76,6 +76,8 @@ export interface StartInput {
   batchIds: string[];
   questionIds: string[];
   settings: LiveSettings;
+  /** Anyone with the link may join (step 39); voice, video and chat then start closed. */
+  public?: boolean;
 }
 
 /** A random secret for the session's peer-to-peer room (128 bits, hex). */
@@ -89,8 +91,10 @@ export const startLiveSession = (input: StartInput) =>
     const { db } = firebase();
     const ref = doc(collection(db, 'liveSessions'));
     const batch = writeBatch(db);
+    const { public: isPublic, ...rest } = input;
     batch.set(ref, {
-      ...input,
+      ...rest,
+      ...(isPublic ? { public: true, avOff: true, removed: [] } : {}),
       hostUid: myUid(),
       createdAt: serverTimestamp(),
       phase: 'lobby',
@@ -242,6 +246,22 @@ export function useMoves(sessionId: string, enabled: boolean): Live<Move[]> {
 /** Registers a host browser's Trystero user id, so students trust its controls (mute all). */
 export const registerAvHost = (s: LiveSession, userId: string) => guarded(() => updateDoc(sessionRef(s.id), { avHosts: arrayUnion(userId) }));
 
+/** Opens voice, video and chat in a session that started with them closed (public sessions). */
+export const openAv = (s: LiveSession) => guarded(() => updateDoc(sessionRef(s.id), { avOff: false }));
+
+/** Removes a participant for good: they can't join again (their answers so far stay). */
+export const removeParticipant = (s: LiveSession, uid: string) =>
+  guarded(async () => {
+    const batch = writeBatch(firebase().db);
+    batch.update(sessionRef(s.id), { removed: arrayUnion(uid) });
+    batch.delete(doc(sub(s.id, 'participants'), uid));
+    await batch.commit();
+  });
+
+/** Renames a participant (an unsuitable alias). */
+export const renameParticipant = (s: LiveSession, uid: string, displayName: string) =>
+  guarded(() => updateDoc(doc(sub(s.id, 'participants'), uid), { displayName: displayName.trim().slice(0, 60) }));
+
 export const extendQuestion = (s: LiveSession, seconds: number) => guarded(() => updateDoc(sessionRef(s.id), { questionTimeSec: increment(seconds) }));
 
 export interface ResultWrite {
@@ -357,12 +377,13 @@ export async function fetchAllResponses(sessionId: string): Promise<LiveResponse
 
 // ---- Students ----
 
-export const joinLiveSession = (sessionId: string, batchId: string, displayName: string, anonymous: boolean) =>
+/** `batchId` null: joining a public session from its link, without a batch (step 39). */
+export const joinLiveSession = (sessionId: string, batchId: string | null, displayName: string, anonymous: boolean) =>
   guarded(async () => {
     const uid = myUid();
     const session = currentSession();
-    // Guests join under their alias, marked (the rules check both).
-    const guest = session.status === 'signedIn' ? session.guest : undefined;
+    // Guests and visitors (step 39) join under their alias, marked (the rules check both).
+    const guest = session.status === 'signedIn' ? (session.guest ?? session.visitor) : undefined;
     await setDoc(doc(sub(sessionId, 'participants'), uid), {
       uid,
       displayName: guest ? guest.alias : displayName.slice(0, 60) || 'Student',

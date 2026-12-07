@@ -38,6 +38,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
   const { pending, error, run } = useAction();
   const [problem, setProblem] = useState<string>();
   const [batchIds, setBatchIds] = useState(new Set<string>());
+  const [isPublic, setPublic] = useState(false);
   const [time, setTime] = useState(String(item.timePerQuestion));
   const [mode, setMode] = useState<GameMode>('classic');
   const [look, setLook] = useState<RaceLook>('track');
@@ -57,7 +58,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
 
   const submit = () => {
     const timePerQuestion = Number(time);
-    if (!batchIds.size) return setProblem(t('assign.pickBatch'));
+    if (!batchIds.size && !isPublic) return setProblem(t('live.pickBatchOrPublic'));
     if (batchIds.size > 10) return setProblem(t('live.tooManyBatches'));
     if (!Number.isInteger(timePerQuestion) || timePerQuestion < 5 || timePerQuestion > 600) return setProblem(t('live.badTime'));
     if (mode === 'bingo' && !bingoQuestions.length) return setProblem(t('bingo.noQuestions'));
@@ -67,6 +68,7 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
         contentKey: item.key,
         title: item.title,
         batchIds: [...batchIds],
+        public: isPublic,
         questionIds: played.map((q) => q.id),
         // The board shows each tile's result before the next pick.
         // The board and the race show each question's result before going on.
@@ -124,6 +126,18 @@ function StartLiveDialog({ item, onClose }: { item: QuizItem; onClose: () => voi
                 }}
               />
             ))}
+            <Checkbox
+              label={
+                <>
+                  {t('live.public')} <span className={styles.muted}>{t('live.publicHint')}</span>
+                </>
+              }
+              checked={isPublic}
+              onChange={(e) => {
+                setProblem(undefined);
+                setPublic(e.target.checked);
+              }}
+            />
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>{t('live.mode')}</legend>

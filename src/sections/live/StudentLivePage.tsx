@@ -1,7 +1,7 @@
 import { Check, CircleCheck, Radio, Send, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { isInstructor } from '../../app/RequireInstructor';
 import { usePageTitle } from '../../app/usePageTitle';
 import { formatCountdown } from '../../catalog/assignmentText';
@@ -22,7 +22,10 @@ import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
-import { FormError } from '../../ui/Field';
+import { Field, FormError, FormStack, Input } from '../../ui/Field';
+import { MAX_ALIAS_LENGTH } from '../../data/guestModel';
+import { leaveAsVisitor } from '../../data/actions';
+import { isBlocked } from './profanity';
 import { Markdown, MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { quizImages } from '../quizzes/images';
@@ -73,9 +76,15 @@ function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
   }, [mustJoin, signedIn, notice, sessionId, run]);
 
   if (session.status === 'disabled') return <EmptyState icon={<Radio size={28} />} title={t('live.title')} headingLevel={1}><p>{t('account.disabled')}</p></EmptyState>;
+  if (session.status === 'loading') return <Skeleton lines={6} height={24} />;
+  // The route is public (step 39): people without an account join a public session under an alias.
+  if (session.status === 'signedOut') return <VisitorJoin sessionId={sessionId} />;
+  if (signedIn?.visitor && signedIn.visitor.sessionId !== sessionId) return <OtherSession sessionId={signedIn.visitor.sessionId} />;
   if (me.status === 'ready' && me.data && signedIn) return <Joined catalog={catalog} sessionId={sessionId} uid={signedIn.user.uid} name={me.data.displayName} />;
   // Opened from the link or QR code right after signing in: the batch's live sessions may still be loading.
   if (me.status === 'loading' || (signedIn && !signedIn.live) || (mustJoin && !error)) return <Skeleton lines={6} height={24} />;
+  // Not invited through a batch: a public session takes them all the same.
+  if (signedIn && !notice && !isInstructor(session)) return <PublicJoin sessionId={sessionId} />;
   return (
     <EmptyState icon={<Radio size={28} />} title={t('live.notOpen')} headingLevel={1}>
       <p>{error ?? t('live.notOpenHint')}</p>
@@ -85,6 +94,117 @@ function Join({ catalog, sessionId }: { catalog: Catalog; sessionId: string }) {
         </p>
       )}
     </EmptyState>
+  );
+}
+
+/** Signed out: a public session is joined under an alias (anonymously); members of its batches sign in. */
+function VisitorJoin({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  usePageTitle(t('visitor.title'));
+  const [alias, setAlias] = useState('');
+  const [problem, setProblem] = useState<string>();
+  const { pending, error, run } = useAction();
+  const next = encodeURIComponent(`/live/${sessionId}`);
+  const join = () => {
+    const name = alias.trim();
+    if (!name) return;
+    if (isBlocked(name)) return setProblem(t('visitor.aliasBlocked'));
+    setProblem(undefined);
+    void run(async () => (await import('../../data/visitors')).joinAsVisitor(sessionId, name));
+  };
+  return (
+    <Card as="section" aria-labelledby="visitor-title" className={styles.visitor}>
+      <h1 id="visitor-title">
+        <Radio size={22} aria-hidden="true" /> {t('visitor.title')}
+      </h1>
+      <p>{t('visitor.intro')}</p>
+      <FormStack
+        onSubmit={(e) => {
+          e.preventDefault();
+          join();
+        }}
+      >
+        <Field label={t('visitor.alias')} hint={t('visitor.aliasHint', { count: MAX_ALIAS_LENGTH })}>
+          {(p) => <Input {...p} required maxLength={MAX_ALIAS_LENGTH} autoComplete="nickname" value={alias} onChange={(e) => setAlias(e.target.value)} />}
+        </Field>
+        <p className={styles.muted}>
+          {t('visitor.stored')} <Link to="/privacy">{t('privacy.title')}</Link>
+        </p>
+        <FormError>{problem ?? error}</FormError>
+        <Button type="submit" variant="primary" disabled={pending}>
+          {t('visitor.join')}
+        </Button>
+      </FormStack>
+      <p className={styles.muted}>
+        {t('visitor.haveAccount')} <Link to={`/account/signin?next=${next}`}>{t('account.signIn')}</Link>
+      </p>
+    </Card>
+  );
+}
+
+/** Signed in, but not invited through a batch: a public session can be joined with the profile's name. */
+function PublicJoin({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  const session = useSession();
+  const live = useLiveSession(sessionId);
+  const { pending, error, run } = useAction();
+  if (session.status !== 'signedIn' || live.status === 'loading') return <Skeleton lines={4} height={24} />;
+  const s = live.status === 'ready' ? live.data : null;
+  const uid = session.user.uid;
+  if (s?.removed.includes(uid)) {
+    return (
+      <EmptyState icon={<Radio size={28} />} title={t('visitor.removed')} headingLevel={1}>
+        {session.visitor && <LeaveButton />}
+      </EmptyState>
+    );
+  }
+  if (!s || !s.public || s.phase === 'ended') {
+    return (
+      <EmptyState icon={<Radio size={28} />} title={t('live.notOpen')} headingLevel={1}>
+        <p>{t('live.notOpenHint')}</p>
+        {session.visitor && <LeaveButton />}
+      </EmptyState>
+    );
+  }
+  const name = session.visitor?.alias ?? (session.profile?.displayName || session.user.displayName);
+  return (
+    <Card as="section" aria-labelledby="public-join-title" className={styles.visitor}>
+      <h1 id="public-join-title">
+        <Radio size={22} aria-hidden="true" /> {s.title}
+      </h1>
+      <p>{t('visitor.joinAs', { name })}</p>
+      <FormError>{error}</FormError>
+      <Button variant="primary" disabled={pending} onClick={() => void run(() => joinLiveSession(sessionId, null, name, session.profile?.hideFromLeaderboards ?? false))}>
+        {t('visitor.join')}
+      </Button>
+    </Card>
+  );
+}
+
+/** A visitor who opened another session's link: they belong to the one they joined. */
+function OtherSession({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
+  return (
+    <EmptyState icon={<Radio size={28} />} title={t('visitor.otherSession')} headingLevel={1}>
+      <p>
+        <Link to={`/live/${sessionId}`}>{t('visitor.backToYours')}</Link>
+      </p>
+      <LeaveButton />
+    </EmptyState>
+  );
+}
+
+function LeaveButton() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <Button
+      onClick={() => {
+        if (window.confirm(t('visitor.leaveConfirm'))) void leaveAsVisitor().then(() => navigate('/'), () => window.alert(t('errors.unknown')));
+      }}
+    >
+      {t('visitor.leave')}
+    </Button>
   );
 }
 

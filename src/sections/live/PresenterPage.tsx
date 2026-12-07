@@ -187,8 +187,9 @@ function Lobby({ ctx }: { ctx: HostContext }) {
       <div className={styles.joinQr}>
         <QrCode value={liveJoinUrl(ctx.session.id)} label={t('live.qrLabel')} size={280} />
       </div>
-      <p className={styles.bigText}>{t('live.joinHint')}</p>
-      <p className={styles.joinUrl}>{url}</p>
+      {/* A public session (step 39) is joined from its own link, without an account. */}
+      <p className={styles.bigText}>{ctx.session.public ? t('live.joinHintPublic') : t('live.joinHint')}</p>
+      <p className={styles.joinUrl}>{ctx.session.public ? liveJoinUrl(ctx.session.id) : url}</p>
       <h2>{t('live.joined', { count: ctx.participants.length })}</h2>
       {ctx.session.teams.length > 0 ? (
         <div className={styles.teamGrid}>

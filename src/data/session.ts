@@ -35,6 +35,8 @@ export type SignedInSession = {
   user: SessionUser;
   /** Set for guests; they have no profile, reports or further batches. */
   guest?: GuestInfo;
+  /** Set for visitors of a public live session (step 39): anonymous, in that session only. */
+  visitor?: { sessionId: string; alias: string };
   profile?: Profile;
   role: Role;
   batches: Batch[];

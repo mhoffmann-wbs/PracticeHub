@@ -17,9 +17,11 @@ export interface LocalState {
 }
 
 const prefsSchema = z.object({
-  /** Rejoin A/V automatically, e.g. after reloading the page. */
+  /** Rejoin A/V automatically, e.g. after reloading the page (in the same session only). */
   on: z.boolean().catch(false),
   cam: z.boolean().catch(false),
+  /** The live session `on` and `cam` were set in; a new session starts with both off. */
+  session: z.string().optional().catch(undefined),
   micId: z.string().optional().catch(undefined),
   camId: z.string().optional().catch(undefined),
 });
@@ -42,9 +44,16 @@ export class LocalMedia {
   /** Bumped on every start/stop, so a slow getUserMedia can't overwrite a newer state. */
   private generation = 0;
 
-  /** `startMuted`: join with the microphone off (students in a class). */
-  constructor(opts: { startMuted?: boolean } = {}) {
+  private readonly session: string | undefined;
+
+  /**
+   * `startMuted`: join with the microphone off. `session`: the live session; whether A/V was on
+   * and the camera too is remembered for it only, so a new session starts with both off.
+   */
+  constructor(opts: { startMuted?: boolean; session?: string } = {}) {
     this.state = { status: 'off', stream: null, mic: !opts.startMuted, cam: false, error: null };
+    this.session = opts.session;
+    if (this.prefs.session !== opts.session) this.prefs = { ...this.prefs, on: false, cam: false };
   }
 
   get(): LocalState {
@@ -145,7 +154,7 @@ export class LocalMedia {
   }
 
   private savePrefs(change: Partial<Prefs>): void {
-    this.prefs = { ...this.prefs, ...change };
+    this.prefs = { ...this.prefs, ...change, session: this.session };
     writeStored(PREFS_KEY, this.prefs);
   }
 

@@ -162,6 +162,10 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
   );
 }
 
+/** History entries only for those who joined through a batch: visitors of a public session (step 39) have no history. */
+const throughBatches = <T extends { uid: string }>(attempts: T[], participants: readonly Participant[]) =>
+  attempts.filter((a) => participants.some((p) => p.uid === a.uid && p.batchId !== null));
+
 function WithActions({ ctx, render }: { ctx: HostContext; render: Render }) {
   const actions = useHostActions(ctx);
   return <>{render(ctx, actions)}</>;
@@ -274,12 +278,12 @@ function useHostActions(ctx: HostContext): HostActions {
           const game = left.boss ? { ...left, boss: finishBoss(left.boss) } : left;
           await publishLive(s, writes.results, writes.scores, 'final', game);
           const all = await allAnswers();
-          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }, game));
+          await saveLiveAttempts(s, throughBatches(liveAttempts(item, key, s, participants, all, { ...scores, ...writes.scores }, game), participants));
           break;
         }
         case 'end':
           // Again, in case the host reloaded at the final results; existing entries are refused.
-          await saveLiveAttempts(s, liveAttempts(item, key, s, participants, await allAnswers(), scores, s.game));
+          await saveLiveAttempts(s, throughBatches(liveAttempts(item, key, s, participants, await allAnswers(), scores, s.game), participants));
           await endLiveSession(s);
           break;
       }

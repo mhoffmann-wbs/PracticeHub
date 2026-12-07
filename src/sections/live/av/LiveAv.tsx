@@ -43,7 +43,8 @@ export const useLocalAv = () => useContext(LocalAvContext);
  * started before voice and video existed (no room secret) show just the page.
  */
 export function LiveAv({ session, name, host, startOpen, children }: Props) {
-  if (!session.avSecret) return <>{children}</>;
+  // Closed in public sessions until the host opens them (step 39).
+  if (!session.avSecret || session.avOff) return <>{children}</>;
   return (
     <WithRoom session={session} name={name} host={host} startOpen={startOpen}>
       {children}
@@ -67,12 +68,13 @@ function WithRoom({ session: s, name, host, startOpen, children }: Props) {
   const ended = s.phase === 'ended';
 
   useEffect(() => {
-    const l = new LocalMedia({ startMuted: !host });
+    // Everyone, the host too, joins with the microphone and camera off and turns them on themselves.
+    const l = new LocalMedia({ startMuted: true, session: s.id });
     // The microphone and camera exist only while the page is shown.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLocal(l);
     return () => l.destroy();
-  }, [host]);
+  }, [s.id]);
 
   useEffect(() => {
     if (ended) local?.stop(false);

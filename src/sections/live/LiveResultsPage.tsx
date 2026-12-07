@@ -145,7 +145,7 @@ function ResultsView({
       t('live.rank'), t('live.pointsColumn'), t('results.score'), t('live.maxScore'), '%', ...questions.map((q, i) => `Q${i + 1} ${q.title}`)];
     const lines = rows.map((r) => {
       const p = byUid.get(r.uid);
-      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p ? batchName(p.batchId) : '', ...(s.teams.length ? [teamName(r.uid)] : []), ...(s.settings.bets ? betCells(r) : []), r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
+      return [p?.displayName ?? r.uid, p?.guest ? t('guest.yes') : '', p?.batchId ? batchName(p.batchId) : p ? t('live.fromLink') : '', ...(s.teams.length ? [teamName(r.uid)] : []), ...(s.settings.bets ? betCells(r) : []), r.rank, r.livePoints, r.points, r.maxPoints, r.percent ?? '', ...questions.map((q) => scores[r.uid]?.points[q.id] ?? '')];
     });
     downloadCsv(`live-${s.contentKey.replace(/^quiz:/, '')}-${new Date(s.createdAt ?? Date.now()).toISOString().slice(0, 10)}.csv`, [header, ...lines], preferredSeparator(i18n.language));
   };

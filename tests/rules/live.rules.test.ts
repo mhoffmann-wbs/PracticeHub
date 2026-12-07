@@ -131,6 +131,63 @@ describe('live sessions', () => {
   });
 });
 
+describe('public sessions (step 39)', () => {
+  const visitor = (uid: string) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous', identities: {} } }).firestore();
+  const joinPublic = (db: ReturnType<typeof as>, uid: string, over: Record<string, unknown> = {}) =>
+    setDoc(doc(db, `${S}/participants/${uid}`), { uid, displayName: `Visitor ${uid}`, anonymous: false, batchId: null, joinedAt: serverTimestamp(), guest: true, ...over });
+
+  it('a public session may have no batches; public, avOff and removed are checked and public stays as started', async () => {
+    await assertSucceeds(setDoc(doc(host(), 'liveSessions/p1'), newSession({ batchIds: [], public: true, avOff: true, removed: [] })));
+    await assertFails(setDoc(doc(host(), 'liveSessions/p2'), newSession({ batchIds: [] })));
+    await assertFails(setDoc(doc(host(), 'liveSessions/p3'), newSession({ public: 'yes' })));
+    await assertSucceeds(updateDoc(doc(host(), 'liveSessions/p1'), { avOff: false, removed: ['someone'] }));
+    await assertFails(updateDoc(doc(host(), 'liveSessions/p1'), { public: false }));
+    await assertFails(updateDoc(doc(host(), 'liveSessions/p1'), { removed: Array.from({ length: 301 }, (_, i) => `u${i}`) }));
+  });
+
+  it('anyone signed in, visitors too, reads a public session and joins it without a batch; not a batch-only one', async () => {
+    await seed({ public: true }, false);
+    await assertSucceeds(getDoc(doc(visitor('v1'), S)));
+    await assertSucceeds(joinPublic(visitor('v1'), 'v1'));
+    // Accounts join without a batch too, not marked as guests.
+    await assertSucceeds(joinPublic(as('bob'), 'bob', { guest: false, displayName: 'Bob' }));
+    await assertFails(joinPublic(visitor('v2'), 'v2', { guest: false }));
+    await assertFails(joinPublic(visitor('v3'), 'v3', { batchId: 'b2' }));
+
+    await seed({ public: false }, false);
+    await assertFails(getDoc(doc(visitor('v4'), S)));
+    await assertFails(joinPublic(visitor('v4'), 'v4'));
+    await assertFails(joinPublic(as('dan'), 'dan', { guest: false }));
+  });
+
+  it('visitors answer the open question like members', async () => {
+    await seed({ public: true, ...openQuestion(5) }, false);
+    await assertSucceeds(joinPublic(visitor('v1'), 'v1'));
+    await assertSucceeds(setDoc(doc(visitor('v1'), `${S}/responses/q-1_v1`), response('v1')));
+    await assertFails(setDoc(doc(visitor('v9'), `${S}/responses/q-1_v9`), response('v9')));
+  });
+
+  it('the host removes someone, who cannot join again, and renames participants (nothing else)', async () => {
+    await seed({ public: true });
+    await assertSucceeds(joinPublic(visitor('v1'), 'v1'));
+    await assertSucceeds(updateDoc(doc(host(), `${S}/participants/v1`), { displayName: 'Renamed' }));
+    await assertFails(updateDoc(doc(host(), `${S}/participants/v1`), { anonymous: true }));
+    await assertFails(updateDoc(doc(host(), `${S}/participants/v1`), { displayName: '' }));
+    await assertFails(updateDoc(doc(visitor('v1'), `${S}/participants/v1`), { displayName: 'Me again' }));
+    await assertFails(updateDoc(doc(as('ada'), `${S}/participants/ada`), { displayName: 'Ada!' }));
+
+    const db = host();
+    const batch = writeBatch(db);
+    batch.update(doc(db, S), { removed: arrayUnion('v1', 'ada') });
+    batch.delete(doc(db, `${S}/participants/v1`));
+    batch.delete(doc(db, `${S}/participants/ada`));
+    await assertSucceeds(batch.commit());
+    await assertFails(joinPublic(visitor('v1'), 'v1'));
+    await assertFails(setDoc(doc(as('ada'), `${S}/participants/ada`), { uid: 'ada', displayName: 'Ada', anonymous: false, batchId: 'b1', joinedAt: serverTimestamp() }));
+    await assertSucceeds(joinPublic(visitor('v2'), 'v2'));
+  });
+});
+
 describe('live responses', () => {
   it('a participant answers the open question once, with the server time', async () => {
     await seed(openQuestion(5));
