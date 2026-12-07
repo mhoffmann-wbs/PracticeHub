@@ -49,10 +49,12 @@ export function useVocabulary(catalog: Catalog): Vocabulary {
   const lang = i18n.language === 'de' ? 'de' : 'en';
   return useMemo(() => {
     const courses = catalog.courses.map((c) => ({ id: c.id, name: c.name[lang] }));
-    const topics = catalog.topics.map((t) => ({ id: t.id, name: t.name[lang], courses: t.courses }));
+    // Topics and sets alphabetically, for every list and drop-down that offers them.
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, lang);
+    const topics = catalog.topics.map((t) => ({ id: t.id, name: t.name[lang], courses: t.courses })).sort(byName);
     const courseNames = new Map(courses.map((c) => [c.id, c.name]));
     const topicNames = new Map(topics.map((t) => [t.id, t.name]));
-    const sets = catalog.sets.map((st) => ({ id: st.id, name: st.name[lang] }));
+    const sets = catalog.sets.map((st) => ({ id: st.id, name: st.name[lang] })).sort(byName);
     const setNames = new Map(sets.map((st) => [st.id, st.name]));
     return {
       courses,

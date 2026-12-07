@@ -220,7 +220,7 @@ function WarmupEditor({ catalog, path, sha, published, source, draftKey, data: i
   const setMeta = (patch: Partial<WarmupMeta>) => setMetaState((m) => ({ ...m, ...patch }));
   const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((x) => x !== value));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
-  const allSets = newSet ? [...vocab.sets, { id: newSet.id, name: newSet.name.en }] : vocab.sets;
+  const allSets = newSet ? [...vocab.sets, { id: newSet.id, name: newSet.name.en }].sort((a, b) => a.name.localeCompare(b.name)) : vocab.sets;
   const dataset = allDatasets.find((d) => d.id === meta.dataset) ?? null;
   // SQL needs a database; Python reads any dataset's files.
   const datasets = allDatasets.filter((d) => meta.language === 'python' || d.kind === 'sqlite');

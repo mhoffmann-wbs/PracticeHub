@@ -306,7 +306,7 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
   const ownId = quiz && withId(quiz).meta.id;
   const originals = catalog.entries.filter((e) => e.type === 'quiz' && !e.translationOf && e.id !== ownId).sort((a, b) => a.title.localeCompare(b.title));
   const allTopics = [...vocab.topics, ...newTopics.map((tp) => ({ id: tp.id, name: tp.name.en, courses: tp.courses }))];
-  const allSets = newSet ? [...vocab.sets, { id: newSet.id, name: newSet.name.en }] : vocab.sets;
+  const allSets = newSet ? [...vocab.sets, { id: newSet.id, name: newSet.name.en }].sort((a, b) => a.name.localeCompare(b.name)) : vocab.sets;
 
   return (
     <>
