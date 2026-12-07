@@ -1,7 +1,7 @@
 ---
 id: uml-warmup-2
 title: "UML 2: K-means"
-courses: [data-analytics, data-science]
+courses: [data-science]
 topics: [machine-learning, unsupervised-learning, clustering]
 visibility: hidden
 authors: [mhoffmann-wbs]

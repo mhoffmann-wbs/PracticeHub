@@ -1,7 +1,7 @@
 ---
 id: uml-warmup-4
 title: "UML 4: PCA"
-courses: [data-analytics, data-science]
+courses: [data-science]
 topics: [machine-learning, unsupervised-learning, clustering, dimensionality-reduction, scaling]
 visibility: hidden
 authors: [mhoffmann-wbs]
