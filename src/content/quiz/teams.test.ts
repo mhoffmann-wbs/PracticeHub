@@ -45,6 +45,8 @@ describe('teams', () => {
     const game = applyQuestion('teams', EMPTY_GAME, single, { correct: ['b'] }, [{ uid: 'ada', answer: 'b' }, { uid: 'dan', answer: 'a' }], teams, teamOf);
     expect(game.scores).toEqual({ t1: TEAM_POINTS, t2: 0 });
     expect(Object.keys(game.rounds)).toEqual(['q1']);
+    // Applying the same question again doesn't count it twice.
+    expect(applyQuestion('teams', game, single, { correct: ['b'] }, [{ uid: 'ada', answer: 'b' }, { uid: 'dan', answer: 'a' }], teams, teamOf).scores).toEqual({ t1: TEAM_POINTS, t2: 0 });
     expect(applyQuestion('classic', EMPTY_GAME, single, { correct: ['b'] }, [], teams, teamOf)).toBe(EMPTY_GAME);
     expect(teamRanks({ t1: 1000, t2: 1000 }, defaultTeams(3))).toEqual({ t1: 1, t2: 1, t3: 3 });
   });

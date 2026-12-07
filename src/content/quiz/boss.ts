@@ -71,7 +71,8 @@ export function bossStep(
   answers: readonly { uid: string; correct: boolean; speed: number }[],
   speedPoints: boolean,
 ): BossState {
-  if (boss.result) return boss;
+  // Decided, or this question applied already (a second host window, a reload at the results).
+  if (boss.result || boss.rounds[questionId]) return boss;
   const dealt = { ...boss.dealt };
   let damage = 0;
   for (const a of answers) {

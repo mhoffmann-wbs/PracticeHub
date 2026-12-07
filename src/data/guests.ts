@@ -60,8 +60,8 @@ export const joinAsGuest = (codeInput: string, aliasInput: string) =>
   });
 
 /**
- * Leaving: deletes the guest's documents (live answers, timed attempts, guest document and
- * alias), this browser's practice data and the anonymous user.
+ * Leaving: deletes the guest's documents (live answers, questions, game moves and cards, timed
+ * attempts, guest document and alias), this browser's practice data and the anonymous user.
  */
 export const leaveAsGuest = () =>
   guarded(async () => {
@@ -77,26 +77,42 @@ export const leaveAsGuest = () =>
       for (const p of joined.docs) {
         const sessionId = p.ref.parent.parent?.id;
         if (!sessionId) continue;
-        const responses = await getDocs(query(collection(db, 'liveSessions', sessionId, 'responses'), where('uid', '==', uid)));
-        refs.push(...responses.docs.map((d) => d.ref), doc(db, 'liveSessions', sessionId, 'reactions', uid), doc(db, 'liveSessions', sessionId, 'scores', uid), p.ref);
+        refs.push(...(await liveDataOf(sessionId, uid)), p.ref);
       }
-      const attempts = await getDocs(query(collection(db, 'attempts'), where('uid', '==', uid)));
+      // A batch write holds at most 500 operations: the live data first, in parts.
+      const deleteAll = async (list: readonly DocumentReference[]) => {
+        for (let i = 0; i < list.length; i += 450) {
+          const batch = writeBatch(db);
+          list.slice(i, i + 450).forEach((ref) => batch.delete(ref));
+          await batch.commit();
+        }
+      };
+      await deleteAll(refs);
       // Timed attempts may go only together with the guest document (same batch write).
+      const attempts = await getDocs(query(collection(db, 'attempts'), where('uid', '==', uid)));
       const batch = writeBatch(db);
-      [...refs, ...attempts.docs.map((d) => d.ref)].slice(0, 450).forEach((ref) => batch.delete(ref));
+      attempts.docs.slice(0, 450).forEach((d) => batch.delete(d.ref));
       batch.delete(doc(db, 'batches', batchId, 'aliases', aliasKey(alias)));
       batch.delete(doc(db, 'batches', batchId, 'guests', uid));
-      await batch.commit().catch(async (err: unknown) => {
-        // Removed by the instructor already: the rest can still go.
+      // Refused when the instructor removed the guest already (their attempts went with it).
+      await batch.commit().catch((err: unknown) => {
         if ((err as { code?: string }).code !== 'permission-denied') throw err;
-        const rest = writeBatch(db);
-        refs.slice(0, 450).forEach((ref) => rest.delete(ref));
-        await rest.commit().catch(() => undefined);
       });
       clearGuestData(uid);
       await deleteUser(auth.currentUser!).catch(() => signOut(auth));
     });
   });
+
+/** A guest's or visitor's documents in a live session, except the participant document. */
+export async function liveDataOf(sessionId: string, uid: string): Promise<DocumentReference[]> {
+  const { db } = firebase();
+  const live = (name: string) => collection(db, 'liveSessions', sessionId, name);
+  const [responses, questions] = await Promise.all([
+    getDocs(query(live('responses'), where('uid', '==', uid))),
+    getDocs(query(live('qna'), where('authorUid', '==', uid))),
+  ]);
+  return [...responses.docs.map((d) => d.ref), ...questions.docs.map((d) => d.ref), ...['reactions', 'scores', 'moves', 'cards'].map((name) => doc(live(name), uid))];
+}
 
 /** This browser's data of a guest: which batch, practice progress and caches. */
 export function clearGuestData(uid: string) {

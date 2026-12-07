@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closesAt, freshNotices, nextAction, resultsVisible, type LiveSession } from './liveModel';
+import { closesAt, closesAtLocal, freshNotices, nextAction, noteServerTime, resetClockOffset, resultsVisible, type LiveSession } from './liveModel';
 
 const session = (over: Partial<LiveSession> = {}): LiveSession => ({
   id: 's1',
@@ -53,6 +53,23 @@ describe('session helpers', () => {
     expect(closesAt(at(1, 'open', { questionOpenedAt: 1000, questionTimeSec: 20 }))).toBe(21_000);
     expect(closesAt(at(0, 'open', { questionOpenedAt: 1000, questionTimeSec: null }))).toBeNull();
     expect(closesAt(at(1, 'closed', { questionOpenedAt: 1000, questionTimeSec: 20 }))).toBeNull();
+  });
+
+  it('turns the deadline into local time with the clock offset seen on question openings', () => {
+    resetClockOffset();
+    const open = at(1, 'open', { questionOpenedAt: 100_000, questionTimeSec: 20 });
+    expect(closesAtLocal(open)).toBe(120_000);
+    // This browser's clock runs 5 s ahead: the opening arrives at local 105,200 (200 ms delay).
+    noteServerTime(100_000, 105_200);
+    expect(closesAtLocal(open)).toBe(125_200);
+    // A later, tighter sample wins; a looser one (more delay) doesn't.
+    noteServerTime(200_000, 205_050);
+    noteServerTime(300_000, 306_000);
+    expect(closesAtLocal(open)).toBe(125_050);
+    // Hours off is a stale timestamp, not a clock.
+    noteServerTime(0, 10 * 3_600_000);
+    expect(closesAtLocal(open)).toBe(125_050);
+    resetClockOffset();
   });
 
   it('shows results to students as the settings say', () => {

@@ -209,7 +209,8 @@ export const joinBatch = (input: string) =>
     const batch = writeBatch(db);
     batch.set(doc(db, 'batches', batchId, 'members', uid), {
       uid,
-      displayName: session.profile?.displayName ?? session.user.displayName,
+      // The rules want 1–60 characters; a GitHub account may come without a name.
+      displayName: (session.profile?.displayName || session.user.displayName || session.user.email?.split('@')[0] || 'Student').slice(0, 60),
       code,
       joinedAt: serverTimestamp(),
     });

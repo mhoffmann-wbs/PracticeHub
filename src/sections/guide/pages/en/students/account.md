@@ -24,7 +24,7 @@ PracticeHub stores your profile, batch memberships, progress and quiz attempts. 
 
 If you joined as a guest, choose **Create an account** in the account menu. You keep your progress and your batch, and your quiz results so far move with you. If an account with your email already exists, you are offered to sign in and **Sign in and move my progress**. Afterwards, confirm your email address with the link we send.
 
-Guests have no profile page. **Leave guest access** deletes your alias, live answers, timed quiz submissions and the progress in this browser. See [Getting started](#/guide/students/start).
+Guests have no profile page. **Leave guest access** deletes your alias, live answers and questions, timed quiz submissions and the progress in this browser. See [Getting started](#/guide/students/start).
 
 ## Privacy
 

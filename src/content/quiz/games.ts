@@ -63,6 +63,8 @@ export function applyQuestion(
   if (!GAME_MODE_DEFS[mode].teams || q.type === 'info') return game;
   const round = scoreTeams(q, key, responses, teams, teamOf);
   const scores = { ...game.scores };
-  if (GAME_MODE_DEFS[mode].teamPoints) for (const team of teams) scores[team.id] = (scores[team.id] ?? 0) + (round[team.id]?.points ?? 0);
+  // Applied again (a second host window, a reload at the results): the question's earlier points are replaced, not added twice.
+  const before = game.rounds[q.id];
+  if (GAME_MODE_DEFS[mode].teamPoints) for (const team of teams) scores[team.id] = (scores[team.id] ?? 0) - (before?.[team.id]?.points ?? 0) + (round[team.id]?.points ?? 0);
   return { ...game, scores, rounds: { ...game.rounds, [q.id]: round } };
 }

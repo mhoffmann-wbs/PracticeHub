@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
 import { formatCountdown } from '../../catalog/assignmentText';
 import { isAnswerable } from '../../content/quiz/model';
-import { closesAt } from '../../data/liveModel';
+import { closesAtLocal } from '../../data/liveModel';
 import { Button } from '../../ui/Button';
 import { useConfirm } from '../../ui/Confirm';
 import { FormError } from '../../ui/Field';
@@ -33,7 +33,7 @@ function Controls({ ctx, actions }: { ctx: HostContext; actions: HostActions }) 
   const now = useNow(500);
   const label = useActionLabel(actions.next, s);
   const q = questionOf(ctx.item, s.questionId);
-  const deadline = closesAt(s);
+  const deadline = closesAtLocal(s);
 
   const session = useSession();
   const myName = session.status === 'signedIn' ? session.profile?.displayName || session.user.displayName : '';

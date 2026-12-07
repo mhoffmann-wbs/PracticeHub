@@ -120,7 +120,9 @@ service cloud.firestore {
 
         allow get: if isSelf(uid);
         allow create, update: if isAccountSelf(uid) && validReportLimit();
-        allow delete: if isSelf(uid);
+        // Only with the account (the profile goes in the same write): deleting the counter would
+        // start a new window.
+        allow delete: if isSelf(uid) && !existsAfter(/databases/$(database)/documents/users/$(uid));
       }
     }
 
@@ -665,7 +667,12 @@ service cloud.firestore {
 
         allow get, list: if isInstructor() || (signedIn() && resource.data.uid == request.auth.uid);
         allow create: if isParticipant() && validResponse();
-        allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || isHost();
+        // Students delete their answers when leaving (with the participant document) or deleting
+        // their account. The current question's answer only that way: deleting it and answering
+        // again would change an answer (and its bet) while the question is open or being scored.
+        allow delete: if isHost() || (signedIn() && resource.data.uid == request.auth.uid
+          && (!existsAfter(/databases/$(database)/documents/liveSessions/$(sessionId)/participants/$(request.auth.uid))
+            || !(session().phase in ['open', 'closed'] && session().questionId == resource.data.questionId)));
       }
 
       // What the host reveals per question: answer distribution, the right answer and the

@@ -13,7 +13,7 @@ import { isAnswerable, isScorable, quizItemSchema, type Answer, type ItemQuestio
 import { majority, teamRanks, type Team } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
-import { closesAt, REACTIONS, resultsVisible, type LiveSession } from '../../data/liveModel';
+import { closesAtLocal, REACTIONS, resultsVisible, toLocalTime, type LiveSession } from '../../data/liveModel';
 import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore, useTeamVotes } from '../../data/liveSessions';
 import { XP } from '../../data/gameModel';
 import { useMyAttempts } from '../../data/attempts';
@@ -328,13 +328,13 @@ function StudentQuestion({
   const { pending, error, run } = useAction();
   // Options keep the projector's order; ranking items start shuffled so the order is no hint.
   const order = useMemo(() => (question.type === 'rank' ? shuffled(question.items.map((i) => i.id)) : undefined), [question]);
-  const deadline = closesAt(s);
+  const deadline = closesAtLocal(s);
   const timeUp = s.phase !== 'open' || (deadline !== null && now >= deadline);
   const counter = t('quiz.counter', { n: s.questionIndex + 1, total: s.questionIds.length });
   const given = response?.answer ?? null;
   // Confidence bets: first the bet, then the options. Without a bet in the first third of the time, it's 1.
   const betting = !!s.settings.bets && isScorable(question);
-  const third = s.questionOpenedAt !== null && s.questionTimeSec !== null ? s.questionOpenedAt + (s.questionTimeSec * 1000) / 3 : null;
+  const third = s.questionOpenedAt !== null && s.questionTimeSec !== null ? toLocalTime(s.questionOpenedAt + (s.questionTimeSec * 1000) / 3) : null;
   const myBet = bet ?? (betting && third !== null && now >= third ? 1 : null);
 
   if (!isAnswerable(question)) return <QuestionView question={question} answer={undefined} label={counter} />;

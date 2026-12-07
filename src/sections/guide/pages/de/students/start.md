@@ -20,7 +20,7 @@ Kein Konto und keins gewünscht? Wähle auf der Anmeldeseite **Als Gast teilnehm
 
 Als Gast kannst du üben und an den Zeitquizzen und Live-Quizzen deines Batches teilnehmen und die Aufgaben deines Batches ansehen, aber nicht abgeben. Dein Lernfortschritt bleibt nur in diesem Browser: Er geht verloren, wenn du die Browserdaten löschst oder das Gerät wechselst. Auf unserem Server werden nur dein Alias, Live-Antworten und abgegebene Quizze mit Zeitlimit gespeichert. Profil, Problemmeldungen und das Abgeben von Aufgaben brauchen ein Konto.
 
-Du kannst jederzeit ein **Konto erstellen** und deinen Fortschritt behalten. Siehe [Dein Konto](#/guide/students/account). Um nicht mehr Gast zu sein, nutze **Gastzugang beenden** im Kontomenü; dabei werden dein Alias, deine Live-Antworten und dein Fortschritt in diesem Browser gelöscht.
+Du kannst jederzeit ein **Konto erstellen** und deinen Fortschritt behalten. Siehe [Dein Konto](#/guide/students/account). Um nicht mehr Gast zu sein, nutze **Gastzugang beenden** im Kontomenü; dabei werden dein Alias, deine Live-Antworten und Fragen und dein Fortschritt in diesem Browser gelöscht.
 
 ## Zurechtfinden
 

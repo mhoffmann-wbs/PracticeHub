@@ -76,9 +76,36 @@ export const freshNotices = (notices: readonly LiveNotice[] | undefined, now: nu
 
 export const REACTIONS = ['👍', '👏', '😂', '😮', '🤔', '❤️'] as const;
 
-/** When the open question stops taking answers (null: no timer). */
+/** When the open question stops taking answers, in server time (null: no timer). */
 export function closesAt(s: LiveSession): number | null {
   return s.phase === 'open' && s.questionOpenedAt !== null && s.questionTimeSec !== null ? s.questionOpenedAt + s.questionTimeSec * 1000 : null;
+}
+
+// Server time minus this browser's clock. A server timestamp that has just changed arrives after
+// it was set, so `server − arrival` is a lower bound of the offset, accurate to the network delay;
+// the largest bound seen is kept. 0 until there is one (the clocks are taken as equal).
+let clockOffset: number | undefined;
+
+/** Notes a server timestamp that was set just now (a question opening), seen at local time `arrivedAt`. */
+export function noteServerTime(serverMs: number, arrivedAt: number): void {
+  const bound = serverMs - arrivedAt;
+  // A sample hours off is a stale timestamp, not a clock.
+  if (Math.abs(bound) > 3_600_000) return;
+  if (clockOffset === undefined || bound > clockOffset) clockOffset = bound;
+}
+
+/** A server time on this browser's clock. */
+export const toLocalTime = (serverMs: number) => serverMs - (clockOffset ?? 0);
+
+/** closesAt on this browser's clock: what timers and countdowns compare with Date.now(). */
+export function closesAtLocal(s: LiveSession): number | null {
+  const at = closesAt(s);
+  return at === null ? null : toLocalTime(at);
+}
+
+/** For tests. */
+export function resetClockOffset(): void {
+  clockOffset = undefined;
 }
 
 /** Whether results of the current question (or all, at the end) are visible to students. */

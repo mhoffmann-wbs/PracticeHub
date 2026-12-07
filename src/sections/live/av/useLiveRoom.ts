@@ -10,6 +10,22 @@ export function useEmitterValue<E extends object, K extends keyof E, T>(emitter:
   return useSyncExternalStore(subscribe, read);
 }
 
+/**
+ * Counts the times the page came back from the back/forward cache. Rooms are left on `pagehide`
+ * (peers see us go at once), so a restored page must open them again.
+ */
+function useRestores(): number {
+  const [restores, setRestores] = useState(0);
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setRestores((n) => n + 1);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+  return restores;
+}
+
 export type RoomState = { status: 'connecting' } | { status: 'failed' } | { status: 'ready'; room: LiveRoom };
 
 /**
@@ -20,7 +36,8 @@ export type RoomState = { status: 'connecting' } | { status: 'failed' } | { stat
 export function useLiveRoom(s: LiveSession, me: LiveRoomMe): RoomState {
   const [state, setState] = useState<{ key: string; value: RoomState } | null>(null);
   const active = s.phase !== 'ended';
-  const key = `${s.id}|${s.avSecret}|${me.name}|${me.host}`;
+  const restores = useRestores();
+  const key = `${s.id}|${s.avSecret}|${me.name}|${me.host}|${restores}`;
   const { name, host } = me;
   // The latest hosts are applied below; joining doesn't wait for them.
   const [initialHosts] = useState(s.avHosts);
@@ -73,7 +90,8 @@ export function useTeamRoom(s: LiveSession, teamId: string | undefined, me: Live
   const [state, setState] = useState<{ key: string; room: LiveRoom } | null>(null);
   const active = s.phase !== 'ended';
   const { name, host } = me;
-  const key = `${s.id}|${teamId}|${secret}|${name}|${host}`;
+  const restores = useRestores();
+  const key = `${s.id}|${teamId}|${secret}|${name}|${host}|${restores}`;
   const [initialHosts] = useState(s.avHosts);
 
   useEffect(() => {

@@ -228,6 +228,25 @@ describe('live responses', () => {
     await assertSucceeds(getDocs(query(collection(as('ada'), `${S}/responses`), where('uid', '==', 'ada'))));
     await assertFails(getDocs(collection(as('ada'), `${S}/responses`)));
     await assertSucceeds(getDocs(query(collection(host(), `${S}/responses`), where('questionId', '==', 'q-1'))));
+  });
+
+  it('the current answer can’t be deleted to answer again, only when leaving', async () => {
+    await seed(openQuestion(5));
+    await setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada'));
+    await assertFails(deleteDoc(doc(as('ada'), `${S}/responses/q-1_ada`)));
+    await seed({ ...openQuestion(5), phase: 'closed' });
+    await assertFails(deleteDoc(doc(as('ada'), `${S}/responses/q-1_ada`)));
+    const db = as('ada');
+    const leave = writeBatch(db);
+    leave.delete(doc(db, `${S}/responses/q-1_ada`));
+    leave.delete(doc(db, `${S}/participants/ada`));
+    await assertSucceeds(leave.commit());
+  });
+
+  it('earlier answers can be deleted', async () => {
+    await seed(openQuestion(5));
+    await setDoc(doc(as('ada'), `${S}/responses/q-1_ada`), response('ada'));
+    await seed({ ...openQuestion(5), phase: 'revealed' });
     await assertSucceeds(deleteDoc(doc(as('ada'), `${S}/responses/q-1_ada`)));
   });
 });

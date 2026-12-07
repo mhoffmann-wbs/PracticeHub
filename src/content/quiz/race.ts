@@ -49,6 +49,8 @@ export const ropeOf = (race: RaceState, teams: readonly Team[]) => (race.positio
 
 /** The race after a question; a team that crossed the line (or pulled the knot over) wins. */
 export function raceStep(race: RaceState, questionId: string, gains: Readonly<Record<string, number>>, teams: readonly Team[]): RaceState {
+  // Applied already (a second host window, a reload at the results): the teams don't move twice.
+  if (race.gains[questionId]) return race;
   const positions = { ...race.positions };
   for (const t of teams) positions[t.id] = (positions[t.id] ?? 0) + (gains[t.id] ?? 0);
   const next = { ...race, positions, gains: { ...race.gains, [questionId]: { ...gains } } };

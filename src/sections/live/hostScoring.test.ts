@@ -5,7 +5,7 @@ import { splitQuiz } from '../../content/quiz/split';
 import type { LiveSession } from '../../data/liveModel';
 import type { LiveResponseDoc, Participant } from '../../data/schemas';
 import { SAMPLE } from '../../test/quizSample';
-import { currentTeamVotes, gameAfterQuestion, liveAttempts, scoreCurrentQuestion, timeFor } from './hostScoring';
+import { currentTeamVotes, gameAfterQuestion, liveAttempts, scoreCurrentQuestion, timeFor, withPresentTeams } from './hostScoring';
 
 const { item, key } = splitQuiz(parseQuiz(SAMPLE, 'quizzes/x.md').quiz!, 'en');
 const session = (over: Partial<LiveSession> = {}): LiveSession => ({
@@ -152,5 +152,13 @@ describe('boss fight', () => {
     expect(game.boss).toMatchObject({ monster: 'gremlin', maxHp: 190, hp: 0, result: 'won', dealt: { ada: 100, bob: 100 } });
     const attempt = liveAttempts(item, key, s, participants, responses, {}, game).find((a) => a.uid === 'ada');
     expect(attempt?.game).toEqual({ mode: 'boss', team: 'class', teamName: '', teamRank: 1, teamPoints: 100, won: true });
+  });
+});
+
+describe('withPresentTeams', () => {
+  it('leaves out of the teams whoever is no longer in the session', () => {
+    const s = session({ teams: [{ id: 'red', name: 'Red', color: 'orange' }], teamOf: { ada: 'red', bob: 'red', gone: 'red' } });
+    expect(withPresentTeams(s, participants).teamOf).toEqual({ ada: 'red', bob: 'red' });
+    expect(withPresentTeams(session(), participants)).toEqual(session());
   });
 });

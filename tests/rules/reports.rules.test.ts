@@ -127,7 +127,17 @@ describe('reports', () => {
     await assertFails(deleteDoc(doc(as(OTHER), 'reports/r1')));
     await assertSucceeds(deleteDoc(doc(as(STUDENT), 'reports/r1')));
     await assertSucceeds(deleteDoc(doc(instructor(), 'reports/r2')));
-    await assertSucceeds(deleteDoc(doc(as(STUDENT), 'users/ada/limits/reports')));
+  });
+
+  it('the counter goes only with the account, so it can’t be reset', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'users/ada'), { displayName: 'Ada' }));
+    await send(as(STUDENT), 'ada', 'r1', first);
+    await assertFails(deleteDoc(doc(as(STUDENT), 'users/ada/limits/reports')));
+    const db = as(STUDENT);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'users/ada/limits/reports'));
+    batch.delete(doc(db, 'users/ada'));
+    await assertSucceeds(batch.commit());
   });
 });
 

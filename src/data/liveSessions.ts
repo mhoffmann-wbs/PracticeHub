@@ -31,7 +31,7 @@ import type { NewAttempt } from './attempts';
 import { AppError, guarded } from './errors';
 import { firebase } from './firebase';
 import { useLive, type Live } from './live';
-import type { LiveSession, LiveSettings } from './liveModel';
+import { noteServerTime, type LiveSession, type LiveSettings } from './liveModel';
 import {
   liveResponseSchema,
   liveResultSchema,
@@ -431,7 +431,24 @@ export const upvoteQuestion = (sessionId: string, questionId: string) =>
 
 export function useLiveSession(id: string, enabled = true, retries = 0): Live<LiveSession | null> {
   return useLive<LiveSession | null>(
-    enabled ? (next, fail) => onSnapshot(sessionRef(id), (snap) => next(snap.exists() ? (parseLiveSession(snap.id, data(snap)) ?? null) : null), fail) : undefined,
+    enabled
+      ? (next, fail) => {
+          // A question opening that this listener sees happen tells how this browser's clock
+          // differs from the server's (not the first snapshot: its question may be old).
+          let lastOpened: number | null | undefined;
+          return onSnapshot(
+            sessionRef(id),
+            (snap) => {
+              const session = snap.exists() ? (parseLiveSession(snap.id, data(snap)) ?? null) : null;
+              const opened = session?.questionOpenedAt ?? null;
+              if (lastOpened !== undefined && opened !== null && opened !== lastOpened && !snap.metadata.hasPendingWrites && !snap.metadata.fromCache) noteServerTime(opened, Date.now());
+              if (!snap.metadata.hasPendingWrites) lastOpened = opened;
+              next(session);
+            },
+            fail,
+          );
+        }
+      : undefined,
     [id, enabled],
     retries,
   );

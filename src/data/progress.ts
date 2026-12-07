@@ -132,53 +132,62 @@ async function writeProgress(uid: string, key: string, type: string, change: Pro
     ...(change.maxScore !== undefined ? { maxScore: change.maxScore } : {}),
   };
 
-  const batch = writeBatch(db);
-  if (exists) {
-    batch.set(
-      itemRef,
-      {
-        ...fields,
+  // Whether the item exists is a guess when offline (the read fails or comes from an empty
+  // cache): if the server refuses the write, the other kind goes through. The batch is atomic,
+  // so nothing is counted twice.
+  const send = (asExisting: boolean) => {
+    const batch = writeBatch(db);
+    if (asExisting) {
+      batch.set(
+        itemRef,
+        {
+          ...fields,
+          lastActiveAt: serverTimestamp(),
+          ...(completedAt !== undefined ? { completedAt } : {}),
+          ...(addTime ? { timeSpentSec: increment(addTime) } : {}),
+          ...(change.details ? { details: change.details } : {}),
+        },
+        { merge: true },
+      );
+    } else {
+      batch.set(itemRef, {
+        contentKey: key,
+        type,
+        openedAt: serverTimestamp(),
         lastActiveAt: serverTimestamp(),
-        ...(completedAt !== undefined ? { completedAt } : {}),
-        ...(addTime ? { timeSpentSec: increment(addTime) } : {}),
-        ...(change.details ? { details: change.details } : {}),
+        completedAt: completedAt ?? null,
+        percent: 0,
+        timeSpentSec: Math.min(addTime, 3600),
+        details: change.details ?? {},
+        ...fields,
+      });
+    }
+    batch.set(
+      doc(db, 'summaries', uid),
+      {
+        items: {
+          [key]: {
+            type,
+            ...fields,
+            ...(change.completed !== undefined ? { completed: change.completed } : {}),
+            ...(!asExisting && change.completed === undefined ? { completed: false, percent: fields.percent ?? 0 } : {}),
+            ...(change.nextDueAt !== undefined ? { nextDueAt: change.nextDueAt } : {}),
+            timeSpentSec: increment(addTime),
+            lastActiveAt: serverTimestamp(),
+          },
+        },
+        lastActiveAt: serverTimestamp(),
+        totalTimeSec: increment(addTime),
+        ...(game ? { game } : {}),
       },
       { merge: true },
     );
-  } else {
-    batch.set(itemRef, {
-      contentKey: key,
-      type,
-      openedAt: serverTimestamp(),
-      lastActiveAt: serverTimestamp(),
-      completedAt: completedAt ?? null,
-      percent: 0,
-      timeSpentSec: Math.min(addTime, 3600),
-      details: change.details ?? {},
-      ...fields,
-    });
-  }
-  batch.set(
-    doc(db, 'summaries', uid),
-    {
-      items: {
-        [key]: {
-          type,
-          ...fields,
-          ...(change.completed !== undefined ? { completed: change.completed } : {}),
-          ...(!exists && change.completed === undefined ? { completed: false, percent: fields.percent ?? 0 } : {}),
-          ...(change.nextDueAt !== undefined ? { nextDueAt: change.nextDueAt } : {}),
-          timeSpentSec: increment(addTime),
-          lastActiveAt: serverTimestamp(),
-        },
-      },
-      lastActiveAt: serverTimestamp(),
-      totalTimeSec: increment(addTime),
-      ...(game ? { game } : {}),
-    },
-    { merge: true },
-  );
-  await batch.commit();
+    return batch.commit();
+  };
+  await send(exists).catch((err: unknown) => {
+    if ((err as { code?: string }).code !== 'permission-denied') throw err;
+    return send(!exists);
+  });
   knownItems.add(`${uid}/${key}`);
 }
 
@@ -217,12 +226,16 @@ export async function forgetProgress(uid: string, keys: readonly string[]) {
   const present = keys.filter((key) => key in summary.items);
   if (!present.length) return;
   const { db } = firebase();
-  const batch = writeBatch(db);
-  for (const key of present) batch.delete(doc(db, 'progress', uid, 'items', key));
-  const [first, ...rest] = present.map((key) => new FieldPath('items', key));
-  batch.update(doc(db, 'summaries', uid), first!, deleteField(), ...rest.flatMap((path) => [path, deleteField()]));
-  await batch.commit();
-  present.forEach((key) => knownItems.delete(`${uid}/${key}`));
+  // A batch write holds at most 500 operations: the items with their summary entries in parts.
+  for (let i = 0; i < present.length; i += 400) {
+    const part = present.slice(i, i + 400);
+    const batch = writeBatch(db);
+    for (const key of part) batch.delete(doc(db, 'progress', uid, 'items', key));
+    const [first, ...rest] = part.map((key) => new FieldPath('items', key));
+    batch.update(doc(db, 'summaries', uid), first!, deleteField(), ...rest.flatMap((path) => [path, deleteField()]));
+    await batch.commit();
+    part.forEach((key) => knownItems.delete(`${uid}/${key}`));
+  }
 }
 
 /** Stores badges as earned (summaries/{uid}.game.badges), with the time they were first seen. */

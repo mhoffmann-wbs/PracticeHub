@@ -18,6 +18,16 @@ export const questionOf = (item: QuizItem, id: string | null): ItemQuestion | un
 /** A question's time limit: its own, or the session's; info slides have none. */
 export const timeFor = (q: ItemQuestion | undefined, s: LiveSession): number | null => (!q || q.type === 'info' ? null : (q.time ?? s.settings.timePerQuestion));
 
+/**
+ * The session with only present players in teams: someone who left or was removed mustn't count
+ * as a team member who didn't answer (team votes, the race). `teamOf` itself stays as it is.
+ */
+export const withPresentTeams = (s: LiveSession, participants: readonly Participant[]): LiveSession => {
+  if (!s.teams.length) return s;
+  const present = new Set(participants.map((p) => p.uid));
+  return { ...s, teamOf: Object.fromEntries(Object.entries(s.teamOf).filter(([uid]) => present.has(uid))) };
+};
+
 const players = (participants: readonly Participant[]) => Object.fromEntries(participants.map((p) => [p.uid, { name: p.displayName, anonymous: p.anonymous, guest: p.guest }]));
 
 /** Scores the session's current question and updates everyone's totals, ranks and the leaderboard. */

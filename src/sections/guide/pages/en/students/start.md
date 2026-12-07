@@ -20,7 +20,7 @@ No account and don't want one? Choose **Join as a guest** on the sign-in page. E
 
 As a guest you can practise and take part in your batch's timed and live quizzes, and you can see your batch's assignments, but you can't hand them in. Your practice progress stays in this browser only: it is lost if you clear the browser's data or switch devices. Only your alias, live answers and submitted timed quizzes are stored on our server. Profile, problem reports and handing in assignments need an account.
 
-You can **Create an account** at any time and keep your progress. See [Your account](#/guide/students/account). To stop being a guest, use **Leave guest access** in the account menu; that deletes your alias, your live answers and your progress in this browser.
+You can **Create an account** at any time and keep your progress. See [Your account](#/guide/students/account). To stop being a guest, use **Leave guest access** in the account menu; that deletes your alias, your live answers and questions and your progress in this browser.
 
 ## Finding your way around
 

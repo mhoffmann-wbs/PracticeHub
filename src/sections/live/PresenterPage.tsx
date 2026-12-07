@@ -9,7 +9,7 @@ import { usesTeams } from '../../content/quiz/games';
 import { leaderboard, rankings } from '../../content/quiz/live';
 import { teamRanks } from '../../content/quiz/teams';
 import { isAnswerable, type ItemQuestion } from '../../content/quiz/model';
-import { closesAt } from '../../data/liveModel';
+import { closesAtLocal } from '../../data/liveModel';
 import { useSession } from '../../data/session';
 import { Button } from '../../ui/Button';
 import { useConfirm } from '../../ui/Confirm';
@@ -73,7 +73,7 @@ function Presenter({ ctx, actions }: { ctx: HostContext; actions: HostActions })
   const label = useActionLabel(actions.next, s);
   const teams = usesTeams(s.settings.game?.mode) && s.teams.length > 0;
   useSoundOn(sounds, `${s.phase}|${s.questionId}`, s.phase === 'open' ? 'start' : s.phase === 'revealed' ? 'reveal' : s.phase === 'final' ? 'win' : null);
-  useCountdownSounds(sounds, closesAt(s));
+  useCountdownSounds(sounds, closesAtLocal(s));
   const confirm = useConfirm();
   const end = async () => {
     if (await confirm(t('live.confirmEnd'), { confirmLabel: t('ui.end'), danger: true })) actions.end();
@@ -222,7 +222,7 @@ function QuestionStage({ ctx, question, look }: { ctx: HostContext; question: It
   const { t } = useTranslation();
   const { session: s } = ctx;
   const now = useNow(250);
-  const deadline = closesAt(s);
+  const deadline = closesAtLocal(s);
   const result = ctx.results[question.id];
   const revealed = s.phase === 'revealed' && result;
   const board = s.settings.leaderboard && result?.leaderboard;

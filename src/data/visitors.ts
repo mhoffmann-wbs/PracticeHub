@@ -1,9 +1,10 @@
 import { deleteUser, signInAnonymously, signOut } from 'firebase/auth';
-import { collection, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc, writeBatch } from 'firebase/firestore';
 import { removeStored, writeStored } from '../lib/storage';
 import { AppError, guarded, toAppError } from './errors';
 import { firebase } from './firebase';
 import { isValidAlias, normalizeAlias } from './guestModel';
+import { liveDataOf } from './guests';
 import { currentSession } from './session';
 import { duringVisitorJoin, visitorKey, watchVisitor, withoutSessionListeners } from './sessionFirebase';
 
@@ -50,7 +51,7 @@ export const joinAsVisitor = (sessionId: string, aliasInput: string) =>
     });
   });
 
-/** Leaving: deletes the visitor's participant document, answers and reaction, and the anonymous user. */
+/** Leaving: deletes the visitor's participant document, answers, questions, reaction, game move and card, and the anonymous user. */
 export const leaveAsVisitor = () =>
   guarded(async () => {
     const session = currentSession();
@@ -59,11 +60,9 @@ export const leaveAsVisitor = () =>
     const { uid } = session.user;
     const { sessionId } = session.visitor;
     await withoutSessionListeners(async () => {
-      const live = (name: string) => collection(db, 'liveSessions', sessionId, name);
-      const responses = await getDocs(query(live('responses'), where('uid', '==', uid))).catch(() => undefined);
+      const refs = await liveDataOf(sessionId, uid).catch(() => []);
       const batch = writeBatch(db);
-      responses?.docs.forEach((d) => batch.delete(d.ref));
-      for (const name of ['reactions', 'scores', 'participants']) batch.delete(doc(live(name), uid));
+      [...refs.slice(0, 450), doc(db, 'liveSessions', sessionId, 'participants', uid)].forEach((ref) => batch.delete(ref));
       // Removed by the host, or the session deleted already: nothing of it is left to delete.
       await batch.commit().catch(() => undefined);
       removeStored((key) => key.includes(uid));

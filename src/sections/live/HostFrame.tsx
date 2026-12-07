@@ -12,7 +12,7 @@ import { usesTeams, type CardSize, type GameState } from '../../content/quiz/gam
 import { isAnswerable, quizItemSchema, type QuizItem, type QuizKey } from '../../content/quiz/model';
 import { defaultTeams, placeLatecomers, shuffleTeams } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
-import { closesAt, nextAction, type HostAction, type LiveSession } from '../../data/liveModel';
+import { closesAtLocal, nextAction, type HostAction, type LiveSession } from '../../data/liveModel';
 import {
   closeQuestion,
   endLiveSession,
@@ -46,7 +46,7 @@ import { useAction } from '../../ui/useAction';
 import { groupKeyLoader } from '../quizzes/sources';
 import { applyMoves, boardNextAction, withBoard } from './boardHost';
 import { bingoPool, markQuestion, newCards, tapsAsAnswers, type Card } from './bingoHost';
-import { currentTeamVotes, gameAfterQuestion, liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
+import { currentTeamVotes, gameAfterQuestion, liveAttempts, questionOf, scoreCurrentQuestion, timeFor, withPresentTeams } from './hostScoring';
 import { QuizMissing } from './parts';
 
 export interface HostContext {
@@ -208,7 +208,7 @@ function useHostActions(ctx: HostContext): HostActions {
       void writeCards(at, marked.cards).catch(() => undefined);
       return { ...at.game, bingo: marked.bingo };
     }
-    return gameAfterQuestion(item, key, at, bingoGame ? tapsAsAnswers(item, key, cards, tapped) : tapped, participants.length);
+    return gameAfterQuestion(item, key, withPresentTeams(at, participants), bingoGame ? tapsAsAnswers(item, key, cards, tapped) : tapped, participants.length);
   };
   /** Publishes a closed question's results (board: and settles the tile or the final). */
   const reveal = async (at: LiveSession, tapped: LiveResponseDoc[]) => {
@@ -300,7 +300,7 @@ function useHostActions(ctx: HostContext): HostActions {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unplacedKey]);
 
-  const votes = s.phase === 'open' && teamGame ? currentTeamVotes(item, s, responses) : {};
+  const votes = s.phase === 'open' && teamGame ? currentTeamVotes(item, withPresentTeams(s, participants), responses) : {};
   const votesKey = teamGame && s.phase === 'open' && s.questionId ? `${s.questionId}|${JSON.stringify(votes)}` : '';
   const lastVotes = useRef('');
   useEffect(() => {
@@ -359,7 +359,7 @@ function useHostActions(ctx: HostContext): HostActions {
   useEffect(() => {
     latest.current = perform;
   });
-  const deadline = closesAt(s);
+  const deadline = closesAtLocal(s);
   useEffect(() => {
     if (deadline === null) return;
     const id = window.setTimeout(() => latest.current({ kind: 'close' }), Math.max(0, deadline - Date.now()));

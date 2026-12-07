@@ -24,7 +24,7 @@ PracticeHub speichert dein Profil, deine Batch-Mitgliedschaften, deinen Fortschr
 
 Bist du als Gast beigetreten, wähle im Kontomenü **Konto erstellen**. Du behältst deinen Fortschritt und deinen Batch, und deine bisherigen Quiz-Ergebnisse ziehen mit um. Gibt es für deine E-Mail-Adresse schon ein Konto, kannst du dich damit anmelden und mit **Anmelden und Fortschritt übertragen** alles dorthin bringen. Bestätige danach deine E-Mail-Adresse über den Link, den wir dir schicken.
 
-Gäste haben keine Profilseite. **Gastzugang beenden** löscht deinen Alias, deine Live-Antworten, abgegebene Quizze mit Zeitlimit und den Fortschritt in diesem Browser. Siehe [Erste Schritte](#/guide/students/start).
+Gäste haben keine Profilseite. **Gastzugang beenden** löscht deinen Alias, deine Live-Antworten und Fragen, abgegebene Quizze mit Zeitlimit und den Fortschritt in diesem Browser. Siehe [Erste Schritte](#/guide/students/start).
 
 ## Datenschutz
 
