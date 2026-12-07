@@ -15,6 +15,8 @@ Ein Live-Quiz macht aus jedem Quiz mit Live-Modus eine Unterrichtssession: Du ze
 
 Drücke auf **Lobby öffnen**. Teilnehmende der gewählten Batches sehen das Banner und machen mit einem Klick mit. Die Lobby in der Präsentationsansicht zeigt außerdem einen QR-Code: Wer ihn scannt (oder den Link auf der **Steuerungsseite** öffnet), landet direkt in der Session, nach der Anmeldung, falls nötig. Die Lobby zeigt, wer da ist. Die Einstellungen sind nach dem Start fest.
 
+Hat das Quiz Übersetzungen, wählen Teilnehmende die Sprache der Fragen auf ihrem Gerät; die Präsentationsansicht zeigt die Fassung, die du gestartet hast. Antworten zählen in jeder Sprache gleich, und Textantworten werden in jeder der Sprachen akzeptiert. Beim Bingo spielen alle in deiner Sprache, weil die Karten die Antworten deiner Fassung zeigen.
+
 ## Die Präsentationsansicht
 
 Beim Start einer Session öffnet sich die **Präsentationsansicht**, und mehr brauchst du nicht: Sie zeigt die große Frage, den Countdown, wie viele geantwortet haben, die Ergebnisse, die Bestenliste, schwebende Reaktionen und die Fragen, und sie hat alle Knöpfe, um das Quiz zu leiten. Tastatur: Leertaste oder Pfeil nach rechts für den nächsten Schritt, + für mehr Zeit, Q für Fragen und F für Vollbild (im Vollbild nur die Bühne, ohne Chatbereich).

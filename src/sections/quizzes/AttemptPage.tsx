@@ -23,7 +23,7 @@ import { calibration } from '../../content/quiz/live';
 import { CalibrationLine } from './Calibration';
 import { attemptReleased } from './AttemptList';
 import { QuizHeader } from './QuizHeader';
-import { catalogKeyLoader } from './sources';
+import { groupKeyLoader } from './sources';
 import { quizImages } from './images';
 import styles from './Quizzes.module.css';
 
@@ -53,7 +53,7 @@ function AttemptView({ catalog, attemptId }: { catalog: Catalog; attemptId: stri
       }
       if (!attempt || !entry) return !cancelled && setState({ status: 'missing' });
       const item = quizItemSchema.parse(await fetchJson(`${contentUrl(`quiz/${entry.id}.json`)}?v=${catalog.version}`));
-      const key = await catalogKeyLoader(entry.id, catalog.version)();
+      const key = await groupKeyLoader(catalog, entry)();
       const answered = new Set(Object.keys(attempt.results));
       if (!cancelled) setState({ status: 'ready', attempt, key, item: { ...item, questions: item.questions.filter((q) => answered.has(q.id)) } });
     })().catch(() => !cancelled && setState({ status: 'missing' }));

@@ -63,10 +63,11 @@ export const dueOf = (a: Assignment): number | null => (a.kind === 'timed' ? a.c
 /**
  * The assignment that matters most for one item (a student may get it from several batches):
  * an open timed quiz, then an upcoming one, then the latest closed one, then a share with the
- * earliest due date.
+ * earliest due date. Several keys: the item's language versions (step 38).
  */
-export function primaryAssignment(assignments: readonly Assignment[], contentKey: string, now: number): Assignment | undefined {
-  const mine = assignments.filter((a) => a.contentKey === contentKey);
+export function primaryAssignment(assignments: readonly Assignment[], contentKey: string | readonly string[], now: number): Assignment | undefined {
+  const keys = typeof contentKey === 'string' ? [contentKey] : contentKey;
+  const mine = assignments.filter((a) => keys.includes(a.contentKey));
   const timed = mine.filter((a): a is TimedAssignment => a.kind === 'timed');
   const by = (status: TimedStatus) => timed.filter((a) => timedStatus(a, now) === status);
   const open = by('open').sort((a, b) => a.closesAt - b.closesAt)[0];

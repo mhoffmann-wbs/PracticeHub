@@ -42,7 +42,7 @@ import { MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { quizImages } from '../quizzes/images';
 import { useAction } from '../../ui/useAction';
-import { catalogKeyLoader } from '../quizzes/sources';
+import { groupKeyLoader } from '../quizzes/sources';
 import { applyMoves, boardNextAction, withBoard } from './boardHost';
 import { bingoPool, markQuestion, newCards, tapsAsAnswers, type Card } from './bingoHost';
 import { currentTeamVotes, gameAfterQuestion, liveAttempts, questionOf, scoreCurrentQuestion, timeFor } from './hostScoring';
@@ -129,8 +129,8 @@ function ItemLoader({ catalog, entry, session, render }: { catalog: Catalog; ent
   const item = useContentItem(catalog, entry, quizItemSchema);
   const [key, setKey] = useState<QuizKey | 'error'>();
   useEffect(() => {
-    catalogKeyLoader(entry.id, catalog.version)().then(setKey, () => setKey('error'));
-  }, [entry.id, catalog.version]);
+    groupKeyLoader(catalog, entry)().then(setKey, () => setKey('error'));
+  }, [catalog, entry]);
   const participants = useParticipants(session.id);
   const responses = useResponses(session.id, session.questionId);
   const scores = useScores(session.id);

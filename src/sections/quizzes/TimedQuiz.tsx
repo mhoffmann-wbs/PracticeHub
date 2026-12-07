@@ -16,12 +16,12 @@ import { useNow } from '../../ui/useNow';
 import { AttemptList } from './AttemptList';
 import { Play, Review, subset } from './player/QuizRunner';
 import { loadAttemptState, newAttemptState, saveAttemptState, type AttemptState, type LoadedQuiz } from './player/session';
-import { catalogKeyLoader } from './sources';
 import styles from './Quizzes.module.css';
 
 export interface TimedQuizProps {
+  /** The quiz in the language played; its ids are those of the shared version (step 38). */
   item: QuizItem;
-  version: string;
+  loadKey: () => Promise<QuizKey>;
   assignment: TimedAssignment;
   header: ReactNode;
   /** Marks the quiz done in the student's progress. */
@@ -39,18 +39,18 @@ type Phase =
  * A quiz shared with the batch as a timed quiz: countdown before it opens, a timer once started,
  * automatic submission at time-out, and results only when the assignment releases them.
  */
-export function TimedQuiz({ item, version, assignment, header, onDone }: TimedQuizProps) {
+export function TimedQuiz({ item, loadKey, assignment, header, onDone }: TimedQuizProps) {
   const { t, i18n } = useTranslation();
   const session = useSession();
   const now = useNow();
   // Its own saved attempt, apart from self-paced practice of the same quiz.
   const quiz: LoadedQuiz = useMemo(
-    () => ({ contentKey: `timed:${assignment.id}`, kind: 'catalog', item, loadKey: catalogKeyLoader(item.id, version) }),
-    [assignment.id, item, version],
+    () => ({ contentKey: `timed:${assignment.id}`, kind: 'catalog', item, loadKey }),
+    [assignment.id, item, loadKey],
   );
   const [phase, setPhase] = useState<Phase>({ name: 'info' });
   const saved = useMemo(() => (phase.name === 'info' ? loadAttemptState(quiz) : undefined), [phase, quiz]);
-  const { attempts } = useMyAttempts(item.key);
+  const { attempts } = useMyAttempts(assignment.contentKey);
   const mine = attempts.filter((a) => a.assignmentId === assignment.id && a.batchId === assignment.batchId);
   const status = timedStatus(assignment, now);
   const used = assignment.singleAttempt && mine.length > 0;
@@ -63,7 +63,7 @@ export function TimedQuiz({ item, version, assignment, header, onDone }: TimedQu
     const result = scoreQuiz(played, key, answers);
     try {
       await saveTimedAttempt(assignment, {
-        contentKey: item.key,
+        contentKey: assignment.contentKey,
         title: item.title,
         startedAt: new Date(state.startedAt),
         answers: state.answers,

@@ -428,6 +428,7 @@
     "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "quiz": {
+    "language": "Language of the questions",
     "tab": {
       "library": "Library",
       "mine": "My quizzes",

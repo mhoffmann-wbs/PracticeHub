@@ -101,6 +101,55 @@ test('a live quiz with a host and two students: answers, results, leaderboard an
   await bob.close();
 });
 
+test('each student plays in their language: answers in German and English count as one quiz', async ({ page: host, browser }) => {
+  const batch = await newBatch('livelang');
+  const stamp = Date.now() % 1e6;
+  const names = { ada: `Ada ${stamp}`, bob: `Bob ${stamp}` };
+  const ada = await browser.newPage();
+  const bob = await browser.newPage();
+  await signUp(ada, uniqueEmail('lang-ada'), names.ada, batch.code);
+  await signUp(bob, uniqueEmail('lang-bob'), names.bob, batch.code);
+
+  await signIn(host, SEED.instructor.email, `./#/quizzes/${QUIZ.id}`);
+  await host.getByRole('button', { name: 'Start live session' }).click();
+  const dialog = host.getByRole('dialog', { name: 'Start a live session' });
+  await dialog.getByRole('checkbox', { name: batch.name }).check();
+  await dialog.getByRole('checkbox', { name: /Speed points/ }).uncheck();
+  await dialog.getByLabel('Seconds per question').fill('120');
+  await dialog.getByRole('button', { name: 'Open the lobby' }).click();
+  await expect(host).toHaveURL(/#\/live\/[^/]+\/present$/);
+
+  for (const student of [ada, bob]) {
+    await student.goto('./#/');
+    await student.getByRole('status').filter({ hasText: 'Live now:' }).getByRole('link', { name: 'Join' }).click();
+    await expect(student.getByText("You're in!")).toBeVisible();
+  }
+  // Ada switches to German; Bob stays in English (the UI language).
+  const languages = ada.getByRole('group', { name: 'Language of the questions' });
+  await expect(languages.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+  await languages.getByRole('button', { name: 'Deutsch' }).click();
+  await expect(languages.getByRole('button', { name: 'Deutsch' })).toHaveAttribute('aria-pressed', 'true');
+
+  await host.getByRole('button', { name: 'Start the quiz' }).click();
+  await expect(ada.getByRole('heading', { name: 'Welche Klausel filtert Zeilen, bevor sie gruppiert werden?' })).toBeVisible();
+  await expect(bob.getByRole('heading', { name: 'Which clause filters rows before they are grouped?' })).toBeVisible();
+  await answer(ada, 'WHERE-Klausel');
+  await answer(bob, 'WHERE');
+  await expect(host.getByText('2 of 2 answered')).toBeVisible();
+  await showResults(host);
+  await expect(host.getByText('2 of 2 answered · 100 % right')).toBeVisible();
+  await expect(ada.getByText('Correct', { exact: true })).toBeVisible();
+  await expect(bob.getByText('Correct', { exact: true })).toBeVisible();
+
+  // Switching back mid-session shows the same question in English.
+  await languages.getByRole('button', { name: 'English' }).click();
+  await expect(ada.getByRole('heading', { name: 'Which clause filters rows before they are grouped?' })).toBeVisible();
+
+  await host.getByRole('button', { name: 'Next question' }).click();
+  await ada.close();
+  await bob.close();
+});
+
 test('a student whose page loaded before the quiz was published still joins', async ({ page: host, browser }) => {
   const batch = await newBatch('live');
   const student = await browser.newPage();

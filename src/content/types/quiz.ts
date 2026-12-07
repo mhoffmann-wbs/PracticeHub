@@ -8,6 +8,7 @@ import { plainText } from '../markdown.ts';
 import { isAnswerable } from '../quiz/model.ts';
 import { parseQuiz } from '../quiz/parse.ts';
 import { splitQuiz } from '../quiz/split.ts';
+import { translationMismatches, withOriginalIds } from '../quiz/translation.ts';
 
 // Quizzes: one Markdown file per quiz in content/quizzes/ (format: content/README.md). The build
 // writes the quiz without answers (quiz/<id>.json) and the answer key (quiz/<id>.key.json). A
@@ -34,15 +35,19 @@ export const quizType: ContentTypeDef = {
     }
     const quizIds = new Set<string>();
 
-    for (const file of quizFiles) {
-      if (!file.path.endsWith('.md')) {
-        issues.push({ severity: 'warning', file: file.path, message: 'ignored: quizzes are .md files' });
-        continue;
-      }
-      const parsed = parseQuiz(file.text, file.path);
+    const parsedFiles = quizFiles.flatMap((file) => {
+      if (file.path.endsWith('.md')) return [{ file, parsed: parseQuiz(file.text, file.path) }];
+      issues.push({ severity: 'warning', file: file.path, message: 'ignored: quizzes are .md files' });
+      return [];
+    });
+    // Translations are checked against their original and take its option ids (when the original is in this build).
+    const originals = new Map(parsedFiles.flatMap(({ parsed }) => (parsed.quiz && !parsed.quiz.meta.translationOf ? [[parsed.quiz.meta.id, parsed.quiz]] : [])));
+
+    for (const { file, parsed } of parsedFiles) {
       issues.push(...parsed.issues);
-      const { quiz, lineOf } = parsed;
-      if (!quiz || !lineOf) continue;
+      const { quiz: source, lineOf } = parsed;
+      if (!source || !lineOf) continue;
+      let quiz = source;
       quizIds.add(quiz.meta.id);
       const own = images.get(quiz.meta.id) ?? [];
 
@@ -65,6 +70,12 @@ export const quizType: ContentTypeDef = {
         }
       }
       issues.push(...checkQuizImages(quiz, own.map((f) => ({ path: f.path, size: f.bytes?.length })), file.path));
+      const original = quiz.meta.translationOf ? originals.get(quiz.meta.translationOf) : undefined;
+      if (original) {
+        const mismatches = translationMismatches(original, quiz);
+        for (const message of mismatches) issues.push({ severity: 'error', file: file.path, message: `translation of "${original.meta.id}": ${message}` });
+        if (!mismatches.length) quiz = withOriginalIds(original, quiz);
+      }
       if (issues.slice(before).some((i) => i.severity === 'error')) continue;
 
       const lang = quiz.meta.lang ?? ctx.vocab.site.defaultLanguage;

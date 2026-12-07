@@ -78,7 +78,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 35 | [Assignments: text and file submissions, rating, sending back, groups and peer review](plan/35-assignments.md) | done ✅ |
 | 36 | [Automatic Python and SQL checks on assignment submissions](plan/35-assignments.md#step-36--automatic-checks) | done ✅ |
 | 37 | [Assignment storage: estimates, download all, delete files](plan/37-assignment-storage.md) | done ✅ |
-| 38 | [Multi-language quizzes: players choose their language](plan/38-multilingual-quizzes.md) | planned |
+| 38 | [Multi-language quizzes: players choose their language](plan/38-multilingual-quizzes.md) | done ✅ |
 | 39 | [Public live sessions: join from a link with an alias, no account](plan/39-public-live-sessions.md) | planned |
 
 Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md). Step 35 adds the Assignments page; step 36 (automatic checks on submissions) builds on it.

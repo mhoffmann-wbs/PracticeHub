@@ -1,6 +1,7 @@
 import type { TodayContext, TodayItem, TodayPart } from '../../app/today';
 import { describeAssignment } from '../../catalog/assignmentText';
 import { inCourses } from '../../catalog/today';
+import { versionsOf } from '../../catalog/translations';
 import type { CatalogEntry } from '../../content/schema';
 import { dueOf, primaryAssignment, timedStatus } from '../../data/assignmentModel';
 
@@ -35,7 +36,9 @@ export function dueItems(ctx: TodayContext): TodayItem[] {
       if (due === null || progress?.completed || due < now - OVERDUE_MS) return [];
       rank = due;
     }
-    return [{ id: `due:${key}`, key, group: 'due', type: entry.type, title: entry.title, href: ctx.hrefOf(entry), note: describeAssignment(a, ctx.t, ctx.language, now), rank }];
+    // Opened in the UI language when the shared item has a version in it.
+    const shown = versionsOf(ctx.entries, entry).find((v) => v.lang === ctx.language) ?? entry;
+    return [{ id: `due:${key}`, key, group: 'due', type: entry.type, title: shown.title, href: ctx.hrefOf(shown), note: describeAssignment(a, ctx.t, ctx.language, now), rank }];
   });
 }
 

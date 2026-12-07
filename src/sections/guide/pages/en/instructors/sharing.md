@@ -4,7 +4,7 @@ Some content in the library is hidden: it appears only for batches you share it 
 
 ## Hidden content
 
-An item with `visibility: hidden` in its file does not show up in the library for students. Once you share it with a batch, the members of that batch see it, and nobody else. Students find shared items under **Shared with you**. Someone who opens a hidden item without being in a batch it is shared with sees **Not shared with you**.
+An item with `visibility: hidden` in its file does not show up in the library for students. Once you share it with a batch, the members of that batch see it, and nobody else. Students find shared items under **Shared with you**. Someone who opens a hidden item without being in a batch it is shared with sees **Not shared with you**. Sharing a quiz shares all its language versions: share it once, in any language, and students can take it in theirs (timed quizzes too). The panel on each version lists the shares, with a flag for those made through another version.
 
 ## The sharing panel on item pages
 

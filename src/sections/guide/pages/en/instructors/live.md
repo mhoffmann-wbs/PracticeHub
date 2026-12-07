@@ -15,6 +15,8 @@ Open the quiz's page and press **Start live session**. To check what the quiz as
 
 Press **Open the lobby**. Students in the chosen batches see the banner and join with one click. The lobby on the presenter view also shows a QR code: students who scan it (or open the link on the **Controls page**) land straight in the session, after signing in if they aren't yet. The lobby shows who is in. The settings are fixed once the session has started.
 
+If the quiz has translations, students choose the language of the questions on their device; the presenter view shows the version you started. Answers count the same in every language, and text answers are accepted in any of them. In bingo everyone plays in your language, because the cards show your version's answers.
+
 ## The presenter view
 
 Starting a session opens the **Presenter view**, and it is the only page you need: it shows the big question, the countdown, how many answered, the results, the leaderboard, floating reactions and the Q&A, and it has every button for running the quiz. Keyboard: Space or the right arrow for the next step, + for more time, Q for Q&A and F for full screen (full screen shows only the stage, without the chat panel).

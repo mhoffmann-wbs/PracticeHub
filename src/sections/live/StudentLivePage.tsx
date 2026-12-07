@@ -26,6 +26,7 @@ import { FormError } from '../../ui/Field';
 import { Markdown, MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { quizImages } from '../quizzes/images';
+import { QuizLanguagePicker, useQuizVersion } from '../quizzes/QuizLanguage';
 import { useAction } from '../../ui/useAction';
 import { useNow } from '../../ui/useNow';
 import { QuestionView } from '../quizzes/player/QuestionView';
@@ -104,7 +105,10 @@ function Joined({ catalog, sessionId, uid, name }: { catalog: Catalog; sessionId
 
 function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry: CatalogEntry; session: LiveSession; uid: string }) {
   const { t } = useTranslation();
-  const item = useContentItem(catalog, entry, quizItemSchema);
+  // Students play in their language (step 38); bingo cards hold the host's texts, so not there.
+  const version = useQuizVersion(catalog, entry);
+  const bingo = s.settings.game?.mode === 'bingo';
+  const item = useContentItem(catalog, bingo ? entry : version.shown, quizItemSchema);
   const mine = useMyResponses(s.id, uid, LISTENER_RETRIES);
   const score = useMyScore(s.id, uid, LISTENER_RETRIES);
   const results = useLiveResults(s.id, resultsVisible(s), LISTENER_RETRIES);
@@ -140,6 +144,7 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
         <h1 className={styles.studentTitle}>
           <Radio size={20} aria-hidden="true" /> {s.title}
         </h1>
+        {!bingo && s.phase !== 'ended' && <QuizLanguagePicker {...version} />}
         {team && (
           <p className={styles.myTeam}>
             <Users size={16} aria-hidden="true" /> {t('live.yourTeam')} <TeamTag team={team} />

@@ -13,7 +13,7 @@ import styles from './CatalogBrowser.module.css';
 import { useContentAccess } from './access';
 import { CatalogCard } from './CatalogCard';
 import { createSearch, FILTER_KEYS, matchesFilter, type CatalogFilter } from './search';
-import { groupTranslations } from './translations';
+import { groupTranslations, versionsOf } from './translations';
 import { useVocabulary } from './useCatalog';
 
 type FilterKey = (typeof FILTER_KEYS)[number];
@@ -117,7 +117,7 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
               vocab={vocab}
               showType={showType}
               progress={isTracked(contentTypes, entry.type) ? summary.items[entry.key] : undefined}
-              assignment={primaryAssignment(access.assignments, entry.key, now)}
+              assignment={primaryAssignment(access.assignments, versionsOf(catalog.entries, entry).map((e) => e.key), now)}
               markHidden={access.all}
               now={now}
             />

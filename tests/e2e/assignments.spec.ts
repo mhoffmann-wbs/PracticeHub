@@ -110,10 +110,14 @@ test('a timed quiz: one attempt inside the window, results re-scored for the ins
   await expect(assigned.getByText(/Timed quiz · open until/)).toBeVisible();
   await assigned.getByRole('link', { name: QUIZ.title }).click();
   await expect(student.getByRole('heading', { name: `Timed quiz for ${batch.name}` })).toBeVisible();
+  // Shared in English, taken in German (step 38): the German version is shared too and counts the same.
+  await student.getByRole('link', { name: 'Also in German' }).click();
+  await expect(student.getByRole('heading', { name: 'SQL-Checkpoint', level: 1 })).toBeVisible();
+  await expect(student.getByRole('heading', { name: `Timed quiz for ${batch.name}` })).toBeVisible();
   await student.getByRole('button', { name: 'Start the timed quiz' }).click();
 
   await expect(student.getByRole('timer')).toHaveText(/^(20:00|19:5\d)$/);
-  await student.getByRole('radio', { name: 'WHERE', exact: true }).check();
+  await student.getByRole('radio', { name: 'WHERE-Klausel', exact: true }).check();
   await student.getByRole('button', { name: 'Next' }).click();
   await student.getByRole('button', { name: 'Skip' }).click();
   student.once('dialog', (dialog) => void dialog.accept());

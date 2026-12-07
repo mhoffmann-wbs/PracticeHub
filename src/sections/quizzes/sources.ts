@@ -1,6 +1,9 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import { contentUrl, fetchJson } from '../../catalog/store';
-import { quizKeySchema, type Quiz } from '../../content/quiz/model';
+import { versionsOf } from '../../catalog/translations';
+import type { Catalog, CatalogEntry } from '../../content/schema';
+import { quizKeySchema, type Quiz, type QuizKey } from '../../content/quiz/model';
+import { withOtherAccepts } from '../../content/quiz/translation';
 import { parseQuiz } from '../../content/quiz/parse';
 import { serializeQuiz } from '../../content/quiz/serialize';
 import { splitQuiz } from '../../content/quiz/split';
@@ -11,6 +14,23 @@ import type { LoadedQuiz } from './player/session';
 export function catalogKeyLoader(id: string, version: string) {
   let pending: Promise<ReturnType<typeof quizKeySchema.parse>> | undefined;
   return () => (pending ??= fetchJson(`${contentUrl(`quiz/${id}.key.json`)}?v=${version}`).then((json) => quizKeySchema.parse(json)));
+}
+
+/**
+ * The answer key of a repo quiz played in any of its languages (step 38): versions share their
+ * ids, and text questions accept the answers of every version. A version whose key fails to load
+ * only loses its text answers.
+ */
+export function groupKeyLoader(catalog: Catalog, entry: CatalogEntry) {
+  const own = catalogKeyLoader(entry.id, catalog.version);
+  const others = versionsOf(catalog.entries, entry)
+    .filter((e) => e.key !== entry.key)
+    .map((e) => catalogKeyLoader(e.id, catalog.version));
+  let pending: Promise<QuizKey> | undefined;
+  return () =>
+    (pending ??= Promise.all([own(), ...others.map((load) => load().catch(() => undefined))]).then(([key, ...rest]) =>
+      withOtherAccepts(key, rest.filter((k) => k !== undefined)),
+    ));
 }
 
 /** A quiz from Markdown source (own quizzes, shared links), ready to play. */

@@ -4,7 +4,7 @@ Manche Inhalte der Bibliothek sind versteckt: Sie erscheinen nur bei Batches, f�
 
 ## Versteckte Inhalte
 
-Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende nicht in der Bibliothek. Sobald du ihn für einen Batch freigibst, sehen ihn die Mitglieder dieses Batches, sonst niemand. Studierende finden freigegebene Inhalte unter **Für dich freigegeben**. Wer einen versteckten Inhalt öffnet, ohne in einem Batch zu sein, für den er geteilt ist, sieht **Nicht für dich freigegeben**.
+Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende nicht in der Bibliothek. Sobald du ihn für einen Batch freigibst, sehen ihn die Mitglieder dieses Batches, sonst niemand. Studierende finden freigegebene Inhalte unter **Für dich freigegeben**. Wer einen versteckten Inhalt öffnet, ohne in einem Batch zu sein, für den er geteilt ist, sieht **Nicht für dich freigegeben**. Ein Quiz freizugeben gibt alle seine Sprachfassungen frei: Gib es einmal frei, in irgendeiner Sprache, und Studierende machen es in ihrer (auch Quizze mit Zeitfenster). Das Feld auf jeder Fassung listet die Freigaben, mit einer Flagge bei denen, die über eine andere Fassung gemacht wurden.
 
 ## Das Freigabe-Feld auf Inhaltsseiten
 

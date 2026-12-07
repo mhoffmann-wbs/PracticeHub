@@ -20,7 +20,7 @@ import { MarkdownImages } from '../../ui/Markdown';
 import { Skeleton } from '../../ui/Skeleton';
 import { quizImages } from '../quizzes/images';
 import { InlineMarkdown } from '../quizzes/player/inputs';
-import { catalogKeyLoader } from '../quizzes/sources';
+import { groupKeyLoader } from '../quizzes/sources';
 import { liveAttempts, questionOf } from './hostScoring';
 import { phaseKey } from './labels';
 import { downloadCsv, preferredSeparator } from '../../lib/csv';
@@ -70,8 +70,8 @@ function Results({ catalog, entry, session: s }: { catalog: Catalog; entry: Cata
   const [key, setKey] = useState<QuizKey | 'error'>();
   const [responses, setResponses] = useState<LiveResponseDoc[] | 'error'>();
   useEffect(() => {
-    catalogKeyLoader(entry.id, catalog.version)().then(setKey, () => setKey('error'));
-  }, [entry.id, catalog.version]);
+    groupKeyLoader(catalog, entry)().then(setKey, () => setKey('error'));
+  }, [catalog, entry]);
   // Read once: during a session, reload the page for the latest answers.
   useEffect(() => {
     fetchAllResponses(s.id).then(setResponses, () => setResponses('error'));

@@ -8,7 +8,7 @@ When your instructor starts a live quiz for your batch, a **Live now:** banner w
 
 ## Answering
 
-Your phone or laptop shows only the current question and the answer options; the big picture, the countdown and the results are on the presenter view, which your instructor usually shares in the call. Pick your answer and press **Send answer**. You then see "Answer locked in" and wait for the others. When the time is up, answers close.
+Your phone or laptop shows only the current question and the answer options; the big picture, the countdown and the results are on the presenter view, which your instructor usually shares in the call. If the quiz is available in more than one language, buttons under the title (**Language of the questions**) switch between them at any time; they start in the app's language. Everyone's answers count the same, whatever language they play in. Pick your answer and press **Send answer**. You then see "Answer locked in" and wait for the others. When the time is up, answers close.
 
 Depending on how the session was set up, you see the results after each question or only at the end. After a question you see the points you got, your total and your place, and the group's answers as a chart.
 

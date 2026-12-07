@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Assignment } from '../data/assignmentModel';
 import { useSession } from '../data/session';
-import type { Catalog, CatalogEntry } from '../content/schema';
+import { contentKey, type Catalog, type CatalogEntry } from '../content/schema';
 
 /** What the current user may see of the catalog. */
 export interface ContentAccess {
@@ -28,12 +28,24 @@ export function useContentAccess(): ContentAccess {
 /** Access as a batch sees it: public items and what is shared with the batch. */
 export const batchAccess = (assignments: readonly Assignment[]): ContentAccess => ({ loading: false, all: false, assignments });
 
-export const canSee = (entry: CatalogEntry, access: ContentAccess) =>
-  entry.visibility === 'public' || access.all || access.assignments.some((a) => a.contentKey === entry.key);
+/** Sharing an item shares its other language versions too (step 38). */
+const groupOf = (e: CatalogEntry) => contentKey(e.type, e.translationOf ?? e.id);
+
+function sharedGroups(catalog: Catalog, access: ContentAccess): Set<string> {
+  return new Set(
+    access.assignments.map((a) => {
+      const entry = catalog.entries.find((e) => e.key === a.contentKey);
+      return entry ? groupOf(entry) : a.contentKey;
+    }),
+  );
+}
+
+const canSee = (entry: CatalogEntry, access: ContentAccess, shared: ReadonlySet<string>) => entry.visibility === 'public' || access.all || shared.has(groupOf(entry));
 
 /** Entries to list: public ones, and hidden ones only where an assignment shares them. */
 export function visibleEntries(catalog: Catalog, access: ContentAccess): CatalogEntry[] {
-  return catalog.entries.filter((e) => canSee(e, access));
+  const shared = sharedGroups(catalog, access);
+  return catalog.entries.filter((e) => canSee(e, access, shared));
 }
 
 export type EntryLookup = { status: 'found'; entry: CatalogEntry } | { status: 'loading' } | { status: 'notShared' } | { status: 'notFound' };
@@ -42,6 +54,6 @@ export type EntryLookup = { status: 'found'; entry: CatalogEntry } | { status: '
 export function findEntry(catalog: Catalog, access: ContentAccess, type: string, id: string | undefined): EntryLookup {
   const entry = catalog.entries.find((e) => e.type === type && e.id === id);
   if (!entry) return { status: 'notFound' };
-  if (canSee(entry, access)) return { status: 'found', entry };
+  if (canSee(entry, access, sharedGroups(catalog, access))) return { status: 'found', entry };
   return access.loading ? { status: 'loading' } : { status: 'notShared' };
 }

@@ -24,7 +24,7 @@ import { useAction } from '../../ui/useAction';
 import { CsvExport } from '../../ui/CsvExport';
 import { QuestionStats } from '../quizzes/QuestionStats';
 import { quizResultsCsv } from '../quizzes/resultsCsv';
-import { catalogKeyLoader } from '../quizzes/sources';
+import { groupKeyLoader } from '../quizzes/sources';
 import styles from './Batches.module.css';
 import { PersonName } from '../../ui/PersonName';
 
@@ -53,8 +53,8 @@ function Results({ catalog, batch, assignment, entry }: { catalog: Catalog; batc
   const item = useContentItem(catalog, entry, quizItemSchema);
   const [key, setKey] = useState<QuizKey | 'error'>();
   useEffect(() => {
-    catalogKeyLoader(entry.id, catalog.version)().then(setKey, () => setKey('error'));
-  }, [entry.id, catalog.version]);
+    groupKeyLoader(catalog, entry)().then(setKey, () => setKey('error'));
+  }, [catalog, entry]);
   const members = useMembers(batch.id);
   const attempts = useAssignmentAttempts(assignment);
 

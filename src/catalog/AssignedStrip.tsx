@@ -10,6 +10,7 @@ import type { CatalogEntry } from '../content/schema';
 import { useContentAccess } from './access';
 import styles from './AssignedStrip.module.css';
 import { describeAssignment } from './assignmentText';
+import { versionsOf } from './translations';
 import { useCatalog } from './useCatalog';
 
 /** Assignments drop off the strip this long after their due date or close. */
@@ -48,13 +49,15 @@ export function AssignedStrip({ types }: { types?: readonly string[] }) {
       <ul>
         {rows.map(({ entry, assignment }) => {
           const type = contentTypes[entry.type]!;
+          // Opened in the UI language when the shared item has a version in it.
+          const shown = catalog.status === 'ready' ? (versionsOf(catalog.catalog.entries, entry).find((v) => v.lang === i18n.language) ?? entry) : entry;
           const done = summary.items[entry.key]?.completed;
           const batch = batchName(assignment.batchId);
           return (
             <li key={entry.key} data-open={(assignment.kind === 'timed' && timedStatus(assignment, now) === 'open') || undefined}>
               <type.icon size={20} aria-hidden="true" className={styles.icon} />
               <span className={styles.text}>
-                <Link to={type.href(entry.id)}>{entry.title}</Link>
+                <Link to={type.href(shown.id)}>{shown.title}</Link>
                 <span className={styles.muted}>
                   {describeAssignment(assignment, t, i18n.language, now)}
                   {batch && ` · ${batch}`}

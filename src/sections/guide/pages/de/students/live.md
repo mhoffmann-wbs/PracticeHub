@@ -8,7 +8,7 @@ Wenn deine Lehrkraft ein Live-Quiz für deinen Batch startet, erscheint oben auf
 
 ## Antworten
 
-Auf deinem Handy oder Laptop siehst du nur die aktuelle Frage und die Antwortoptionen. Das große Bild, der Countdown und die Ergebnisse sind in der Präsentationsansicht, die deine Lehrkraft meist im Call teilt. Wähle deine Antwort und drücke auf **Antwort senden**. Dann siehst du „Antwort abgegeben“ und wartest auf die anderen. Wenn die Zeit um ist, werden die Antworten geschlossen.
+Auf deinem Handy oder Laptop siehst du nur die aktuelle Frage und die Antwortoptionen. Das große Bild, der Countdown und die Ergebnisse sind in der Präsentationsansicht, die deine Lehrkraft meist im Call teilt. Gibt es das Quiz in mehr als einer Sprache, wechselst du mit den Schaltflächen unter dem Titel (**Sprache der Fragen**) jederzeit zwischen ihnen; sie beginnen in der Sprache der App. Alle Antworten zählen gleich, egal in welcher Sprache gespielt wird. Wähle deine Antwort und drücke auf **Antwort senden**. Dann siehst du „Antwort abgegeben“ und wartest auf die anderen. Wenn die Zeit um ist, werden die Antworten geschlossen.
 
 Je nach Einstellung der Session siehst du die Ergebnisse nach jeder Frage oder erst am Ende. Nach einer Frage siehst du deine Punkte, deine Gesamtpunktzahl und deinen Platz, dazu die Antworten der Gruppe als Diagramm.
 

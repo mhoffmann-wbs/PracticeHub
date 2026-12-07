@@ -31,7 +31,8 @@ import { QuizHeader } from './QuizHeader';
 import { QuizOverview } from './QuizOverview';
 import { TimedQuiz } from './TimedQuiz';
 import { quizImages } from './images';
-import { catalogKeyLoader } from './sources';
+import { catalogKeyLoader, groupKeyLoader } from './sources';
+import { versionsOf } from '../../catalog/translations';
 
 export function CatalogQuizPage() {
   const { id } = useParams();
@@ -107,7 +108,7 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
       {item.status === 'ready' && (
         <ReportTarget.Provider value={entry.key}>
           <MarkdownImages.Provider value={quizImages(item.item)}>
-            <QuizArea item={item.item} version={catalog.version} header={header} />
+            <QuizArea catalog={catalog} entry={entry} item={item.item} header={header} />
           </MarkdownImages.Provider>
         </ReportTarget.Provider>
       )}
@@ -119,21 +120,25 @@ type Progress = ReturnType<typeof useItemProgress>;
 
 /**
  * While a timed quiz for the student's batch is upcoming or open (and shortly after, so an attempt
- * left running still gets submitted), it replaces self-paced practice.
+ * left running still gets submitted), it replaces self-paced practice. A timed quiz shared in one
+ * language can be taken in any (step 38): it counts for the shared version.
  */
-function QuizArea({ item, version, header }: { item: QuizItem; version: string; header: React.ReactNode }) {
+function QuizArea({ catalog, entry, item, header }: { catalog: Catalog; entry: CatalogEntry; item: QuizItem; header: React.ReactNode }) {
   const session = useSession();
-  const progress = useItemProgress(item.key, 'quiz');
+  const [now] = useState(() => Date.now());
+  const versions = useMemo(() => versionsOf(catalog.entries, entry).map((e) => e.key), [catalog, entry]);
+  const assignment = session.status === 'signedIn' ? primaryAssignment(session.assignments ?? [], versions, now) : undefined;
+  const timed = assignment?.kind === 'timed' && now < assignment.closesAt + TIMED_GRACE_MS ? assignment : undefined;
+  const progress = useItemProgress(timed?.contentKey ?? item.key, 'quiz');
   const { report, flush } = progress;
   useActiveTime((seconds) => report({ addTimeSec: seconds }));
-  const [now] = useState(() => Date.now());
-  const assignment = session.status === 'signedIn' ? primaryAssignment(session.assignments ?? [], item.key, now) : undefined;
-  if (assignment?.kind === 'timed' && now < assignment.closesAt + TIMED_GRACE_MS) {
+  const loadKey = useMemo(() => groupKeyLoader(catalog, entry), [catalog, entry]);
+  if (timed) {
     return (
       <TimedQuiz
         item={item}
-        version={version}
-        assignment={assignment}
+        loadKey={loadKey}
+        assignment={timed}
         header={header}
         onDone={() => {
           report({ completed: true, percent: 100 });
@@ -142,7 +147,7 @@ function QuizArea({ item, version, header }: { item: QuizItem; version: string; 
       />
     );
   }
-  return <TrackedQuiz item={item} version={version} header={header} progress={progress} />;
+  return <TrackedQuiz item={item} version={catalog.version} header={header} progress={progress} />;
 }
 
 /** A repo quiz: attempts are saved to the account and count as progress. */

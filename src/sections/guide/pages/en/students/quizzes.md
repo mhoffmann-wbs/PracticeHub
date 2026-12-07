@@ -4,7 +4,7 @@ Quizzes let you test yourself, one question per page. This page covers quizzes y
 
 ## Finding and starting a quiz
 
-Open [Quizzes](#/quizzes). The tabs are **Library**, **My quizzes** and **History**. The Library lists every quiz you may see; use the filters (set, course, topic, language) or **Search** to narrow it down. A **Set** groups quizzes that belong together, such as one course's practice quizzes, in their order. Each quiz shows its number of questions, roughly how long it takes, and a flag for its language. A quiz with both flags is available in English and German: the card opens it in the app's language, and the quiz page links to the other version (**Also in English**, **Also in German**).
+Open [Quizzes](#/quizzes). The tabs are **Library**, **My quizzes** and **History**. The Library lists every quiz you may see; use the filters (set, course, topic, language) or **Search** to narrow it down. A **Set** groups quizzes that belong together, such as one course's practice quizzes, in their order. Each quiz shows its number of questions, roughly how long it takes, and a flag for its language. A quiz with both flags is available in English and German: the card opens it in the app's language, and the quiz page links to the other version (**Also in English**, **Also in German**). A timed quiz shared with your batch in one language can be taken in the other too: open the other version and start it there, and it counts as the same quiz.
 
 Before you start, choose when you want to see the answers: **Check each question** (right away, with the explanation) or **At the end** (like a test, then review). Then press **Start**. If you leave in the middle, you can **Continue at question …** later, or **Start over**.
 
