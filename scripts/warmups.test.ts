@@ -58,6 +58,15 @@ describe('warmups in content/', async () => {
       'artists:table', 'canvas_sizes:table', 'image_links:table', 'museum_hours:table', 'museums:table', 'product_prices:table', 'subjects:table', 'works:table', 'pivoted_data:view',
     ]);
     expect(tables.find((t) => t.name === 'product_prices')?.rows).toBe(109_660);
+    // Keys survive the conversion, for the diagram.
+    expect(tables.find((t) => t.name === 'works')).toMatchObject({
+      primaryKey: ['work_id'],
+      notNull: ['work_id'],
+      foreignKeys: [
+        { from: ['museum_id'], table: 'museums', to: ['museum_id'] },
+        { from: ['artist_id'], table: 'artists', to: ['artist_id'] },
+      ],
+    });
   });
 });
 

@@ -20,6 +20,12 @@ Goal: instructors can work on warmups over several sittings without opening a pu
 
 Covered by `src/content/warmups/warmups.test.ts` (headings, Drive links, file names, solutions) and `tests/e2e/warmups.spec.ts` (preview, back to the import, drafts list, uploaded copy into the editor, solutions from a notebook).
 
+## Afterwards: starting over, hiding again, the diagram
+
+- **Start over** (`WarmupBody` in `WarmupPage.tsx`) on a started, unfinished warmup: the code goes back to the starters (`clearCode`), every solved task is saved unsolved (checks and viewed solutions stay for instructors), and the percentage goes to 0, so the warmup leaves "Continue" (as "Discard attempt" does for quizzes). A finished warmup keeps its result.
+- **Show/hide**: a table's preview and a task's solution close again ("Hide preview", "Hide solution").
+- **Entity-relationship diagram** of SQL datasets ("Show diagram" on SQL warmups and in the dataset editor): `describeDatabase` also reports primary keys, NOT NULL columns, unique indexes and foreign keys (SQLite keeps the dump's constraints); `erDiagram.ts` (pure, tested) takes the declared foreign keys, or, when a database declares none, guesses them from `…_id` columns (drawn dashed), and lays the tables out in columns: referred-to tables left, referring tables right, unrelated tables last. `SchemaDiagram.tsx` draws it as SVG in crow's-foot notation on the tokens, shrinking to 70 % before it scrolls, with the relationships listed below.
+
 ## Acceptance
 
 - Import the SQL fixture, open one warmup in the editor, change its title, try it as a student and check a query, go back: the import is unchanged and the warmup marked as edited; the draft is listed on the warmups page and opens with the new title.

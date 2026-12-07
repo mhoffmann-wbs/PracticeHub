@@ -25,6 +25,7 @@ import { QuizHeader } from '../quizzes/QuizHeader';
 import { dataFiles, folderChanges, formatBytes, isDelimited, isDump, readUploads, sizeOf, sourcesOf, tablesFrom, tooBig, type DataFile, type DataUse, type Upload } from './datasetFiles';
 import { warmupsUsing } from './DatasetsPage';
 import { ResultTable } from './ResultTable';
+import { SchemaDiagramToggle } from './SchemaDiagram';
 import styles from './Warmups.module.css';
 
 /** Instructors: a new dataset (/warmups/datasets/new). */
@@ -309,6 +310,7 @@ function DumpPreview({ report, file, warnings }: { report: DumpReport | 'loading
           </li>
         ))}
       </ul>
+      <SchemaDiagramToggle tables={report.tables} />
       {report.errors.length > 0 && (
         <div role="alert">
           <p className={styles.errorText}>{t('datasets.dumpErrors', { count: report.errors.length })}</p>

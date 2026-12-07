@@ -33,6 +33,7 @@ export const EXAMPLES: Record<string, ExampleModule> = {
   'flashcard-front': 'practice',
   'flashcard-back': 'practice',
   'warmup-task': 'practice',
+  'schema-diagram': 'practice',
   'weak-topics': 'instructors',
   'dashboard-legend': 'instructors',
   report: 'instructors',

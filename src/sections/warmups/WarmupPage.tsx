@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Database, ExternalLink, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Database, ExternalLink, Pencil, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -14,6 +14,7 @@ import { repoUrl, REPO } from '../../publish/config';
 import { sqlRunner, type RunOutcome, type SqlTableInfo } from '../../runners';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { Markdown } from '../../ui/Markdown';
 import { ProgressBar } from '../../ui/Progress';
 import { Skeleton } from '../../ui/Skeleton';
@@ -23,7 +24,8 @@ import { QuizHeader } from '../quizzes/QuizHeader';
 import { ItemReportButton } from '../reports/ReportButton';
 import { PythonWarmup } from './PythonWarmup';
 import { ResultTable } from './ResultTable';
-import { taskProgressSchema, warmupKeyLoader, type TaskProgress } from './state';
+import { SchemaDiagramToggle } from './SchemaDiagram';
+import { clearCode, taskProgressSchema, warmupKeyLoader, type TaskProgress } from './state';
 import { TaskCard } from './TaskCard';
 import styles from './Warmups.module.css';
 
@@ -147,7 +149,10 @@ const solvedIn = (tasks: WarmupItem['tasks'], values: Record<string, TaskProgres
 
 function WarmupBody({ item, version }: { item: WarmupItem; version: string }) {
   const { t } = useTranslation();
-  const { report, flush } = useItemProgress(item.key, 'warmup');
+  const confirm = useConfirm();
+  const { record, report, flush } = useItemProgress(item.key, 'warmup');
+  // Bumped when the student starts over, so the task cards start again from the starters.
+  const [round, setRound] = useState(0);
   useActiveTime((seconds) => report({ addTimeSec: seconds }));
   const stored = useCachedDetails(item.key, taskProgressSchema);
   const progress = stored.values;
@@ -169,19 +174,42 @@ function WarmupBody({ item, version }: { item: WarmupItem; version: string }) {
     [progress, stored, required, report, flush],
   );
 
+  // Started and not finished (what "Continue" on Today lists): the student may start over.
+  const started = !record?.completed && ((record?.percent ?? 0) > 0 || item.tasks.some((task) => progress[task.id]?.solved));
+  /** Code back to the starters, no task solved, 0 %: the warmup leaves "Continue". Checks and viewed solutions stay recorded. */
+  const startOver = async () => {
+    if (!(await confirm(t('warmup.startOverConfirm'), { confirmLabel: t('warmup.startOver'), danger: true }))) return;
+    const details = Object.fromEntries(
+      Object.entries(progress)
+        .filter(([, p]) => p?.solved)
+        .map(([id, p]) => [id, stored.save(id, { ...p!, solved: false })]),
+    );
+    clearCode(item.key);
+    report({ percent: 0, details });
+    flush();
+    setRound((n) => n + 1);
+  };
+
   return (
     <>
       {item.intro && <Markdown source={item.intro} />}
-      <p className={styles.muted}>
-        {t('warmup.solvedCount', { solved: solvedIn(required, progress), total: required.length })}
-        {bonus.length > 0 && ` ${t('warmup.bonusCount', { solved: solvedIn(bonus, progress), total: bonus.length })}`}
-      </p>
+      <div className={styles.solvedBar}>
+        <p className={styles.muted}>
+          {t('warmup.solvedCount', { solved: solvedIn(required, progress), total: required.length })}
+          {bonus.length > 0 && ` ${t('warmup.bonusCount', { solved: solvedIn(bonus, progress), total: bonus.length })}`}
+        </p>
+        {started && (
+          <Button size="s" variant="ghost" icon={<RotateCcw size={16} />} onClick={() => void startOver()}>
+            {t('warmup.startOver')}
+          </Button>
+        )}
+      </div>
       {!stored.loaded ? (
         <Skeleton lines={6} />
       ) : item.language === 'python' ? (
-        <PythonWarmup item={item} progress={progress} onProgress={update} loadKey={loadKey} />
+        <PythonWarmup key={round} item={item} progress={progress} onProgress={update} loadKey={loadKey} />
       ) : (
-        <SqlTasks item={item} progress={progress} onProgress={update} loadKey={loadKey} />
+        <SqlTasks key={round} item={item} progress={progress} onProgress={update} loadKey={loadKey} />
       )}
     </>
   );
@@ -244,11 +272,14 @@ function DatasetPanel({ dataset, state, onRetry }: { dataset: DatasetRef; state:
                   <Button
                     size="s"
                     variant="ghost"
+                    aria-expanded={preview?.table === tb.name}
                     onClick={() =>
-                      void sqlRunner.run(dataset, '', `SELECT * FROM \`${tb.name}\` LIMIT 5`, 5).then((result) => setPreview({ table: tb.name, result }), () => undefined)
+                      preview?.table === tb.name
+                        ? setPreview(undefined)
+                        : void sqlRunner.run(dataset, '', `SELECT * FROM \`${tb.name}\` LIMIT 5`, 5).then((result) => setPreview({ table: tb.name, result }), () => undefined)
                     }
                   >
-                    {t('warmup.preview')}
+                    {preview?.table === tb.name ? t('warmup.hidePreview') : t('warmup.preview')}
                   </Button>
                 </div>
                 <p className={styles.columns}>{tb.columns.map((c, i) => `${c}${tb.types[i] ? ` ${tb.types[i]!.toLowerCase()}` : ''}`).join(' · ')}</p>
@@ -260,6 +291,7 @@ function DatasetPanel({ dataset, state, onRetry }: { dataset: DatasetRef; state:
           </ul>
         </details>
       )}
+      {state.status === 'ready' && <SchemaDiagramToggle tables={state.tables} />}
     </Card>
   );
 }

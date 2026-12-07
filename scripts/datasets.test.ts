@@ -17,7 +17,7 @@ describe('datasets', () => {
     const { dump } = tablesToMySqlDump([{ source: 'scores.csv', rows: [['student', 'score', 'grade'], ['Ann', '9.5', '1'], ["D'Arcy", '', '2']] }]);
     const report = inspectDump(await loadSqlJs(), dump);
     expect(report.errors).toEqual([]);
-    expect(report.tables).toEqual([{ name: 'scores', kind: 'table', columns: ['student', 'score', 'grade'], types: ['TEXT', 'DOUBLE', 'BIGINT'], rows: 2 }]);
+    expect(report.tables).toEqual([{ name: 'scores', kind: 'table', columns: ['student', 'score', 'grade'], types: ['TEXT', 'DOUBLE', 'BIGINT'], rows: 2, primaryKey: [], notNull: [], unique: [], foreignKeys: [] }]);
   });
 
   it('reports statements a dump can’t run and routines it leaves out', async () => {
