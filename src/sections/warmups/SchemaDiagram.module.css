@@ -1,0 +1,91 @@
+.figure {
+  margin: var(--space-3) 0 0;
+}
+
+/* The diagram keeps its size and scrolls sideways in its own box on small screens. */
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.frame {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.rule {
+  stroke: var(--line);
+}
+
+.title {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.column {
+  fill: var(--ink);
+}
+
+.pkColumn {
+  fill: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.key {
+  fill: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.type {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.end line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.end circle {
+  fill: var(--surface-2);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.guessed .edge {
+  stroke-dasharray: 5 4;
+}
+
+.caption {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.caption p {
+  margin: 0 0 var(--space-1);
+}
+
+.relations {
+  margin: 0;
+  padding-left: var(--space-4);
+}

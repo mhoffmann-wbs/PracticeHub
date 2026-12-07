@@ -12,6 +12,14 @@ export interface SqlTableInfo {
   columns: string[];
   types: string[];
   rows: number;
+  /** The primary key's columns (none for views and tables without one). */
+  primaryKey: string[];
+  /** Columns declared NOT NULL (or part of the primary key). */
+  notNull: string[];
+  /** Column sets with a unique index (other than the primary key). */
+  unique: string[][];
+  /** Declared foreign keys: these columns refer to `columns` of `table`. */
+  foreignKeys: { from: string[]; table: string; to: string[] }[];
 }
 
 /** Why a query failed, when there's a short explanation for MySQL habits. */
@@ -223,7 +231,33 @@ export function describeDatabase(SQL: SqlJsStatic, base: Uint8Array | null): Sql
       const cols = db.exec(`PRAGMA table_info(${quoted})`)[0]?.values ?? [];
       // Counting a view runs it; views here are small, but keep it cheap anyway.
       const rows = type === 'table' ? Number(db.exec(`SELECT COUNT(*) FROM ${quoted}`)[0]?.values[0]?.[0] ?? 0) : -1;
-      return { name: String(name), kind: type === 'view' ? 'view' : 'table', columns: cols.map((c) => String(c[1])), types: cols.map((c) => String(c[2] ?? '')), rows };
+      // table_info: cid, name, type, notnull, default, pk (position in the key, 0 if not part of it).
+      const primaryKey = cols.filter((c) => Number(c[5]) > 0).sort((a, b) => Number(a[5]) - Number(b[5])).map((c) => String(c[1]));
+      const notNull = cols.filter((c) => Number(c[3]) === 1 || Number(c[5]) > 0).map((c) => String(c[1]));
+      // index_list: seq, name, unique, origin (pk for the primary key's own index), partial.
+      const indexes = type === 'table' ? (db.exec(`PRAGMA index_list(${quoted})`)[0]?.values ?? []) : [];
+      const unique = indexes
+        .filter((i) => Number(i[2]) === 1 && i[3] !== 'pk' && Number(i[4]) === 0)
+        .map((i) => (db.exec(`PRAGMA index_info("${String(i[1]).replace(/"/g, '""')}")`)[0]?.values ?? []).map((c) => String(c[2])));
+      // foreign_key_list: id, seq, table, from, to, …; one row per column of each key.
+      const keys = new Map<number, { from: string[]; table: string; to: string[] }>();
+      for (const f of type === 'table' ? (db.exec(`PRAGMA foreign_key_list(${quoted})`)[0]?.values ?? []) : []) {
+        const key = keys.get(Number(f[0])) ?? { from: [], table: String(f[2]), to: [] };
+        key.from.push(String(f[3]));
+        key.to.push(String(f[4] ?? ''));
+        keys.set(Number(f[0]), key);
+      }
+      return {
+        name: String(name),
+        kind: type === 'view' ? 'view' : 'table',
+        columns: cols.map((c) => String(c[1])),
+        types: cols.map((c) => String(c[2] ?? '')),
+        rows,
+        primaryKey,
+        notNull,
+        unique,
+        foreignKeys: [...keys.entries()].sort(([a], [b]) => a - b).map(([, k]) => k),
+      };
     });
   } finally {
     db.close();

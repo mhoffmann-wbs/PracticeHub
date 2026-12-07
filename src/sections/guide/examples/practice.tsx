@@ -13,6 +13,7 @@ import { formatInterval } from '../../flashcards/PackView';
 import { preview, RATINGS } from '../../flashcards/srs';
 import { BadgeList, GameStats } from '../../home/game';
 import { ResultTable } from '../../warmups/ResultTable';
+import { SchemaDiagram } from '../../warmups/SchemaDiagram';
 import { TaskHeading } from '../../warmups/TaskParts';
 import { useDemo } from './demo';
 import cards from '../../flashcards/Flashcards.module.css';
@@ -126,7 +127,38 @@ function WarmupTask() {
   );
 }
 
+/** The museum dataset's tables, as the SQL warmups' diagram shows them. */
+function SchemaDiagramExample() {
+  const table = (name: string, columns: [string, string][], primaryKey: string[], foreignKeys: { from: string[]; table: string; to: string[] }[] = []) => ({
+    name,
+    kind: 'table' as const,
+    columns: columns.map(([c]) => c),
+    types: columns.map(([, type]) => type),
+    rows: 0,
+    primaryKey,
+    notNull: primaryKey,
+    unique: [],
+    foreignKeys,
+  });
+  const ref = (column: string, target: string) => ({ from: [column], table: target, to: [column] });
+  return (
+    <SchemaDiagram
+      tables={[
+        table('artists', [['artist_id', 'int'], ['full_name', 'varchar(60)'], ['nationality', 'varchar(20)'], ['style', 'varchar(20)']], ['artist_id']),
+        table('museums', [['museum_id', 'int'], ['name', 'varchar(80)'], ['city', 'varchar(40)'], ['country', 'varchar(40)']], ['museum_id']),
+        table('canvas_sizes', [['size_id', 'int'], ['width', 'int'], ['height', 'int'], ['label', 'varchar(60)']], ['size_id']),
+        table('works', [['work_id', 'int'], ['name', 'varchar(120)'], ['artist_id', 'int'], ['style', 'varchar(20)'], ['museum_id', 'int']], ['work_id'], [ref('artist_id', 'artists'), ref('museum_id', 'museums')]),
+        table('museum_hours', [['museum_id', 'int'], ['day', 'varchar(10)'], ['open', 'varchar(10)'], ['close', 'varchar(10)']], [], [ref('museum_id', 'museums')]),
+        table('product_prices', [['work_id', 'int'], ['size_id', 'int'], ['sale_price', 'int'], ['regular_price', 'int']], [], [ref('work_id', 'works'), ref('size_id', 'canvas_sizes')]),
+        table('subjects', [['work_id', 'int'], ['subject', 'varchar(60)']], [], [ref('work_id', 'works')]),
+        table('image_links', [['work_id', 'int'], ['url', 'varchar(200)']], [], [ref('work_id', 'works')]),
+      ]}
+    />
+  );
+}
+
 export const examples: Record<string, ComponentType> = {
+  'schema-diagram': SchemaDiagramExample,
   'today-stats': TodayStats,
   badges: Badges,
   'flashcard-front': () => <Flashcard flipped={false} />,

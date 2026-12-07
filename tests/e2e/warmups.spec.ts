@@ -28,6 +28,18 @@ test('a student runs and checks SQL in the browser, and progress survives a relo
   // The dataset loads; its tables can be browsed.
   await page.getByText('5 tables and views: columns and a preview').click();
   await expect(page.getByText('product_prices', { exact: true })).toBeVisible();
+  // A table's first rows open and close again.
+  await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+  await expect(page.getByRole('region', { name: 'First rows of artists' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hide preview' }).click();
+  await expect(page.getByRole('region', { name: 'First rows of artists' })).toHaveCount(0);
+  // The diagram shows the tables with their keys and how they refer to each other.
+  await page.getByRole('button', { name: 'Show diagram' }).click();
+  const diagram = page.getByRole('img', { name: 'Entity-relationship diagram: 4 tables, 1 relationship' });
+  await expect(diagram).toBeVisible();
+  await expect(page.getByText('works.artist_id → artists.artist_id')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide diagram' }).click();
+  await expect(diagram).toHaveCount(0);
 
   // Errors come with a hint; results show as a table.
   const first = task(page, 'Works per museum');
@@ -61,9 +73,35 @@ test('a student runs and checks SQL in the browser, and progress survives a relo
   await expect(page.getByText('3 of 3 tasks solved')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Your SQL for task 1' })).toContainText('GROUP BY m.name');
 
-  // A task tried already shows its solution without asking.
+  // A task tried already shows its solution without asking, and hides it again.
   await task(page, 'Works per museum').getByRole('button', { name: 'Show solution' }).click();
   await expect(task(page, 'Works per museum').getByRole('heading', { name: 'Solution' })).toBeVisible();
+  await task(page, 'Works per museum').getByRole('button', { name: 'Hide solution' }).click();
+  await expect(task(page, 'Works per museum').getByRole('heading', { name: 'Solution' })).toHaveCount(0);
+  // A finished warmup isn't started over.
+  await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+});
+
+test('a student starts a warmup over: code back to the starters, gone from Continue', async ({ page }) => {
+  await signUp(page, uniqueEmail('restart'), 'Rita');
+  await page.goto('./#/warmups');
+  await page.getByRole('link', { name: 'SQL basics warmup' }).click();
+  await write(page, 1, 'SELECT 1');
+  await task(page, 'Explore').getByRole('button', { name: 'Mark as done' }).click();
+  await expect(page.getByText('1 of 3 tasks solved')).toBeVisible();
+  await page.goto('./#/');
+  await expect(page.getByRole('region', { name: 'Continue' }).getByRole('link', { name: /SQL basics warmup/ })).toBeVisible();
+
+  await page.goto('./#/warmups');
+  await page.getByRole('link', { name: 'SQL basics warmup' }).click();
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Start over' }).click();
+  await expect(page.getByText('0 of 3 tasks solved')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your SQL for task 1' })).not.toContainText('SELECT 1');
+  await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+  await page.goto('./#/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Continue' }).getByRole('link', { name: /SQL basics warmup/ })).toHaveCount(0);
 });
 
 test('an instructor imports the SQL warmup scripts and publishes them in one pull request', async ({ page }) => {

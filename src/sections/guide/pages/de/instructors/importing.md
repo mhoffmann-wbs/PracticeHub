@@ -55,4 +55,4 @@ Ein Notebook ohne Lösungen kann sie später bekommen: Öffne das Warm-up im Edi
 - Datendateien (.csv, .tsv, .json, .txt) für Python, das sie unter `/data/` liest
 - CSV-Dateien oder eine Excel-Arbeitsmappe (eine CSV pro Blatt), die zu SQL-Tabellen werden
 
-Alles wird in deinem Browser umgewandelt und geprüft; du siehst Tabellen, Zeilenzahlen und Datenbankgröße sowie Probleme wie fehlschlagende Anweisungen, bevor du veröffentlichst. Bestätige, dass du die Daten auf personenbezogene Daten geprüft hast, und veröffentliche. Der Ordnername wird zur ID des Datensatzes und ändert sich später nicht, weil Warm-ups sich darauf beziehen.
+Alles wird in deinem Browser umgewandelt und geprüft; du siehst Tabellen, Zeilenzahlen und Datenbankgröße (**Diagramm anzeigen** zeichnet die Tabellen mit ihren Schlüsseln und Beziehungen) sowie Probleme wie fehlschlagende Anweisungen, bevor du veröffentlichst. Bestätige, dass du die Daten auf personenbezogene Daten geprüft hast, und veröffentliche. Der Ordnername wird zur ID des Datensatzes und ändert sich später nicht, weil Warm-ups sich darauf beziehen.

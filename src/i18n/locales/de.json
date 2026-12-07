@@ -1487,6 +1487,22 @@
       "keepUrl": "Webadresse behalten",
       "rewritten": "Das Setup liest {{files}} statt der Webadressen.",
       "tooBig": "{{name}} ist größer als 50 MB."
+    },
+    "hidePreview": "Vorschau ausblenden",
+    "hideSolution": "Lösung ausblenden",
+    "startOver": "Neu beginnen",
+    "startOverConfirm": "Dieses Warm-up neu beginnen? Dein Code wird auf die Vorlagen zurückgesetzt und keine Aufgabe zählt mehr als gelöst, daher erscheint das Warm-up nicht mehr unter „Weitermachen“. Deine Lehrkraft sieht weiterhin deine bisherigen Prüfungen und angesehenen Lösungen.",
+    "diagram": {
+      "show": "Diagramm anzeigen",
+      "hide": "Diagramm ausblenden",
+      "label_one": "Entity-Relationship-Diagramm: {{tables}} Tabellen, {{count}} Beziehung",
+      "label_other": "Entity-Relationship-Diagramm: {{tables}} Tabellen, {{count}} Beziehungen",
+      "legend": "PK = Primärschlüssel, FK = Fremdschlüssel (PF = beides). Jede Linie verbindet einen Fremdschlüssel mit dem Schlüssel, auf den er verweist: Die Gabel markiert die „viele“-Seite, ein Strich „genau eins“, ein Kreis „auch keins möglich“.",
+      "guessed": "Die Datenbank deklariert keine Fremdschlüssel: Die gestrichelten Linien sind aus Spaltennamen wie artist_id erraten. PK = Primärschlüssel, FK = Fremdschlüssel; die Gabel markiert die „viele“-Seite.",
+      "none": "Die Datenbank deklariert keine Beziehungen zwischen ihren Tabellen.",
+      "manyToOne": "(viele zu eins)",
+      "oneToOne": "(eins zu eins)",
+      "optional": "– darf leer sein"
     }
   },
   "warmupEditor": {

@@ -55,4 +55,4 @@ Open **Datasets** from the warmups page and choose **New dataset**. Under **Data
 - data files (.csv, .tsv, .json, .txt) for Python, which read them under `/data/`
 - CSV files or an Excel workbook (one CSV per sheet) to turn into SQL tables
 
-Everything is converted and checked in your browser; you see the tables, row counts and database size, and problems such as failing statements before you publish. Confirm that you checked the data for personal data and publish. The folder name becomes the dataset's id and does not change later, because warmups refer to it.
+Everything is converted and checked in your browser; you see the tables, row counts and database size (**Show diagram** draws the tables with their keys and relationships), and problems such as failing statements before you publish. Confirm that you checked the data for personal data and publish. The folder name becomes the dataset's id and does not change later, because warmups refer to it.

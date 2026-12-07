@@ -1,4 +1,4 @@
-import { CircleCheck, Eye, FileText, Lightbulb, Play, RotateCcw, ShieldCheck, Square } from 'lucide-react';
+import { CircleCheck, Eye, EyeOff, FileText, Lightbulb, Play, RotateCcw, ShieldCheck, Square } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_TIMEOUT, type WarmupItem, type WarmupKey, type WarmupTaskItem } from '../../content/warmups/model';
@@ -299,9 +299,9 @@ function PythonTaskCard({ item, task, index, progress, onProgress, loadKey, sess
             {t('warmup.hint')}
           </Button>
         )}
-        {task.hasSolution && !solution && (
-          <Button variant="ghost" icon={<Eye size={16} />} onClick={() => void showSolution()}>
-            {t('warmup.showSolution')}
+        {task.hasSolution && (
+          <Button variant="ghost" icon={solution ? <EyeOff size={16} /> : <Eye size={16} />} aria-expanded={!!solution} onClick={() => (solution ? setSolution(undefined) : void showSolution())}>
+            {solution ? t('warmup.hideSolution') : t('warmup.showSolution')}
           </Button>
         )}
         <span className={styles.keys}>{t('warmup.runKeys')}</span>

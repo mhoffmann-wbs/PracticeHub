@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { contentUrl, fetchJson } from '../../catalog/store';
 import { warmupKeySchema, type WarmupKey } from '../../content/warmups/model';
-import { readStored, writeStored } from '../../lib/storage';
+import { readStored, removeStored, writeStored } from '../../lib/storage';
 
 // A student's work on a warmup: their code (this browser, ph.warmupCode.<key>) and per task
 // whether it's solved, how often they checked and whether they looked at the solution (progress
@@ -23,6 +23,9 @@ export const loadCode = (key: string, taskId: string): string | undefined => rea
 export function saveCode(key: string, taskId: string, code: string) {
   writeStored(codeKey(key), { ...(readStored(codeKey(key), codeSchema) ?? {}), [taskId]: code });
 }
+
+/** Forgets the student's code for every task of a warmup (back to the starters). */
+export const clearCode = (key: string) => removeStored((k) => k === codeKey(key));
 
 /** Loads a warmup's solutions, once (only to check or to show them). */
 export function warmupKeyLoader(id: string, version: string) {

@@ -12,7 +12,11 @@ Warmups can belong to a series, so you can move from one part to the next. The h
 
 ## SQL warmups
 
-SQL warmups use a dataset about museums. The database runs in your browser (SQLite via sql.js), so nothing is sent anywhere. The first visit downloads the database, which can take a moment; after that your browser keeps it. Above the first task you find the tables with their columns and a preview of the first rows.
+SQL warmups use a dataset about museums. The database runs in your browser (SQLite via sql.js), so nothing is sent anywhere. The first visit downloads the database, which can take a moment; after that your browser keeps it. Above the first task you find the tables with their columns; **Preview** shows a table's first rows and **Hide preview** closes them again. **Show diagram** draws how the tables belong together:
+
+::example schema-diagram
+
+Each box is a table with its columns: **PK** marks the primary key, **FK** a foreign key that refers to another table's key (**PF** is both). A line joins a foreign key to the key it refers to. At the table with the foreign key, the fork means "many rows here can belong to one row there"; at the other end a bar means "exactly one" and a circle "possibly none" (the key may be empty). Join tables along these lines, for example `works.artist_id = artists.artist_id`. If a database declares no foreign keys, the lines are dashed: they are guessed from column names like `artist_id`.
 
 Note that the browser runs SQLite, not MySQL. Most date and string functions work, but things like stored procedures, `CALL` or user variables do not; the page warns you when you use one.
 
@@ -35,7 +39,7 @@ Write your code and press **Run** or use **Ctrl+Enter** (**Cmd+Enter** on a Mac)
 
 ## Hints and solutions
 
-**Hint** opens a small tip. **Show solution** reveals the reference solution (and alternatives) after asking whether you want to see it before trying. **Copy into the editor** puts it in your editor. Your instructors can see how many checks and viewed solutions a task has, so use them freely when you are stuck.
+**Hint** opens a small tip. **Show solution** reveals the reference solution (and alternatives) after asking whether you want to see it before trying. **Copy into the editor** puts it in your editor, and **Hide solution** closes it again. Your instructors can see how many checks and viewed solutions a task has, so use them freely when you are stuck.
 
 ## Bonus tasks
 
@@ -44,3 +48,5 @@ Tasks tagged **Bonus** are optional extras. They do not count towards the 100 pe
 ## Where your code is kept
 
 Your code per task is saved in this browser while you type, so you can close the tab and continue later. Which tasks you solved is part of your progress (see [Progress](#/guide/students/progress)). Other devices do not have your code.
+
+To do a warmup again from the beginning, press **Start over** next to the number of solved tasks. Your code goes back to the starters and no task counts as solved, so the warmup no longer shows under **Continue** on [Today](#/guide/students/today). Your instructors still see the checks and solutions you viewed before. A finished warmup keeps its result and has no **Start over**.

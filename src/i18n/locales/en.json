@@ -1487,6 +1487,22 @@
       "keepUrl": "Keep the web address",
       "rewritten": "The setup reads {{files}} instead of the web addresses.",
       "tooBig": "{{name}} is larger than 50 MB."
+    },
+    "hidePreview": "Hide preview",
+    "hideSolution": "Hide solution",
+    "startOver": "Start over",
+    "startOverConfirm": "Start this warmup over? Your code goes back to the starters and no task counts as solved, so the warmup no longer shows under “Continue”. Your instructor still sees your earlier checks and viewed solutions.",
+    "diagram": {
+      "show": "Show diagram",
+      "hide": "Hide diagram",
+      "label_one": "Entity-relationship diagram: {{tables}} tables, {{count}} relationship",
+      "label_other": "Entity-relationship diagram: {{tables}} tables, {{count}} relationships",
+      "legend": "PK = primary key, FK = foreign key (PF = both). Each line joins a foreign key to the key it refers to: the fork marks the \"many\" side, a bar \"exactly one\", a circle \"none is possible\".",
+      "guessed": "The database declares no foreign keys: the dashed lines are guessed from column names like artist_id. PK = primary key, FK = foreign key; the fork marks the \"many\" side.",
+      "none": "The database declares no relationships between its tables.",
+      "manyToOne": "(many to one)",
+      "oneToOne": "(one to one)",
+      "optional": "– may be empty"
     }
   },
   "warmupEditor": {

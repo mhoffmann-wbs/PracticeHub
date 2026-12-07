@@ -1,4 +1,4 @@
-import { CircleCheck, Eye, Lightbulb, Play, ShieldCheck } from 'lucide-react';
+import { CircleCheck, Eye, EyeOff, Lightbulb, Play, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Verdict } from '../../content/sql/compare';
@@ -119,9 +119,9 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
             {t('warmup.hint')}
           </Button>
         )}
-        {task.hasSolution && !solution && (
-          <Button variant="ghost" icon={<Eye size={16} />} onClick={() => void showSolution()}>
-            {t('warmup.showSolution')}
+        {task.hasSolution && (
+          <Button variant="ghost" icon={solution ? <EyeOff size={16} /> : <Eye size={16} />} aria-expanded={!!solution} onClick={() => (solution ? setSolution(undefined) : void showSolution())}>
+            {solution ? t('warmup.hideSolution') : t('warmup.showSolution')}
           </Button>
         )}
         <span className={styles.keys}>{t('warmup.runKeys')}</span>

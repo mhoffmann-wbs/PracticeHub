@@ -12,7 +12,11 @@ Warm-ups können zu einer Reihe gehören, sodass du von einem Teil zum nächsten
 
 ## SQL-Warm-ups
 
-SQL-Warm-ups nutzen einen Datensatz über Museen. Die Datenbank läuft in deinem Browser (SQLite über sql.js), es wird also nichts versendet. Beim ersten Besuch wird die Datenbank geladen, das kann kurz dauern; danach behält dein Browser sie. Über der ersten Aufgabe stehen die Tabellen mit ihren Spalten und einer Vorschau der ersten Zeilen.
+SQL-Warm-ups nutzen einen Datensatz über Museen. Die Datenbank läuft in deinem Browser (SQLite über sql.js), es wird also nichts versendet. Beim ersten Besuch wird die Datenbank geladen, das kann kurz dauern; danach behält dein Browser sie. Über der ersten Aufgabe stehen die Tabellen mit ihren Spalten; **Vorschau** zeigt die ersten Zeilen einer Tabelle, **Vorschau ausblenden** schließt sie wieder. **Diagramm anzeigen** zeichnet, wie die Tabellen zusammengehören:
+
+::example schema-diagram
+
+Jeder Kasten ist eine Tabelle mit ihren Spalten: **PK** markiert den Primärschlüssel, **FK** einen Fremdschlüssel, der auf den Schlüssel einer anderen Tabelle verweist (**PF** ist beides). Eine Linie verbindet einen Fremdschlüssel mit dem Schlüssel, auf den er verweist. An der Tabelle mit dem Fremdschlüssel bedeutet die Gabel „viele Zeilen hier können zu einer Zeile dort gehören“; am anderen Ende bedeutet ein Strich „genau eine“ und ein Kreis „möglicherweise keine“ (der Schlüssel darf leer sein). Verbinde Tabellen entlang dieser Linien, zum Beispiel `works.artist_id = artists.artist_id`. Deklariert eine Datenbank keine Fremdschlüssel, sind die Linien gestrichelt: Sie sind aus Spaltennamen wie `artist_id` erraten.
 
 Beachte: Der Browser nutzt SQLite, nicht MySQL. Die meisten Datums- und Textfunktionen gehen, Stored Procedures, `CALL` oder Benutzervariablen dagegen nicht; die Seite warnt dich, wenn du so etwas verwendest.
 
@@ -35,7 +39,7 @@ Schreib deinen Code und drück **Ausführen** oder **Strg+Enter** (**Cmd+Enter**
 
 ## Tipps und Lösungen
 
-**Tipp** öffnet einen kleinen Hinweis. **Lösung zeigen** zeigt die Musterlösung (und Alternativen), nachdem gefragt wurde, ob du sie vor einem eigenen Versuch sehen willst. **In den Editor kopieren** übernimmt sie in deinen Editor. Deine Lehrkräfte sehen, wie viele Prüfungen und angesehene Lösungen es pro Aufgabe gibt. Nutze sie also ruhig, wenn du feststeckst.
+**Tipp** öffnet einen kleinen Hinweis. **Lösung zeigen** zeigt die Musterlösung (und Alternativen), nachdem gefragt wurde, ob du sie vor einem eigenen Versuch sehen willst. **In den Editor kopieren** übernimmt sie in deinen Editor, **Lösung ausblenden** schließt sie wieder. Deine Lehrkräfte sehen, wie viele Prüfungen und angesehene Lösungen es pro Aufgabe gibt. Nutze sie also ruhig, wenn du feststeckst.
 
 ## Bonusaufgaben
 
@@ -44,3 +48,5 @@ Aufgaben mit dem Etikett **Bonus** sind freiwillige Extras. Sie zählen nicht zu
 ## Wo dein Code gespeichert wird
 
 Dein Code pro Aufgabe wird beim Tippen in diesem Browser gespeichert, du kannst den Tab also schließen und später weitermachen. Welche Aufgaben du gelöst hast, gehört zu deinem Fortschritt (siehe [Fortschritt](#/guide/students/progress)). Auf anderen Geräten ist dein Code nicht vorhanden.
+
+Um ein Warm-up noch einmal von vorn zu machen, drücke **Neu beginnen** neben der Zahl der gelösten Aufgaben. Dein Code wird auf die Vorlagen zurückgesetzt und keine Aufgabe zählt mehr als gelöst, daher erscheint das Warm-up nicht mehr unter **Weitermachen** auf [Heute](#/guide/students/today). Deine Lehrkräfte sehen weiterhin die Prüfungen und Lösungen, die du vorher angesehen hast. Ein abgeschlossenes Warm-up behält sein Ergebnis und hat kein **Neu beginnen**.
