@@ -1,5 +1,5 @@
 import { SearchX } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { isTracked } from '../app/section';
@@ -13,10 +13,13 @@ import styles from './CatalogBrowser.module.css';
 import { useContentAccess } from './access';
 import { CatalogCard } from './CatalogCard';
 import { createSearch, FILTER_KEYS, matchesFilter, type CatalogFilter } from './search';
-import { groupTranslations, versionsOf } from './translations';
+import { groupTranslations, versionsOf, type TranslatedEntry } from './translations';
 import { useVocabulary } from './useCatalog';
 
 type FilterKey = (typeof FILTER_KEYS)[number];
+
+// Instructors only: who sees what (public, hidden, each batch), loaded with the batches.
+const InstructorCatalog = lazy(async () => ({ default: (await import('./InstructorCatalog')).InstructorCatalog }));
 
 export interface CatalogBrowserProps {
   catalog: Catalog;
@@ -31,8 +34,27 @@ export interface CatalogBrowserProps {
   showType?: boolean;
 }
 
+/** The "Who sees it" filter for instructors (?who=…). */
+export interface WhoFilter {
+  options: { value: string; label: string; group?: string }[];
+  /** Which entries the chosen option keeps; undefined while that isn't known yet. */
+  matches: (value: string) => ((entry: CatalogEntry) => boolean) | undefined;
+  /** Shown below the results, with the entries the option leaves out (other filters applied). */
+  after?: (value: string, rest: readonly TranslatedEntry[]) => ReactNode;
+}
+
 /** Filterable list of catalog entries. Filters live in the URL (?course=…&topic=…), so views can be shared. */
-export function CatalogBrowser({ catalog, entries, query = '', filters = ['set', 'course', 'topic', 'lang'], sort, showType }: CatalogBrowserProps) {
+export function CatalogBrowser(props: CatalogBrowserProps) {
+  const access = useContentAccess();
+  if (!access.all) return <CatalogList {...props} />;
+  return (
+    <Suspense fallback={<CatalogList {...props} />}>
+      <InstructorCatalog {...props} />
+    </Suspense>
+  );
+}
+
+export function CatalogList({ catalog, entries, query = '', filters = ['set', 'course', 'topic', 'lang'], sort, showType, who }: CatalogBrowserProps & { who?: WhoFilter }) {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const vocab = useVocabulary(catalog);
@@ -47,13 +69,14 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
   const search = useMemo(() => createSearch(catalog, sorted), [catalog, sorted]);
 
   const filter: CatalogFilter = Object.fromEntries(filters.map((k) => [k, params.get(k) ?? undefined]));
+  const whoValue = (who && params.get('who')) || '';
+  const whoMatches = whoValue ? who?.matches(whoValue) : undefined;
+  const filtered = search(query).filter((e) => matchesFilter(e, filter));
   // Translations of one item are one card, in the UI language.
-  const results = groupTranslations(
-    search(query).filter((e) => matchesFilter(e, filter)),
-    i18n.language,
-  );
+  const results = groupTranslations(whoMatches ? filtered.filter(whoMatches) : filtered, i18n.language);
+  const rest = whoMatches ? groupTranslations(filtered.filter((e) => !whoMatches(e)), i18n.language) : [];
 
-  const setFilter = (key: FilterKey, value: string) => {
+  const setFilter = (key: FilterKey | 'who', value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
@@ -62,9 +85,10 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
   const clearFilters = () => {
     const next = new URLSearchParams(params);
     filters.forEach((k) => next.delete(k));
+    next.delete('who');
     setParams(next, { replace: true });
   };
-  const anyFilter = filters.some((k) => params.get(k));
+  const anyFilter = filters.some((k) => params.get(k)) || !!whoValue;
 
   const used = (pick: (e: CatalogEntry) => readonly string[]) => new Set(listable.flatMap(pick));
   const options: Record<FilterKey, { value: string; label: string }[]> = {
@@ -79,7 +103,7 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
 
   return (
     <div>
-      {shown.length > 0 && (
+      {(shown.length > 0 || who) && (
         <div className={styles.filters} role="group" aria-label={t('catalog.filters')}>
           {shown.map((key) => (
             <label key={key} className={styles.filter}>
@@ -94,6 +118,32 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
               </select>
             </label>
           ))}
+          {who && (
+            <label className={styles.filter}>
+              <span>{t('catalog.filter.who')}</span>
+              <select value={whoValue} onChange={(e) => setFilter('who', e.target.value)}>
+                <option value="">{t('catalog.filter.all')}</option>
+                {who.options
+                  .filter((o) => !o.group)
+                  .map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                {[...new Set(who.options.flatMap((o) => o.group ?? []))].map((group) => (
+                  <optgroup key={group} label={group}>
+                    {who.options
+                      .filter((o) => o.group === group)
+                      .map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          )}
           {anyFilter && (
             <Button size="s" variant="ghost" onClick={clearFilters}>
               {t('catalog.clearFilters')}
@@ -128,6 +178,7 @@ export function CatalogBrowser({ catalog, entries, query = '', filters = ['set',
           <p>{t('catalog.noResultsHint')}</p>
         </EmptyState>
       )}
+      {whoMatches && who?.after?.(whoValue, rest)}
     </div>
   );
 }

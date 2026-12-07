@@ -254,7 +254,23 @@
       "topic": "Topic",
       "lang": "Language",
       "all": "All",
-      "set": "Set"
+      "set": "Set",
+      "who": "Who sees it"
+    },
+    "who": {
+      "public": "Public (everyone)",
+      "hidden": "Hidden",
+      "batches": "Batches"
+    },
+    "bulk": {
+      "title": "Not shared with {{batch}} yet",
+      "hint": "Tick what this batch should get and share it in one go. Only instructors see this list.",
+      "all": "Select all ({{count}})",
+      "noSet": "Without a set",
+      "share_one": "Share {{count}} item with {{batch}}",
+      "share_other": "Share {{count}} items with {{batch}}",
+      "shared_one": "Shared {{count}} item with {{batch}}",
+      "shared_other": "Shared {{count}} items with {{batch}}"
     },
     "clearFilters": "Clear filters",
     "results_one": "{{count}} item",

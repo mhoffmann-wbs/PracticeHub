@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog, CatalogEntry } from '../content/schema';
-import { compareEntries, createSearch, matchesFilter } from './search';
+import { compareEntries, createSearch, groupBySet, matchesFilter } from './search';
 
 const entry = (over: Partial<CatalogEntry>): CatalogEntry => ({
   key: `material:${over.id}`,
@@ -55,5 +55,15 @@ describe('matchesFilter and compareEntries', () => {
   it('sorts pinned first, then by order, then by title', () => {
     const items = [entry({ id: 'c', title: 'C' }), entry({ id: 'b', title: 'B', order: 2 }), entry({ id: 'a', title: 'A', order: 5 }), entry({ id: 'p', title: 'Z', pinned: true })];
     expect(items.sort(compareEntries).map((e) => e.id)).toEqual(['p', 'b', 'a', 'c']);
+  });
+
+  it('groups by set in the given order, entries by order then title, without a set last', () => {
+    const items = [entry({ id: 'x', title: 'X' }), entry({ id: 'b2', title: 'B2', set: 'b', order: 2 }), entry({ id: 'a', title: 'A', set: 'a' }), entry({ id: 'b1', title: 'Z', set: 'b', order: 1 })];
+    const groups = groupBySet(items.map((e) => ({ entry: e })), ['b', 'a']);
+    expect(groups.map((g) => [g.set, g.items.map((i) => i.entry.id)])).toEqual([
+      ['b', ['b1', 'b2']],
+      ['a', ['a']],
+      [undefined, ['x']],
+    ]);
   });
 });

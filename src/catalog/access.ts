@@ -42,10 +42,15 @@ function sharedGroups(catalog: Catalog, access: ContentAccess): Set<string> {
 
 const canSee = (entry: CatalogEntry, access: ContentAccess, shared: ReadonlySet<string>) => entry.visibility === 'public' || access.all || shared.has(groupOf(entry));
 
+/** Whether `access` shows an entry: for checking many entries, e.g. what a batch sees. */
+export function canSeeWith(catalog: Catalog, access: ContentAccess): (entry: CatalogEntry) => boolean {
+  const shared = sharedGroups(catalog, access);
+  return (entry) => canSee(entry, access, shared);
+}
+
 /** Entries to list: public ones, and hidden ones only where an assignment shares them. */
 export function visibleEntries(catalog: Catalog, access: ContentAccess): CatalogEntry[] {
-  const shared = sharedGroups(catalog, access);
-  return catalog.entries.filter((e) => canSee(e, access, shared));
+  return catalog.entries.filter(canSeeWith(catalog, access));
 }
 
 export type EntryLookup = { status: 'found'; entry: CatalogEntry } | { status: 'loading' } | { status: 'notShared' } | { status: 'notFound' };

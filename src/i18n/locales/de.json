@@ -254,7 +254,23 @@
       "topic": "Thema",
       "lang": "Sprache",
       "all": "Alle",
-      "set": "Set"
+      "set": "Set",
+      "who": "Wer sieht es"
+    },
+    "who": {
+      "public": "Öffentlich (alle)",
+      "hidden": "Versteckt",
+      "batches": "Batches"
+    },
+    "bulk": {
+      "title": "Noch nicht mit {{batch}} geteilt",
+      "hint": "Hake an, was dieser Batch bekommen soll, und teile alles auf einmal. Diese Liste sehen nur Lehrkräfte.",
+      "all": "Alle auswählen ({{count}})",
+      "noSet": "Ohne Set",
+      "share_one": "{{count}} Inhalt mit {{batch}} teilen",
+      "share_other": "{{count}} Inhalte mit {{batch}} teilen",
+      "shared_one": "{{count}} Inhalt mit {{batch}} geteilt",
+      "shared_other": "{{count}} Inhalte mit {{batch}} geteilt"
     },
     "clearFilters": "Filter zurücksetzen",
     "results_one": "{{count}} Eintrag",

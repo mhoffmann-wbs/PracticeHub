@@ -56,6 +56,20 @@ export const createAssignments = (contentKey: string, batchIds: readonly string[
     await batch.commit();
   });
 
+/** Shares several items with one batch at once (plain shares without a due date). */
+export const shareWithBatch = (batchId: string, contentKeys: readonly string[]) =>
+  guarded(async () => {
+    const createdBy = myUid();
+    // A write batch takes at most 500 writes.
+    for (let i = 0; i < contentKeys.length; i += 450) {
+      const batch = writeBatch(firebase().db);
+      for (const contentKey of contentKeys.slice(i, i + 450)) {
+        batch.set(doc(assignmentsOf(batchId)), { contentKey, ...fields({ kind: 'share', dueAt: null }), createdBy, createdAt: serverTimestamp() });
+      }
+      await batch.commit();
+    }
+  });
+
 /** Changes dates and settings; the item and the kind stay. */
 export const updateAssignment = (a: Assignment, input: AssignmentInput) =>
   guarded(() => updateDoc(doc(assignmentsOf(a.batchId), a.id), { ...fields(input), kind: a.kind }));

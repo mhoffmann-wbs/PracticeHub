@@ -144,7 +144,8 @@ const emptyMeta = (catalog: Catalog): WarmupMeta => ({
   title: '',
   courses: catalog.courses[0] ? [catalog.courses[0].id] : [],
   topics: [],
-  visibility: 'public',
+  // New library content starts hidden: the instructor shares it with batches or makes it public.
+  visibility: 'hidden',
   authors: [],
   language: 'sql',
   packages: [],

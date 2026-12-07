@@ -45,6 +45,19 @@ export function createSearch(catalog: Catalog, entries: readonly CatalogEntry[])
   };
 }
 
+/**
+ * Entries grouped by set, sets in the given order (alphabetical in the vocabulary), entries by
+ * their order in the set, then title; entries without a set come last (`set` undefined).
+ */
+export function groupBySet<T extends { entry: CatalogEntry }>(items: readonly T[], setOrder: readonly string[]): { set?: string; items: T[] }[] {
+  const rank = (set: string | undefined) => (set === undefined ? Infinity : setOrder.indexOf(set) === -1 ? setOrder.length : setOrder.indexOf(set));
+  const groups = new Map<string | undefined, T[]>();
+  for (const item of items) groups.set(item.entry.set, [...(groups.get(item.entry.set) ?? []), item]);
+  return [...groups.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b) || (a ?? '').localeCompare(b ?? ''))
+    .map(([set, list]) => ({ set, items: list.sort((a, b) => (a.entry.order ?? Infinity) - (b.entry.order ?? Infinity) || a.entry.title.localeCompare(b.entry.title)) }));
+}
+
 /** Pinned first, then by set (items without one last), then by `order`, then by title. */
 export function compareEntries(a: CatalogEntry, b: CatalogEntry): number {
   return (

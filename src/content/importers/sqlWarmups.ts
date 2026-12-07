@@ -133,7 +133,7 @@ export function importSqlWarmups(tasksText: string, solutionText?: string, file 
         title: `${block.series}-${block.order} warmup${block.title ? `: ${block.title}` : ''}`,
         courses: [],
         topics: [],
-        visibility: 'public',
+        visibility: 'hidden',
         authors: [],
         language: 'sql',
         packages: [],

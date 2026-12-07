@@ -66,6 +66,33 @@ test('a hidden quiz is invisible until shared, then visible to that batch only',
   await cleo.close();
 });
 
+test('instructors see who sees what and share several hidden items with a batch at once', async ({ page, browser }) => {
+  const batch = await newBatch('Bulk');
+  await signIn(page, SEED.instructor.email, './#/quizzes');
+  const main = page.getByRole('main');
+  const who = main.getByLabel('Who sees it');
+
+  await who.selectOption({ label: 'Hidden' });
+  await expect(main.getByRole('link', { name: QUIZ.title })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Unsupervised learning and clustering' })).toHaveCount(0);
+
+  // A batch: what it sees, then a checklist of what it doesn't see yet.
+  await who.selectOption({ label: batch.name });
+  await expect(main.getByRole('link', { name: 'Unsupervised learning and clustering' })).toBeVisible();
+  await expect(main.getByRole('link', { name: QUIZ.title })).toHaveCount(0);
+  const rest = main.getByRole('region', { name: `Not shared with ${batch.name} yet` });
+  await rest.getByRole('checkbox', { name: new RegExp(QUIZ.title) }).check();
+  await rest.getByRole('button', { name: `Share 1 item with ${batch.name}` }).click();
+  await expect(main.getByRole('link', { name: QUIZ.title })).toBeVisible();
+  await expect(rest.getByRole('checkbox', { name: new RegExp(QUIZ.title) })).toHaveCount(0);
+
+  const ada = await studentIn(browser, batch.code, 'Ada');
+  await ada.goto('./#/quizzes');
+  await expect(ada.getByRole('main').getByRole('link', { name: QUIZ.title }).first()).toBeVisible();
+  await expect(ada.getByLabel('Who sees it')).toHaveCount(0);
+  await ada.close();
+});
+
 test('a timed quiz: one attempt inside the window, results re-scored for the instructor', async ({ page, browser }) => {
   const batch = await newBatch('Timed');
   const assignmentId = `timed-${Date.now()}`;

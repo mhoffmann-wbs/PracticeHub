@@ -12,6 +12,8 @@ Open [Publishing](#/publishing). Under **Create** you find the editors for libra
 - **New warmup**: details as a form, tasks as Markdown, and **Check solutions**, which runs every solution on the dataset in your browser. **Set** works as for quizzes (with **New set**); **Series** links warmups that follow each other, and **Position in the series or set** orders them. **Try as a student** shows the warmup as students will see it before you publish (**Update the preview** after changes). A new warmup is a draft in your browser while you work: it is listed under **Drafts** on the warmups page, where you can open or delete it, **Save draft** saves it right away, and **Download** gives you the file (with its new dataset, if it has one) to add to the repository yourself.
 - **New dataset**: see [Importing](#/guide/instructors/importing).
 
+New quizzes, flashcard packs and warmups (also imported and copied ones) start out with **Visibility** set to hidden: share them with batches, or set them to public (see [Sharing](#/guide/instructors/sharing)).
+
 To change existing content, open it and use its edit button. To start a new quiz from an existing one, open the quiz and choose **Copy**: the editor opens a new library quiz with its questions, settings and images, titled "Copy of …". Give it its own title (the file name follows it) and publish it like any new quiz.
 
 Answers students gave are stored per option. Fixing the wording of an option in the quiz form keeps it the same option, so those answers still count. To put a different answer in its place, delete the option and add a new one: answers given to the old option then no longer count in results (the question is left out for them, neither right nor wrong).

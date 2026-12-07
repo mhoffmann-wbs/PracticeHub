@@ -31,6 +31,9 @@ export function handOverImport(files: { path: string; text: string }[], images?:
   importedImages = images;
 }
 
+/** New library content starts hidden: the instructor shares it with batches or makes it public. */
+const hiddenPack = (pack: Pack): Pack => ({ ...pack, meta: { ...pack.meta, visibility: 'hidden' } });
+
 /** Instructors: a new library pack (/flashcards/repo/new), empty or from the importer. */
 export function RepoNewPackPage() {
   const { t } = useTranslation();
@@ -49,7 +52,7 @@ export function RepoNewPackPage() {
     <RequireInstructor>
       <WithCatalog>
         {(catalog) => (
-          <PackEditor initial={initial?.pack ?? emptyPack(catalog.courses[0]?.id)} target={{ kind: 'repo', catalog, newImages: initial?.images }} fixedIds={false} />
+          <PackEditor initial={hiddenPack(initial?.pack ?? emptyPack(catalog.courses[0]?.id))} target={{ kind: 'repo', catalog, newImages: initial?.images }} fixedIds={false} />
         )}
       </WithCatalog>
     </RequireInstructor>

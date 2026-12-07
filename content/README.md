@@ -27,7 +27,7 @@ description: Optional one-liner for lists and search.
 courses: [data-science]     # from courses.yml, at least one
 topics: [python, sql]       # from topics.yml
 lang: en                    # en | de; defaults to site.yml
-visibility: public          # public | hidden (hidden items appear only when shared with a batch: "Share with batch…" on the item's page)
+visibility: public          # public | hidden (hidden items appear only when shared with a batch: "Share with batch…" on the item's page; the app's editors and importers start new quizzes, packs and warmups as hidden)
 authors: [mhoffmann-wbs]    # GitHub logins, optional
 ---
 ```

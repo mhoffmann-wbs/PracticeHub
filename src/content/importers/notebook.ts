@@ -262,7 +262,7 @@ export function importNotebook(text: string, solutionText?: string, file = 'note
         title,
         courses: [],
         topics: [],
-        visibility: 'public',
+        visibility: 'hidden',
         authors: [],
         language: 'python',
         packages: detectPackages(allCode),

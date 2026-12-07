@@ -6,6 +6,12 @@ Manche Inhalte der Bibliothek sind versteckt: Sie erscheinen nur bei Batches, f�
 
 Ein Inhalt mit `visibility: hidden` in seiner Datei erscheint für Studierende nicht in der Bibliothek. Sobald du ihn für einen Batch freigibst, sehen ihn die Mitglieder dieses Batches, sonst niemand. Studierende finden freigegebene Inhalte unter **Für dich freigegeben**. Wer einen versteckten Inhalt öffnet, ohne in einem Batch zu sein, für den er geteilt ist, sieht **Nicht für dich freigegeben**. Ein Quiz freizugeben gibt alle seine Sprachfassungen frei: Gib es einmal frei, in irgendeiner Sprache, und Studierende machen es in ihrer (auch Quizze mit Zeitfenster). Das Feld auf jeder Fassung listet die Freigaben, mit einer Flagge bei denen, die über eine andere Fassung gemacht wurden.
 
+## Wer sieht was
+
+Neue Quizze, Karteikartenstapel und Warm-ups sind zunächst versteckt, damit nichts bei Studierenden ankommt, bevor du es freigibst oder öffentlich machst. In den Listen der Bibliothek (Quizze, Karteikarten, Warm-ups, Material, Suche und Themenseiten) bekommen Lehrkräfte einen weiteren Filter, **Wer sieht es**: **Öffentlich (alle)**, **Versteckt** oder einer deiner Batches. Ein Batch zeigt, was dieser Batch sieht: alles Öffentliche und was mit ihm geteilt ist.
+
+Ist ein Batch gewählt, folgen unter der Liste die Inhalte, die er noch nicht sieht, unter **Noch nicht mit … geteilt**, nach Sets gruppiert. Hake an, was der Batch bekommen soll (**Alle auswählen** und das Kästchen jedes Sets haken viele auf einmal an), und drücke **… mit … teilen**: Alles Angehakte wird auf einmal mit dem Batch geteilt, ohne Frist, und wandert nach oben in die Liste. Eine Frist setzt du danach, indem du die Freigabe auf der Seite des Batches bearbeitest.
+
 ## Das Freigabe-Feld auf Inhaltsseiten
 
 Auf der Seite jedes Inhalts sehen Lehrkräfte oben ein Feld. Es zeigt, ob der Inhalt **Versteckt** ist, und listet die Batches auf, mit denen er geteilt ist, oder meldet **Noch mit keinem Batch geteilt.** Jeder Batch verlinkt auf seine Freigabe oder die Ergebnisse. Mit **Mit Batch teilen…** öffnest du den Dialog. Auf Quizseiten listet **Alle Fragen und Antworten** unter dem Feld jede Frage mit den richtigen Antworten auf, damit du weißt, was du teilst.

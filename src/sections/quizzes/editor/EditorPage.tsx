@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { GitPullRequest, Plus, Save, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { NotFound } from '../../../app/NotFound';
@@ -178,8 +178,11 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
   useRevealItem(reported);
 
   const promoted = repo && !!target.promoted;
+  // New library quizzes (empty, copied or imported) start hidden: the instructor shares them
+  // with batches or makes them public.
+  const asNew = useCallback((q: Quiz): Quiz => (repo && !editing ? { ...q, meta: { ...q.meta, visibility: 'hidden' } } : q), [repo, editing]);
   const initial = useMemo(() => {
-    if (!source) return { quiz: emptyQuiz(vocab.courses[0]?.id), text: '' };
+    if (!source) return { quiz: asNew(emptyQuiz(vocab.courses[0]?.id)), text: '' };
     const parsed = parseQuiz(source, 'quiz.md', { draft: true });
     // A student's quiz: hidden until the instructor shares it or makes it public, and the
     // authors a shared link claims aren't taken over (they become GitHub logins in the repo).
@@ -187,8 +190,12 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
       const quiz: Quiz = { ...parsed.quiz, meta: { ...parsed.quiz.meta, visibility: 'hidden', authors: [] } };
       return { quiz, text: serializeQuiz(quiz) };
     }
+    if (parsed.quiz && repo && !editing) {
+      const quiz = asNew(parsed.quiz);
+      return { quiz, text: serializeQuiz(quiz) };
+    }
     return { quiz: parsed.quiz, text: source };
-  }, [source, vocab.courses, promoted]);
+  }, [source, vocab.courses, promoted, repo, editing, asNew]);
 
   // The form edits `quiz`; the Markdown tab edits `text`. Without a valid quiz, only Markdown works.
   // New quizzes also have an Import tab, which replaces both with an imported file.
@@ -223,8 +230,9 @@ function QuizEditor({ catalog, target, source, warnings: initialWarnings }: Quiz
 
   const load = (next: string) => {
     const parsed = parseQuiz(next, 'quiz.md', { draft: true });
-    setText(next);
-    setQuiz(parsed.quiz);
+    const loaded = parsed.quiz && asNew(parsed.quiz);
+    setText(loaded && loaded !== parsed.quiz ? serializeQuiz(loaded) : next);
+    setQuiz(loaded);
     setView(parsed.quiz ? 'form' : 'markdown');
     if (parsed.quiz && customId !== undefined) setCustomId(parsed.quiz.meta.id);
   };

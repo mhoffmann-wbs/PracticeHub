@@ -21,7 +21,8 @@ if (!input) {
 
 const { quiz, warnings } = importMentimeter(await readWorkbook(readFileSync(input)), { title, stripHints });
 warnings.forEach((w) => console.warn(`warning: ${w}`));
-const text = serializeQuiz(quiz);
+// New library content starts hidden: share it with batches or make it public.
+const text = serializeQuiz({ ...quiz, meta: { ...quiz.meta, visibility: 'hidden' } });
 if (output) {
   writeFileSync(output, text);
   console.log(`wrote ${output} (${quiz.questions.length} questions); now set its courses and topics`);

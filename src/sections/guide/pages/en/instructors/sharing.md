@@ -6,6 +6,12 @@ Some content in the library is hidden: it appears only for batches you share it 
 
 An item with `visibility: hidden` in its file does not show up in the library for students. Once you share it with a batch, the members of that batch see it, and nobody else. Students find shared items under **Shared with you**. Someone who opens a hidden item without being in a batch it is shared with sees **Not shared with you**. Sharing a quiz shares all its language versions: share it once, in any language, and students can take it in theirs (timed quizzes too). The panel on each version lists the shares, with a flag for those made through another version.
 
+## Who sees what
+
+New quizzes, flashcard packs and warmups start out hidden, so nothing reaches students before you share it or make it public. In the library lists (quizzes, flashcards, warmups, material, search and topic pages), instructors get one more filter, **Who sees it**: **Public (everyone)**, **Hidden**, or one of your batches, which shows what that batch sees: everything public and what is shared with it.
+
+With a batch chosen, the items it doesn't see yet follow below the list, under **Not shared with … yet**, grouped by set. Tick what the batch should get (**Select all** and each set's checkbox tick many at once) and press **Share … with …**: everything you ticked is shared with the batch in one go, without a due date, and moves up into the list. To add a due date later, edit the share on the batch's page.
+
 ## The sharing panel on item pages
 
 On the page of any item, instructors see a panel at the top. It shows whether the item is **Hidden**, and lists the batches it is shared with, or says **Not shared with any batch yet.** Each batch links to its assignment or results. Choose **Share with batch…** to open the dialog. On quiz pages, **All questions and answers** below the panel lists every question with its right answers, so you know what you share.
