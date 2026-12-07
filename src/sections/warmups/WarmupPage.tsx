@@ -187,7 +187,7 @@ function WarmupBody({ item, version }: { item: WarmupItem; version: string }) {
   );
 }
 
-function SqlTasks({ item, progress, onProgress, loadKey }: Parameters<typeof PythonWarmup>[0]) {
+export function SqlTasks({ item, progress, onProgress, loadKey }: Parameters<typeof PythonWarmup>[0]) {
   const [dataset, retry] = useDataset(item.dataset);
   const schema = useMemo(() => (dataset.status === 'ready' ? Object.fromEntries(dataset.tables.map((tb) => [tb.name, tb.columns])) : undefined), [dataset]);
   return (

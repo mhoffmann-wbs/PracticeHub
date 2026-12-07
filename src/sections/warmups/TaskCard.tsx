@@ -9,10 +9,9 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { CodeEditor } from '../../ui/CodeEditor';
 import { Markdown } from '../../ui/Markdown';
-import { ReportButton } from '../reports/ReportButton';
 import { ResultTable } from './ResultTable';
 import { loadCode, saveCode, type TaskProgress } from './state';
-import { SolutionPanel, TaskHeading, taskHeadingId, useShowSolution } from './TaskParts';
+import { SolutionPanel, TaskHeading, taskHeadingId, TaskReport, useShowSolution } from './TaskParts';
 import styles from './Warmups.module.css';
 
 type Outcome =
@@ -152,7 +151,7 @@ export function TaskCard({ item, task, index, schema, progress, onProgress, load
       </div>
 
       {solution && <SolutionPanel solution={solution} language="sql" onUse={setCode} />}
-      <ReportButton contentKey={item.key} itemId={task.id} excerpt={task.title} />
+      <TaskReport contentKey={item.key} task={task} />
     </Card>
   );
 }

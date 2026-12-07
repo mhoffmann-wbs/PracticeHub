@@ -20,3 +20,9 @@
   name: { en: Time series, de: Zeitreihen }
 - id: sql-basics
   name: { en: SQL basics, de: SQL-Grundlagen }
+- id: pandas
+  name: { en: Pandas, de: Pandas }
+- id: data-storytelling
+  name: { en: Data storytelling, de: Data Storytelling }
+- id: data-engineering
+  name: { en: Data engineering, de: Data Engineering }

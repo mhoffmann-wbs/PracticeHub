@@ -6,6 +6,9 @@ courses: [data-science]
 topics: [python, machine-learning, unsupervised-learning, clustering, scaling]
 language: python
 dataset: food-preferences
+set: unsupervised-ml
+series: uml-warmups
+order: 3
 packages: [pandas, scikit-learn, matplotlib, seaborn]
 ---
 

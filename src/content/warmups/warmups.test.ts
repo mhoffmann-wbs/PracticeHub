@@ -4,7 +4,7 @@ import solutionSql from '../../../tests/fixtures/warmups/sql-museum.solution.sql
 import kmeansNotebook from '../../../tests/fixtures/warmups/python-kmeans.ipynb?raw';
 import { buildContent } from '../build';
 import type { SourceFile } from '../contentType';
-import { detectPackages, findDataUrls, importNotebook, withSnapshot } from '../importers/notebook';
+import { dataFileName, detectPackages, findDataUrls, importNotebook, notebookSolutions, withSnapshot } from '../importers/notebook';
 import { importSqlWarmups } from '../importers/sqlWarmups';
 import { formatIssue } from '../issues';
 import { warmupItemSchema, warmupKeySchema } from './model';
@@ -302,6 +302,59 @@ describe('importing notebooks', () => {
     const [found] = findDataUrls(setup);
     expect(found?.url).toBe('https://docs.google.com/spreadsheets/d/abc/export?format=csv');
     expect(withSnapshot(setup, found!.literal, 'sheet.csv')).toBe('sheet_id = "abc"\nurl = "/data/sheet.csv"\ndf = pd.read_csv(url)');
+  });
+
+  it('finds Google Drive files behind the usual helper and drops the helper once they are replaced', () => {
+    const setup = [
+      'def import_csv(url):',
+      '  path = "https://drive.google.com/uc?export=download&id="+url.split("/")[-2]',
+      '  return pd.read_csv(path)',
+      'orders_url = "https://drive.google.com/file/d/AAA/view?usp=drive_link"',
+      "brands_url = 'https://drive.google.com/file/d/BBB/view?usp=sharing'",
+      'orders_df = import_csv(orders_url)',
+      'brands_df = import_csv(brands_url)',
+    ].join('\n');
+    const found = findDataUrls(setup);
+    expect(found.map((f) => [f.url, f.variable])).toEqual([
+      ['https://drive.google.com/uc?export=download&id=AAA', 'orders_url'],
+      ['https://drive.google.com/uc?export=download&id=BBB', 'brands_url'],
+    ]);
+    expect(found.map((f) => dataFileName(f))).toEqual(['orders.csv', 'brands.csv']);
+    // One replaced: the helper stays for the other.
+    const half = withSnapshot(setup, found[0]!.literal, 'orders.csv');
+    expect(half).toContain('orders_url = "/data/orders.csv"');
+    expect(half).toContain('"https://drive.google.com/uc?export=download&id="+url.split("/")[-2]');
+    expect(withSnapshot(half, found[1]!.literal, 'brands.csv')).toContain('  path = url\n');
+    expect(dataFileName({ url: 'https://x.org/data/food.csv?raw=1', literal: '' }, new Set(['food.csv']))).toBe('food-2.csv');
+  });
+
+  it('takes "Question" headings, and numbered ones in notebooks without such words; reads solutions alone', () => {
+    const cell = (type: string, source: string) => ({ cell_type: type, source });
+    const nb = (cells: object[]) => JSON.stringify({ cells });
+    const numbered = nb([
+      cell('markdown', '#### 1. What is ETL?'),
+      cell('markdown', '**Your Answer Here:**'),
+      cell('markdown', '##### Hint'),
+      cell('markdown', 'Extract, transform, load.'),
+      cell('markdown', '#### 2. Where does our project fit in?'),
+      cell('markdown', '#### BONUS: What is a data lake?'),
+    ]);
+    expect(importNotebook(numbered).warmup?.tasks.map((t) => [t.title, t.bonus, t.hint])).toEqual([
+      ['What is ETL?', false, 'Extract, transform, load.'],
+      ['Where does our project fit in?', false, undefined],
+      ['What is a data lake?', true, undefined],
+    ]);
+    // With "Exercise" headings, "1. …" is part of a task's text.
+    const exercises = nb([cell('markdown', '## Exercise 1: Load'), cell('markdown', '### 1. First this'), cell('code', 'x = 1')]);
+    expect(importNotebook(exercises).warmup?.tasks.map((t) => t.title)).toEqual(['Load']);
+    // Colab's <br> in a heading is a space in the title.
+    expect(importNotebook(nb([cell('markdown', '#### Exercise 1: Plot it<br> (Bonus: weekly)<br>')])).warmup?.tasks[0]?.title).toBe('Plot it (Bonus: weekly)');
+    const questions = nb([cell('code', 'import pandas as pd'), cell('markdown', '## Question 1: Feature names'), cell('code', '# your code here baby!'), cell('markdown', '## Question 2: Importances')]);
+    expect(importNotebook(questions).warmup?.tasks.map((t) => t.title)).toEqual(['Feature names', 'Importances']);
+    expect(notebookSolutions(nb([cell('markdown', '## Question 1: A'), cell('code', 'a = 1'), cell('markdown', '## Question 2: B'), cell('code', '# Your code here')]))).toEqual(['a = 1', '']);
+    expect(notebookSolutions('not a notebook')).toEqual([]);
+    // A solution cell that kept the placeholder line above the code.
+    expect(notebookSolutions(nb([cell('markdown', '## Task 1: A'), cell('code', '# Your code here\nfrom x import y\ny()')]))).toEqual(['from x import y\ny()']);
   });
 });
 

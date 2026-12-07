@@ -1,0 +1,4 @@
+title: "Eniac shop: quality-checked data"
+description: The Eniac orders and order lines after the quality checks (completed orders whose totals match their lines), with the cleaned products and brands (Data storytelling, days 6–9).
+source: Eniac case study of the WBS Coding School Data storytelling module (Google Drive).
+files: [orders.csv, orderlines.csv, products.csv, brands.csv]

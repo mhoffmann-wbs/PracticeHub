@@ -1461,12 +1461,32 @@
       "checkError": "Die Prüfung konnte mit deinem Code nicht laufen:"
     },
     "snapshot": {
-      "urls": "Das Setup liest Daten aus dem Web. Warm-ups sollten nicht von fremden Dateien abhängen, die sich ändern oder verschwinden können: Speichere die Daten als Datensatz im Repository.",
-      "button": "Als Datensatz speichern",
-      "failed": "Der Download hat nicht geklappt (der Server erlaubt es vielleicht nicht). Lade die Datei selbst herunter und leg sie in content/datasets/ ab.",
+      "urls": "Das Setup liest Daten aus dem Web. Browser der Studierenden können das oft nicht (Google Drive erlaubt es nicht), und fremde Dateien können sich ändern oder verschwinden: Nutze stattdessen eine Kopie in einem Datensatz.",
+      "button": "Kopie herunterladen",
+      "failed": "Der Download hat nicht geklappt: Google Drive und viele andere Server erlauben ihn aus dem Browser nicht. Lade die Datei selbst herunter und lade sie hier hoch.",
       "taken": "Gespeichert: Datensatz {{id}} mit {{file}} ({{lines}} Zeilen). Das Setup liest stattdessen /data/{{file}}. Die ersten Zeilen:",
       "checked": "Ich habe die Daten geprüft: keine Namen oder anderen personenbezogenen Daten (das Repository ist öffentlich).",
       "confirm": "Bestätige, dass du den Datensatz auf personenbezogene Daten geprüft hast."
+    },
+    "editedInEditor": "im Editor bearbeitet",
+    "continueInEditor": "Im Editor weitermachen",
+    "reviewHintEdited": "Im Editor bearbeitete Warm-ups werden so veröffentlicht, wie du sie dort verlassen hast; Kurse und Themen hier gelten für die anderen.",
+    "saveAsDrafts": "Als Entwürfe speichern",
+    "savedDrafts_one": "Als Entwurf in diesem Browser gespeichert: Du findest ihn unter Warm-ups → Entwürfe.",
+    "savedDrafts_other": "{{count}} Entwürfe in diesem Browser gespeichert: Du findest sie unter Warm-ups → Entwürfe.",
+    "data": {
+      "legend": "Daten",
+      "inEditor": "Dieses Warm-up ist im Editor geöffnet: Seine Daten bleiben, wie sie beim Öffnen waren.",
+      "new": "Ein neuer Datensatz mit einer Kopie der Daten",
+      "existing": "Ein Datensatz, der schon in der Bibliothek ist",
+      "copy": "Kopie: {{file}} ({{lines}} Zeilen)",
+      "upload": "Datei hochladen",
+      "uploadFor": "Daten von {{url}} hochladen",
+      "chooseDataset": "Datensatz wählen",
+      "fileFor": "Datei für {{url}}",
+      "keepUrl": "Webadresse behalten",
+      "rewritten": "Das Setup liest {{files}} statt der Webadressen.",
+      "tooBig": "{{name}} ist größer als 50 MB."
     }
   },
   "warmupEditor": {
@@ -1495,7 +1515,26 @@
     "alternativeOf": "{{task}} (Alternative {{n}})",
     "pythonOk": "Die Lösung läuft und besteht ihre Prüfung.",
     "pythonFails": "Die Lösung besteht ihre eigene Prüfung nicht:",
-    "pythonError": "Die Lösung schlägt fehl:"
+    "pythonError": "Die Lösung schlägt fehl:",
+    "preview": "Aus Sicht der Studierenden testen",
+    "updatePreview": "Vorschau aktualisieren",
+    "previewTitle": "Vorschau: {{title}}",
+    "closePreview": "Vorschau schließen",
+    "previewHint": "Das Warm-up, wie Studierende es sehen. Ausführen, Prüfen, Tipps und Lösungen funktionieren; nichts wird gespeichert. Änderungen im Editor erscheinen nach „Vorschau aktualisieren“.",
+    "saveDraft": "Entwurf speichern",
+    "draftSaved": "In diesem Browser gespeichert. Du findest ihn unter Warm-ups → Entwürfe.",
+    "download": "Herunterladen",
+    "backToImport": "Zurück zum Import",
+    "draftHint": "Wird beim Arbeiten als Entwurf in diesem Browser gespeichert (Warm-ups → Entwürfe). „Veröffentlichen“ öffnet einen Pull Request; „Herunterladen“ gibt dir die Datei, um sie selbst hinzuzufügen.",
+    "newDataset": "Neuer Datensatz in diesem Pull Request: {{title}} ({{id}}) mit {{files}}.",
+    "newDatasetUnused": "Das Warm-up nutzt ihn nicht: Wähle ihn als Datensatz, sonst wird er weggelassen.",
+    "dataNotKept": "Diese Daten sind zu groß, um sie im Browser zu behalten: Sie bleiben, bis du diesen Tab schließt. Veröffentliche oder lade vorher herunter.",
+    "removeDataset": "Neuen Datensatz entfernen",
+    "solutionsFromNotebook": "Lösungen aus einem Notebook",
+    "solutionsFromNotebookHint": "Ein Notebook (.ipynb oder .py) mit den Lösungen, den Aufgaben nach Reihenfolge zugeordnet wie beim Import. Aufgaben mit Lösung behalten sie.",
+    "solutionsFailed": "In der Datei wurden keine Aufgaben gefunden: Ist es das Notebook mit den Lösungen?",
+    "solutionsAdded_one": "Lösung zu {{count}} Aufgabe hinzugefügt (das Notebook hat {{found}} Aufgaben, dieses Warm-up {{total}}).",
+    "solutionsAdded_other": "Lösungen zu {{count}} Aufgaben hinzugefügt (das Notebook hat {{found}} Aufgaben, dieses Warm-up {{total}})."
   },
   "datasets": {
     "title": "Datensätze",
@@ -2172,5 +2211,14 @@
       "estimateAll": "Speicher schätzen",
       "allTasks": "Alle Aufgaben:"
     }
+  },
+  "warmupDrafts": {
+    "title": "Entwürfe",
+    "hint": "Warm-ups, an denen du arbeitest, gespeichert in diesem Browser, bis du sie veröffentlichst oder löschst.",
+    "untitled": "Warm-up ohne Titel",
+    "new": "neues Warm-up",
+    "changes": "Änderungen an einem veröffentlichten Warm-up",
+    "delete": "Löschen",
+    "confirmDelete": "Den Entwurf „{{title}}“ löschen? Das lässt sich nicht rückgängig machen."
   }
 }

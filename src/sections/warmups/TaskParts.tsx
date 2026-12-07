@@ -1,4 +1,5 @@
 import { CircleCheck } from 'lucide-react';
+import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WarmupKey, WarmupTaskItem } from '../../content/warmups/model';
 import { Button } from '../../ui/Button';
@@ -6,12 +7,20 @@ import { useConfirm } from '../../ui/Confirm';
 import { Markdown } from '../../ui/Markdown';
 import { Tag } from '../../ui/Tag';
 import { InlineMarkdown } from '../quizzes/player/inputs';
+import { ReportButton } from '../reports/ReportButton';
 import type { TaskProgress } from './state';
 import styles from './Warmups.module.css';
 
 // Parts of a task card that SQL and Python tasks share.
 
 export const taskHeadingId = (task: WarmupTaskItem) => `task-${task.id}`;
+
+/** True in an editor's preview: the warmup isn't published, so there is nothing to report on yet. */
+export const PreviewMode = createContext(false);
+
+export function TaskReport({ contentKey, task }: { contentKey: string; task: WarmupTaskItem }) {
+  return useContext(PreviewMode) ? null : <ReportButton contentKey={contentKey} itemId={task.id} excerpt={task.title} />;
+}
 
 /** Number, title, "Bonus" and "Solved". */
 export function TaskHeading({ task, index, progress }: { task: WarmupTaskItem; index: number; progress: TaskProgress }) {

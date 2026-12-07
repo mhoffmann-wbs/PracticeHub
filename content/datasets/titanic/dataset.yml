@@ -1,0 +1,4 @@
+title: Titanic passengers
+description: "The 891 passengers of the Titanic training set: class, name, sex, age, relatives on board, ticket, fare, cabin, port of embarkation and whether they survived."
+source: Kaggle, "Titanic - Machine Learning from Disaster" (train.csv); public domain.
+files: [titanic.csv]

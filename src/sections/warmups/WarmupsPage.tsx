@@ -10,6 +10,7 @@ import { compareEntries } from '../../catalog/search';
 import { WithCatalog } from '../../catalog/WithCatalog';
 import type { CatalogEntry } from '../../content/schema';
 import { Button } from '../../ui/Button';
+import { WarmupDrafts } from './WarmupDrafts';
 import styles from './Warmups.module.css';
 
 const WARMUP_TYPES = ['warmup'];
@@ -40,6 +41,7 @@ export function WarmupsPage() {
             {t('datasets.title')}
           </Button>
         </div>
+        <WarmupDrafts />
       </InstructorOnly>
       <AssignedStrip types={WARMUP_TYPES} />
       <WithCatalog>{(catalog) => <CatalogBrowser catalog={catalog} entries={visibleEntries(catalog, access).filter((e) => e.type === 'warmup')} sort={bySeries} />}</WithCatalog>

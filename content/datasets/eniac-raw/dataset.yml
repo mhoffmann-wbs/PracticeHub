@@ -1,0 +1,4 @@
+title: "Eniac shop: raw data"
+description: "Orders, order lines, products and brands of the Eniac online shop as exported, before cleaning (Data storytelling, days 2–3). A sample: every tenth order with its order lines; all products and brands."
+source: Eniac case study of the WBS Coding School Data storytelling module (Google Drive), sampled.
+files: [orders.csv, orderlines.csv, products.csv, brands.csv]
