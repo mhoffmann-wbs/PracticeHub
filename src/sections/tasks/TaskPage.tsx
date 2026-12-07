@@ -100,7 +100,7 @@ function StudentTaskView({ session, task, subId, sub }: { session: SignedInSessi
         {sub && (sub.status === 'reviewed' || sub.status === 'reopened') && (
           <Card as="section" aria-labelledby="review-title">
             <h2 id="review-title">{sub.status === 'reopened' ? t('tasks.sentBack') : t('tasks.reviewed')}</h2>
-            {sub.rating && sub.status === 'reviewed' && <RatingTag rating={sub.rating} />}
+            {task.showRating && sub.rating && sub.status === 'reviewed' && <RatingTag rating={sub.rating} />}
             {sub.feedback && <p className={styles.feedback}>{sub.feedback}</p>}
             {sub.status === 'reopened' && <p className={styles.muted}>{t('tasks.sentBackHint', { n: sub.round })}</p>}
           </Card>
@@ -139,7 +139,7 @@ function StudentTaskView({ session, task, subId, sub }: { session: SignedInSessi
         )}
 
         {sub && task.peerReview > 0 && <PeerFeedback sub={sub} />}
-        {sub && sub.round > 1 && <Rounds sub={sub} />}
+        {sub && sub.round > 1 && <Rounds sub={sub} showRating={task.showRating} />}
       </div>
     </>
   );
@@ -336,7 +336,8 @@ function PeerFeedback({ sub }: { sub: Submission }) {
 }
 
 /** Earlier rounds (the task was sent back), for the student and the instructor. */
-export function Rounds({ sub }: { sub: Submission }) {
+/** `showRating`: whether the ratings in earlier rounds are shown (to students only when the task shows ratings). */
+export function Rounds({ sub, showRating }: { sub: Submission; showRating: boolean }) {
   const { t, i18n } = useTranslation();
   const rounds = useRounds(sub);
   if (rounds.status !== 'ready' || !rounds.data.length) return null;
@@ -350,7 +351,7 @@ export function Rounds({ sub }: { sub: Submission }) {
               <h3>{t('tasks.round', { n: r.round })}</h3>
               {r.submittedAt !== null && <p className={styles.muted}>{t('tasks.submittedAt', { date: formatDateTime(r.submittedAt, i18n.language) })}</p>}
               <AnswerView text={r.text} files={r.files} load={() => loadFiles(sub, r.round)} />
-              {r.rating && <RatingTag rating={r.rating} />}
+              {showRating && r.rating && <RatingTag rating={r.rating} />}
               {r.feedback && <p className={styles.feedback}>{r.feedback}</p>}
             </Card>
           </li>

@@ -31,7 +31,8 @@ export function RatingTag({ rating }: { rating: Rating }) {
 export function TaskTags({ task, sub, now, rating }: { task: Task; sub: Submission | undefined; now: number; rating?: Rating | null }) {
   const { t } = useTranslation();
   const state = studentState(sub);
-  const shown = rating ?? sub?.rating ?? null;
+  // Students see the rating on the submission only while the task shows ratings (it may have been switched off since).
+  const shown = rating ?? (task.showRating ? sub?.rating : null) ?? null;
   return (
     <span className={styles.meta}>
       {task.status === 'archived' && <Tag>{t('tasks.status.archived')}</Tag>}

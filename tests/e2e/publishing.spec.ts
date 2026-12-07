@@ -36,7 +36,7 @@ test('an instructor edits a library quiz and publishes a minimal pull request', 
     'title: Unsupervised learning and clustering (revised)',
     `authors: [mhoffmann-wbs, ${SEED.instructor.githubName}]`,
   ]);
-  expect(github.recorded.pulls[0]!.head).toMatch(/^content\/quiz-uml-clustering-\d{8}-\d{4}$/);
+  expect(github.recorded.pulls[0]!.head).toMatch(/^content\/quiz-uml-clustering-\d{8}-\d{4}-[0-9a-z]{4}$/);
   expect(github.recorded.pulls[0]!.body).toContain('Quiz details changed');
   expect(github.recorded.pulls[0]!.body).toContain(`Published from PracticeHub by @${SEED.instructor.githubName}.`);
 });
@@ -156,7 +156,7 @@ test('deleting a library quiz removes its files and images and lists it in delet
   expect(github.recorded.trees).toEqual([[{ path: IMAGE_FILE, sha: null }, { path: QUIZ_FILE, sha: null }, { path: 'content/deleted.yml', sha: 'blob-1' }]]);
   expect(github.recorded.blobs[0]).toMatch(/^# Items deleted/);
   expect(github.recorded.blobs[0]).toMatch(/\n- key: quiz:uml-clustering\n {2}title: Unsupervised learning and clustering\n {2}deleted: \d{4}-\d{2}-\d{2}\n$/);
-  expect(github.recorded.pulls[0]!.head).toMatch(/^content\/delete-quiz-uml-clustering-\d{8}-\d{4}$/);
+  expect(github.recorded.pulls[0]!.head).toMatch(/^content\/delete-quiz-uml-clustering-\d{8}-\d{4}-[0-9a-z]{4}$/);
   expect(github.recorded.pulls[0]!.body).toContain('Deleted quiz `uml-clustering`');
 });
 

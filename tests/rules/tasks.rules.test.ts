@@ -67,6 +67,15 @@ function handIn(db: ReturnType<typeof as>, path: string, uid: string, over: Reco
   return batch.commit();
 }
 
+/** A hand-in with the anonymous copy peer reviewers read. */
+function handInWithCopy(db: ReturnType<typeof as>, path: string, uid: string, copy: Record<string, unknown> = {}) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, path), submission(uid));
+  batch.set(doc(db, `${path}/files/r1`), zip());
+  batch.set(doc(db, `${path}/forPeers/answer`), { text: 'My answer', files: [{ name: 'a.py', size: 10 }], round: 1, ...copy });
+  return batch.commit();
+}
+
 const T = 'batches/ds/tasks/t1';
 
 beforeAll(async () => {
@@ -224,9 +233,12 @@ describe('peer review', () => {
     await assertFails(setDoc(doc(as('ada'), `${T}/peers/ada`), { uid: 'ada', targets: ['bob'] }));
     await assertSucceeds(setDoc(doc(teacher(), `${T}/peers/ada`), { uid: 'ada', targets: ['bob'] }));
     await assertSucceeds(getDocs(query(collectionGroup(as('ada'), 'peers'), where('uid', '==', 'ada'))));
-    await assertSucceeds(getDoc(doc(as('ada'), `${T}/submissions/bob`)));
+    // The submission names its author and carries feedback: reviewers read the anonymous copy.
+    await assertFails(getDoc(doc(as('ada'), `${T}/submissions/bob`)));
+    await assertSucceeds(getDoc(doc(as('ada'), `${T}/submissions/bob/forPeers/answer`)));
     await assertSucceeds(getDoc(doc(as('ada'), `${T}/submissions/bob/files/r1`)));
     await assertFails(getDoc(doc(as('cy'), `${T}/submissions/bob`)));
+    await assertFails(getDoc(doc(as('cy'), `${T}/submissions/bob/forPeers/answer`)));
     const review = { uid: 'ada', comment: 'Nice plot', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
     await assertSucceeds(setDoc(doc(as('ada'), `${T}/submissions/bob/peerReviews/ada`), review));
     await assertFails(setDoc(doc(as('ada'), `${T}/submissions/ada/peerReviews/ada`), review));
@@ -235,6 +247,19 @@ describe('peer review', () => {
     await assertSucceeds(getDocs(collection(as('bob'), `${T}/submissions/bob/peerReviews`)));
     await assertSucceeds(getDocs(query(collectionGroup(as('ada'), 'peerReviews'), where('uid', '==', 'ada'))));
     await assertFails(getDocs(collection(as('cy'), `${T}/submissions/bob/peerReviews`)));
+  });
+
+  it('the copy for reviewers matches the submission', async () => {
+    await assertFails(handInWithCopy(as('cy'), `${T}/submissions/cy`, 'cy', { text: 'Something else' }));
+    await assertFails(handInWithCopy(as('cy'), `${T}/submissions/cy`, 'cy', { name: 'cy' }));
+    await assertSucceeds(handInWithCopy(as('cy'), `${T}/submissions/cy`, 'cy'));
+    // Only with a hand-in: not on its own, and not to someone else's submission.
+    await assertFails(setDoc(doc(as('ada'), `${T}/submissions/ada/forPeers/answer`), { text: 'My answer', files: [{ name: 'a.py', size: 10 }], round: 1 }));
+    await assertFails(setDoc(doc(as('ada'), `${T}/submissions/bob/forPeers/answer`), { text: 'My answer', files: [{ name: 'a.py', size: 10 }], round: 1 }));
+    // Owners copy submissions handed in before peer review began.
+    await assertSucceeds(setDoc(doc(teacher(), `${T}/submissions/bob/forPeers/answer`), { text: 'My answer', files: [{ name: 'a.py', size: 10 }], round: 1 }));
+    await assertFails(setDoc(doc(teacher(), `${T}/submissions/bob/forPeers/answer`), { text: 'Edited', files: [{ name: 'a.py', size: 10 }], round: 1 }));
+    await assertSucceeds(getDoc(doc(as('bob'), `${T}/submissions/bob/forPeers/answer`)));
   });
 });
 

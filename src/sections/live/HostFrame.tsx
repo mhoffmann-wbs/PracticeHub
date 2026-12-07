@@ -32,6 +32,7 @@ import {
   useScores,
   useCards,
   useTeamSecrets,
+  addCards,
   writeCards,
   writeTeamVotes,
 } from '../../data/liveSessions';
@@ -315,7 +316,7 @@ function useHostActions(ctx: HostContext): HostActions {
   useEffect(() => {
     if (!missingKey) return;
     const size = (s.settings.game?.size ?? 5) as CardSize;
-    void writeCards(s, newCards(missing, cards, bingoPool(item, key, s), size)).catch(() => undefined);
+    void addCards(s, newCards(missing, cards, bingoPool(item, key, s), size)).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [missingKey]);
 

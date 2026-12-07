@@ -155,15 +155,23 @@ describe('timed attempts', () => {
     await assertFails(setDoc(doc(as('ada'), 'attempts/once_ada'), attempt('ada', 'once', { points: 0 })));
   });
 
-  it('are deleted only together with the batch membership', async () => {
+  it('are deleted only together with the account', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'users/ada'), { displayName: 'Ada' }));
     await setDoc(doc(as('ada'), 'attempts/once_ada'), attempt('ada', 'once'));
     await assertFails(deleteDoc(doc(as('ada'), 'attempts/once_ada')));
     const db = as('ada');
-    const batch = writeBatch(db);
-    batch.delete(doc(db, 'batches/ds/members/ada'));
-    batch.delete(doc(db, 'users/ada/batches/ds'));
-    batch.delete(doc(db, 'attempts/once_ada'));
-    await assertSucceeds(batch.commit());
+    // Leaving the batch isn't enough: joining again would allow a second attempt.
+    const leave = writeBatch(db);
+    leave.delete(doc(db, 'batches/ds/members/ada'));
+    leave.delete(doc(db, 'users/ada/batches/ds'));
+    leave.delete(doc(db, 'attempts/once_ada'));
+    await assertFails(leave.commit());
+    const remove = writeBatch(db);
+    remove.delete(doc(db, 'batches/ds/members/ada'));
+    remove.delete(doc(db, 'users/ada/batches/ds'));
+    remove.delete(doc(db, 'attempts/once_ada'));
+    remove.delete(doc(db, 'users/ada'));
+    await assertSucceeds(remove.commit());
   });
 
   it('go once their assignment is deleted (an item deleted from the library): by the student or an instructor', async () => {

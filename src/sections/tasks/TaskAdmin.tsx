@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, ClipboardCheck, Copy, Pencil, Send, Trash2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { usePageTitle } from '../../app/usePageTitle';
@@ -9,7 +9,7 @@ import { useAllBatches, useMembers } from '../../data/batches';
 import { useSession } from '../../data/session';
 import { tally, type SubmissionChecks } from '../../data/taskCheckModel';
 import type { Task } from '../../data/taskModel';
-import { copyTask, deleteDraft, loadStarter, setTaskStatus, startPeerReview, useInstructors, useRatings, useSubmissions, useTask } from '../../data/tasks';
+import { copyTask, deleteDraft, ensurePeerCopies, loadStarter, setTaskStatus, startPeerReview, useInstructors, useRatings, useSubmissions, useTask } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { useConfirm } from '../../ui/Confirm';
@@ -69,6 +69,11 @@ function Admin({ task }: { task: Task }) {
   const handedIn = ready ? subs.data.filter((s) => s.submittedAt !== null) : [];
   const missingGroup = members.status === 'ready' ? ungrouped(task, people) : [];
   const auto = useAutoChecks(task, subs.status === 'ready' ? subs.data : undefined, owner);
+  const peerSubs = owner && task.peerStarted && subs.status === 'ready' ? subs.data : undefined;
+  useEffect(() => {
+    if (peerSubs) void ensurePeerCopies(task, peerSubs).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!peerSubs]);
   const hasChecks = auto.checks.status === 'ready' && !!auto.checks.data;
   const checkResults = auto.results.status === 'ready' ? auto.results.data : {};
   const checksCsv = (r: TaskRow) => {

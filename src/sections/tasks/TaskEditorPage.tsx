@@ -11,7 +11,7 @@ import { useSession } from '../../data/session';
 import { cleanFileName, TooLargeError, zipFiles, type NamedFile } from '../../data/taskFiles';
 import { FILE_TYPES, makeGroups, MAX_BODY, MAX_OWNERS, MAX_RESOURCES, TASK_ANSWERS, type Task, type TaskGroup } from '../../data/taskModel';
 import type { TaskChecks } from '../../data/taskCheckModel';
-import { saveTask, useInstructors, useTask, useTaskChecks, type TaskInput } from '../../data/tasks';
+import { saveTask, useInstructors, useSubmissions, useTask, useTaskChecks, type TaskInput } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { useConfirm } from '../../ui/Confirm';
@@ -52,9 +52,18 @@ function EditLoader({ catalog, batchId, taskId }: { catalog: Catalog; batchId: s
   const { t } = useTranslation();
   const task = useTask(batchId, taskId);
   const checks = useTaskChecks(task.status === 'ready' && task.data ? task.data : undefined);
-  if (task.status === 'loading' || (task.status === 'ready' && task.data && checks.status === 'loading')) return <Skeleton lines={8} height={20} />;
+  const subs = useSubmissions({ batchId, id: taskId });
+  if (task.status === 'loading' || subs.status === 'loading' || (task.status === 'ready' && task.data && checks.status === 'loading')) return <Skeleton lines={8} height={20} />;
   if (task.status === 'error' || !task.data) return <EmptyState icon={<ClipboardCheck size={28} />} title={t('tasks.notFound')} headingLevel={1} />;
-  return <TaskEditor catalog={catalog} batchId={batchId} existing={task.data} existingChecks={checks.status === 'ready' ? checks.data : null} />;
+  return (
+    <TaskEditor
+      catalog={catalog}
+      batchId={batchId}
+      existing={task.data}
+      existingChecks={checks.status === 'ready' ? checks.data : null}
+      submitted={subs.status === 'ready' ? subs.data.map((s) => s.id) : []}
+    />
+  );
 }
 
 interface Form {
@@ -97,7 +106,20 @@ function initialForm(batchId: string, existing: Task | undefined, uid: string, c
   };
 }
 
-function TaskEditor({ catalog, batchId, existing, existingChecks = null }: { catalog: Catalog; batchId: string; existing?: Task; existingChecks?: TaskChecks | null }) {
+function TaskEditor({
+  catalog,
+  batchId,
+  existing,
+  existingChecks = null,
+  submitted = [],
+}: {
+  catalog: Catalog;
+  batchId: string;
+  existing?: Task;
+  existingChecks?: TaskChecks | null;
+  /** Ids of the submissions handed in so far: their members are fixed, so their groups can't change. */
+  submitted?: readonly string[];
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const session = useSession();
@@ -228,8 +250,14 @@ function TaskEditor({ catalog, batchId, existing, existingChecks = null }: { cat
           <span className={styles.muted}>{t('tasks.form.ownersHint')}</span>
         </fieldset>
 
-        <Checkbox label={t('tasks.form.grouped')} checked={form.grouped} onChange={(e) => set({ grouped: e.target.checked })} />
-        {form.grouped && form.batchId && <GroupsEditor batchId={form.batchId} groups={form.groups} onChange={(groups) => set({ groups })} />}
+        <Checkbox
+          label={t('tasks.form.grouped')}
+          checked={form.grouped}
+          disabled={submitted.length > 0}
+          onChange={(e) => set({ grouped: e.target.checked })}
+        />
+        {submitted.length > 0 && <span className={styles.muted}>{t('tasks.form.groupedLocked')}</span>}
+        {form.grouped && form.batchId && <GroupsEditor batchId={form.batchId} groups={form.groups} locked={submitted} onChange={(groups) => set({ groups })} />}
 
         <Field label={t('tasks.form.peerReview')} hint={t('tasks.form.peerReviewHint')}>
           {(p) => (
@@ -352,7 +380,18 @@ function StarterPicker({ existing, value, onChange, onProblem }: { existing: Tas
   );
 }
 
-function GroupsEditor({ batchId, groups, onChange }: { batchId: string; groups: Record<string, TaskGroup>; onChange: (groups: Record<string, TaskGroup>) => void }) {
+function GroupsEditor({
+  batchId,
+  groups,
+  locked,
+  onChange,
+}: {
+  batchId: string;
+  groups: Record<string, TaskGroup>;
+  /** Groups that handed in: nobody moves in or out of them. */
+  locked: readonly string[];
+  onChange: (groups: Record<string, TaskGroup>) => void;
+}) {
   const { t } = useTranslation();
   const confirm = useConfirm();
   const members = useMembers(batchId);
@@ -375,10 +414,12 @@ function GroupsEditor({ batchId, groups, onChange }: { batchId: string; groups: 
       <h2 id="groups-title">{t('tasks.form.groups')}</h2>
       <div className={styles.stack}>
         <p className={styles.muted}>{t('tasks.form.groupsHint')}</p>
+        {locked.length > 0 && <p className={styles.muted}>{t('tasks.form.groupsLocked')}</p>}
         <div className={styles.actions}>
           <Field label={t('tasks.form.groupCount')}>{(p) => <Input {...p} type="number" min={1} max={60} value={count} onChange={(e) => setCount(e.target.value)} />}</Field>
           <Button
             icon={<Shuffle size={16} />}
+            disabled={locked.length > 0}
             onClick={async () => {
               if (Object.keys(groups).length && !(await confirm(t('tasks.form.confirmShuffle'), { confirmLabel: t('ui.replace') }))) return;
               onChange(makeGroups(students.map((s) => s.uid), Math.min(60, Math.max(1, Number(count) || 1)), Date.now(), (n) => t('tasks.groupName', { n })));
@@ -404,10 +445,15 @@ function GroupsEditor({ batchId, groups, onChange }: { batchId: string; groups: 
                   <tr key={s.uid}>
                     <td>{s.displayName}</td>
                     <td>
-                      <Select aria-label={t('tasks.form.groupFor', { name: s.displayName })} value={groupOf(s.uid)} onChange={(e) => move(s.uid, e.target.value)}>
+                      <Select
+                        aria-label={t('tasks.form.groupFor', { name: s.displayName })}
+                        value={groupOf(s.uid)}
+                        disabled={locked.includes(groupOf(s.uid))}
+                        onChange={(e) => move(s.uid, e.target.value)}
+                      >
                         <option value="">{t('tasks.form.noGroup')}</option>
                         {Object.entries(groups).map(([id, g]) => (
-                          <option key={id} value={id}>
+                          <option key={id} value={id} disabled={locked.includes(id)}>
                             {g.name}
                           </option>
                         ))}

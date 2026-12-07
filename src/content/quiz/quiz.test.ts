@@ -151,6 +151,9 @@ describe('scoring', () => {
     expect(scoreQuestion(q('q-3f9a'), multi, [a!])).toMatchObject({ points: 0.5 });
     expect(scoreQuestion(q('q-3f9a'), multi, [a!, wrong!])).toMatchObject({ points: 0 });
     expect(scoreQuestion(q('q-3f9a'), k('q-3f9a'), [b!, a!])).toMatchObject({ correct: true, points: 1 });
+    // Repeated options (a crafted answer) count once.
+    expect(scoreQuestion(q('q-3f9a'), k('q-3f9a'), [a!, a!])).toMatchObject({ correct: false, points: 0 });
+    expect(scoreQuestion(q('q-3f9a'), multi, [a!, a!, b!])).toMatchObject({ correct: true, points: 1 });
   });
 
   it('leaves out answers that name options the question no longer has', () => {

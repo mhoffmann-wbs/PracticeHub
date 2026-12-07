@@ -55,7 +55,7 @@ describe('GitHub client', () => {
     expect(blobs[2]).toEqual({ content: 'iVBORw==', encoding: 'base64' });
     expect(calls.find((c) => c.path.endsWith('/git/commits') && c.method === 'POST')!.body).toMatchObject({ parents: ['head1'], tree: 'tree2' });
     const ref = calls.find((c) => c.path.endsWith('/git/refs'))!.body as { ref: string };
-    expect(ref.ref).toMatch(/^refs\/heads\/content\/quiz-uml-clustering-\d{8}-\d{4}$/);
+    expect(ref.ref).toMatch(/^refs\/heads\/content\/quiz-uml-clustering-\d{8}-\d{4}-[0-9a-z]{4}$/);
     expect(calls.find((c) => c.path.endsWith('/pulls'))!.body).toMatchObject({ title: 'Update quiz', base: 'main', head: ref.ref.replace('refs/heads/', '') });
   });
 
@@ -118,6 +118,6 @@ describe('GitHub client', () => {
 describe('helpers', () => {
   it('round-trips UTF-8 through base64 and makes safe branch names', () => {
     expect(decodeBase64(encodeBase64('Übung: ✓ 🚀'))).toBe('Übung: ✓ 🚀');
-    expect(branchName('Quiz: Ünsupervised & co', new Date('2026-12-01T19:05:00Z'))).toBe('content/quiz-unsupervised-co-20261201-1905');
+    expect(branchName('Quiz: Ünsupervised & co', new Date('2026-12-01T19:05:00Z'), () => 0)).toBe('content/quiz-unsupervised-co-20261201-1905-0000');
   });
 });

@@ -420,7 +420,8 @@ service cloud.firestore {
               && (d.rating == null || task().showRating);
           }
 
-          allow read: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members) || isPeerReviewer();
+          // Peer reviewers read the anonymous copy in forPeers instead: names, feedback and rating stay hidden.
+          allow read: if isInstructor() || (signedIn() && request.auth.uid in resource.data.members);
           allow create: if validShape(request.resource.data) && (
             (canHandIn() && handsIn(request.resource.data)
               && request.resource.data.members == membersFor(task())
@@ -458,6 +459,29 @@ service cloud.firestore {
               && request.resource.data.keys().hasOnly(['data'])
               && request.resource.data.data is bytes && request.resource.data.data.size() <= 1000000;
             allow delete: if isOwner() || handingIn() || isSoleMember();
+          }
+
+          // What peer reviewers see (doc 'answer'): the answer without names, feedback or rating, a
+          // copy of the submission's text, files and round, written with every hand-in and by the
+          // owner when handing out the reviews.
+          match /forPeers/{docId} {
+            function mirrors() {
+              let d = request.resource.data;
+              let after = getAfter(subPath()).data;
+              return docId == 'answer'
+                && d.keys().hasOnly(['text', 'files', 'round'])
+                && d.keys().hasAll(['text', 'files', 'round'])
+                && d.text == after.text && d.files == after.files && d.round == after.round;
+            }
+
+            function handingIn() {
+              let after = getAfter(subPath()).data;
+              return canHandIn() && request.auth.uid in after.members && after.status == 'submitted' && after.submittedAt == request.time;
+            }
+
+            allow read: if isInstructor() || isSubMember() || isPeerReviewer();
+            allow create, update: if mirrors() && (handingIn() || isOwner());
+            allow delete: if isOwner() || isSoleMember();
           }
 
           // Earlier rounds, kept by the owner when sending a submission back.
@@ -912,12 +936,14 @@ service cloud.firestore {
       // Guests submit only timed attempts (their self-paced ones stay in the browser).
       allow create: if signedIn() && validAttempt() && (hasAccount() || request.resource.data.mode == 'timed');
       allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
-      // Timed attempts go only together with the batch membership (leaving or deleting the
-      // account) or the assignment, so a single-attempt quiz can't be taken again.
+      // Timed attempts go only together with the account (members: the profile and membership
+      // go in the same write; guests: their guest document) or the assignment, so a
+      // single-attempt quiz can't be taken again by leaving the batch and joining again.
       allow delete: if signedIn() && resource.data.uid == request.auth.uid
         && (resource.data.mode != 'timed'
           || (!existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/members/$(request.auth.uid))
-            && !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(request.auth.uid)))
+            && !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(request.auth.uid))
+            && (!hasAccount() || !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))))
           || !exists(/databases/$(database)/documents/batches/$(resource.data.batchId)/assignments/$(resource.data.assignmentId)));
       // Instructors delete guests' timed attempts ("Delete guest data"), before the guest documents.
       allow delete: if isInstructor() && resource.data.mode == 'timed'

@@ -1,13 +1,12 @@
 import { deleteUser, signInAnonymously, signOut } from 'firebase/auth';
-import { collection, collectionGroup, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, where, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { collection, collectionGroup, doc, getDoc, getDocs, query, serverTimestamp, where, writeBatch, type DocumentReference } from 'firebase/firestore';
 import { removeStored, writeStored } from '../lib/storage';
 import { AppError, guarded, toAppError } from './errors';
 import { firebase } from './firebase';
 import { aliasKey, isValidAlias, normalizeAlias } from './guestModel';
 import { isValidCode, normalizeCode } from './joinCodes';
-import { useLive, type Live } from './live';
 import { stopProgressFor } from './progress';
-import { guestSchema, joinCodeSchema, type Guest } from './schemas';
+import { joinCodeSchema, type Guest } from './schemas';
 import { currentSession } from './session';
 import { duringGuestJoin, guestKey, watchGuest, withoutSessionListeners } from './sessionFirebase';
 
@@ -105,26 +104,6 @@ export function clearGuestData(uid: string) {
 }
 
 // ---- Instructors ----
-
-export function useGuests(batchId: string): Live<Guest[]> {
-  return useLive<Guest[]>(
-    (next, fail) =>
-      onSnapshot(
-        collection(firebase().db, 'batches', batchId, 'guests'),
-        (snap) =>
-          next(
-            snap.docs
-              .flatMap((d) => {
-                const parsed = guestSchema.safeParse(d.data());
-                return parsed.success ? [{ ...parsed.data, uid: d.id }] : [];
-              })
-              .sort((a, b) => a.alias.localeCompare(b.alias)),
-          ),
-        fail,
-      ),
-    [batchId],
-  );
-}
 
 /** Removes guests from the batch with their timed attempts (their live answers stay in the session's history). */
 export const removeGuests = (batchId: string, guests: readonly Guest[]) =>

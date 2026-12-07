@@ -18,7 +18,7 @@ Answers students gave are stored per option. Fixing the wording of an option in 
 
 ## Drafts
 
-While you edit, your unpublished changes are kept in this browser. If you close the tab, the editor offers **Restore** or **Discard** next time. Drafts never leave your browser.
+While you edit, your unpublished changes are kept in this browser. If you close the tab, the editor offers **Restore** or **Discard** next time. Drafts never leave your browser. If its storage is full, the editor says so: publish or download your work then, or delete old drafts.
 
 ## Publishing as a pull request
 

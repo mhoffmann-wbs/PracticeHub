@@ -31,7 +31,9 @@ export function scoreCurrentQuestion(
 ): { results: Record<string, ResultWrite>; scores: Record<string, ScoreWrite> } {
   const q = questionOf(item, s.questionId);
   if (!q || q.type === 'info') return { results: {}, scores: {} };
-  const timeSec = s.questionTimeSec ?? s.settings.timePerQuestion;
+  // Speed is measured against the question's own limit: extra time ("+ time") mustn't change
+  // what earlier answers are worth.
+  const timeSec = timeFor(q, s) ?? s.settings.timePerQuestion;
   const openedAt = s.questionOpenedAt ?? 0;
   const scored = scoreLiveQuestion(
     q,
@@ -68,9 +70,9 @@ export function scoreCurrentQuestion(
 export function gameAfterQuestion(item: QuizItem, key: QuizKey, s: LiveSession, responses: readonly LiveResponseDoc[], participants = 0): GameState | undefined {
   const mode = s.settings.game?.mode;
   const q = questionOf(item, s.questionId);
-  const timeSec = s.questionTimeSec ?? s.settings.timePerQuestion;
+  const timeSec = timeFor(q, s) ?? s.settings.timePerQuestion;
   const openedAt = s.questionOpenedAt ?? 0;
-  const speedOf = (r: LiveResponseDoc) => 1 - ((r.answeredAt ?? openedAt + timeSec * 1000) - openedAt) / (timeSec * 1000);
+  const speedOf = (r: LiveResponseDoc) => Math.min(1, Math.max(0, 1 - ((r.answeredAt ?? openedAt + timeSec * 1000) - openedAt) / (timeSec * 1000)));
   const scorableCount = () => s.questionIds.filter((id) => questionOf(item, id) && isScorable(questionOf(item, id)!)).length;
   // The boss fight: every right answer hits the boss.
   if (mode === 'boss') {

@@ -11,7 +11,7 @@ Choose **New assignment**, or **New assignment** on the **Assignments** card of 
 - **Due date** (optional): late submissions are accepted and marked **Late**.
 - **Optional (students may hand it in but don't have to)**: an optional assignment is never late or missing.
 - **Students answer with**: **Text**, **Files** or **Text and files**. For files, tick the **Allowed file types**; none ticked means all of them.
-- **Show the rating to students**: feedback is always shown, the rating only if you tick this.
+- **Show the rating to students**: feedback is always shown, the rating only if you tick this. Untick it later and students no longer see ratings already given.
 - **Resources**: link library items with **Link a library item…** and **Add**.
 - A starter file students can download, up to 1 MB compressed.
 - **Reviewers**: see below.
@@ -25,7 +25,7 @@ Add co-instructors under **Reviewers**. Only reviewers see the assignment's subm
 
 ## Groups
 
-Tick **Group submission (one submission per group)** to let students hand in as groups. Set the **Number of groups** and choose **Make random groups**, or add groups and assign each student by hand. Every member can hand in and change the group's one submission, and the rating counts for all of them. Students who are in no group are listed so you can add them.
+Tick **Group submission (one submission per group)** to let students hand in as groups. Set the **Number of groups** and choose **Make random groups**, or add groups and assign each student by hand. Every member can hand in and change the group's one submission, and the rating counts for all of them. Students who are in no group are listed so you can add them. Once students have handed in, an assignment can't switch between group and individual submissions any more, and groups that have handed in are locked: nobody moves into or out of them (their submission belongs to its members).
 
 ## Peer review
 

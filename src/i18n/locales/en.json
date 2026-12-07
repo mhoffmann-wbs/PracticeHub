@@ -701,6 +701,7 @@
     "imagesHint": "Add images and show them in a question, an answer option or an explanation with ![description](images/name.png) (copy the line with the button). PNG, JPG, GIF, WebP or SVG, up to {{kb}} KB each. New images aren't kept in the draft: publish before you close the page."
   },
   "publish": {
+    "draftNotSaved": "Your draft couldn't be saved in this browser: its storage is full. Publish or download your work, or delete old drafts.",
     "title": "Publish as pull request",
     "doneTitle": "Pull request created",
     "connect": "Connect GitHub",
@@ -1477,7 +1478,6 @@
       "urls": "The setup reads data from the web. Students' browsers often can't (Google Drive doesn't allow it), and outside files can change or disappear: use a copy in a dataset instead.",
       "button": "Download a copy",
       "failed": "The download didn't work: Google Drive and many other servers don't allow it from the browser. Download the file yourself and upload it.",
-      "taken": "Snapshot taken: dataset {{id}} with {{file}} ({{lines}} lines). The setup reads /data/{{file}} instead. The first lines:",
       "checked": "I checked the data: no names or other personal data (the repository is public).",
       "confirm": "Confirm that you checked the snapshot for personal data."
     },
@@ -2138,6 +2138,8 @@
       "grouped": "Group submission (one submission per group)",
       "groups": "Groups",
       "groupsHint": "Every member of a group can hand in and change the group's submission; the rating counts for all of them.",
+      "groupsLocked": "Groups that have handed in are locked: nobody can be moved into or out of them.",
+      "groupedLocked": "Students have handed in, so this can't change any more.",
       "groupCount": "Number of groups",
       "shuffle": "Make random groups",
       "confirmShuffle": "Replace the current groups?",

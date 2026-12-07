@@ -106,6 +106,7 @@ const roundSchema = z.object({
 const ratingsSchema = z.object({ ratings: z.record(z.string(), z.object({ rating: z.enum(RATINGS), round: z.number().int() })) });
 const peerSchema = z.object({ uid: z.string(), targets: z.array(z.string()) });
 const peerReviewSchema = z.object({ comment: z.string(), updatedAt: timestamp });
+const peerCopySchema = z.object({ text: z.string(), files: z.array(fileMetaSchema), round: z.number().int() });
 const instructorSchema = z.object({ name: z.string() });
 const bytesSchema = z.object({ data: z.custom<Bytes>((v) => v instanceof Bytes) });
 
@@ -162,6 +163,8 @@ const ratingsRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t
 const checksRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t.id), 'private', 'checks');
 const checkResultsRef = (t: Pick<Task, 'batchId' | 'id'>) => doc(taskRef(t.batchId, t.id), 'private', 'checkResults');
 const peerRef = (t: Pick<Task, 'batchId' | 'id'>, uid: string) => doc(taskRef(t.batchId, t.id), 'peers', uid);
+/** What peer reviewers read of a submission: the answer, without names, feedback or rating. */
+const peerCopyRef = (batchId: string, taskId: string, subId: string) => doc(subRef(batchId, taskId, subId), 'forPeers', 'answer');
 
 function me() {
   const session = currentSession();
@@ -289,6 +292,7 @@ export const submit = (t: Task, subId: string, current: Submission | undefined, 
     const fRef = filesRef(t.batchId, t.id, subId, round);
     if (zip) batch.set(fRef, { data: Bytes.fromUint8Array(zip) });
     else if (files && current?.files.length && !newRound) batch.delete(fRef);
+    if (t.peerReview > 0) batch.set(peerCopyRef(t.batchId, t.id, subId), { text: answer.text, files: fileMeta, round });
     await batch.commit();
   });
 
@@ -516,10 +520,49 @@ export const startPeerReview = (t: Task, subs: readonly Submission[]) =>
     const plan = assignPeerReviews(handedIn, t.peerReview, Date.now());
     const batch = writeBatch(db());
     for (const [uid, targets] of Object.entries(plan)) batch.set(peerRef(t, uid), { uid, targets });
+    // Submissions handed in before peer review was switched on have no copy yet.
+    for (const sub of handedIn) batch.set(peerCopyRef(sub.batchId, sub.taskId, sub.id), peerCopyOf(sub));
     batch.update(taskRef(t.batchId, t.id), { peerStarted: true, updatedAt: serverTimestamp() });
     await batch.commit();
     return Object.keys(plan).length;
   });
+
+const peerCopyOf = (sub: Submission) => ({ text: sub.text, files: sub.files, round: sub.round });
+
+const copied = new Set<string>();
+
+/**
+ * Owners: writes the missing reviewer copies of a task whose peer reviews were handed out before
+ * the copies existed (once per page load).
+ */
+export async function ensurePeerCopies(t: Task, subs: readonly Submission[]) {
+  if (!t.peerStarted || copied.has(`${t.batchId}/${t.id}`)) return;
+  copied.add(`${t.batchId}/${t.id}`);
+  const handedIn = subs.filter((s) => s.submittedAt !== null);
+  const missing = (await Promise.all(handedIn.map(async (s) => ((await getDoc(peerCopyRef(s.batchId, s.taskId, s.id))).exists() ? [] : [s])))).flat();
+  if (!missing.length) return;
+  const batch = writeBatch(db());
+  missing.slice(0, 450).forEach((s) => batch.set(peerCopyRef(s.batchId, s.taskId, s.id), peerCopyOf(s)));
+  await batch.commit();
+}
+
+/** Peer reviewers: the anonymous copy of a submission handed to them. */
+export function usePeerCopy(batchId: string, taskId: string, subId: string | undefined): Live<{ text: string; files: FileMeta[]; round: number } | null> {
+  return useLive(
+    subId
+      ? (next, fail) =>
+          onSnapshot(
+            peerCopyRef(batchId, taskId, subId),
+            (snap) => {
+              const parsed = peerCopySchema.safeParse(snap.data());
+              next(parsed.success ? parsed.data : null);
+            },
+            fail,
+          )
+      : undefined,
+    [batchId, taskId, subId],
+  );
+}
 
 export function useMyPeerTargets(batchId: string, taskId: string, uid: string | undefined): Live<string[]> {
   return useLive<string[]>(
@@ -607,6 +650,7 @@ export async function mySubmissionData(uid: string) {
         doc: d,
         sole: (d.data().members as unknown[]).length === 1,
         files,
+        peerCopy: doc(d.ref, 'forPeers', 'answer'),
         rounds: (await getDocs(collection(d.ref, 'rounds'))).docs,
         peerReviews: (await getDocs(collection(d.ref, 'peerReviews'))).docs,
         /** Each round's zip, base64. */

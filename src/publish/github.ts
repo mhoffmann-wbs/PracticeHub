@@ -65,9 +65,11 @@ export const bytesToBase64 = (bytes: Uint8Array) => {
 };
 export const decodeBase64 = (b64: string) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
 
-export function branchName(hint: string, now = new Date()): string {
+/** The random suffix keeps a retry (or a colleague publishing the same item) in the same minute from clashing. */
+export function branchName(hint: string, now = new Date(), random = Math.random): string {
   const stamp = now.toISOString().slice(0, 16).replace(/[-:T]/g, '').replace(/^(\d{8})/, '$1-');
-  return `content/${slugify(hint).slice(0, 60)}-${stamp}`;
+  const suffix = Math.floor(random() * 36 ** 4).toString(36).padStart(4, '0');
+  return `content/${slugify(hint).slice(0, 60)}-${stamp}-${suffix}`;
 }
 
 /** `onUnauthorized` is called when GitHub no longer accepts the token (revoked or replaced). */

@@ -1,7 +1,7 @@
 import { EmailAuthProvider, linkWithCredential, sendEmailVerification, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { addDoc, collection, doc, getDoc, increment, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { z } from 'zod';
-import { readStored, removeStored } from '../lib/storage';
+import { readStored, removeStored, writeStored } from '../lib/storage';
 import { readStoredGuestAttempts } from './attempts';
 import { MIN_PASSWORD_LENGTH } from './auth';
 import { AppError, guarded } from './errors';
@@ -49,8 +49,21 @@ async function readGuestData(): Promise<GuestData> {
   return { uid, guest: session.guest, summary, details, attempts: readStoredGuestAttempts(uid) };
 }
 
+// The parts an interrupted upload already wrote ("item:<key>", "game", "attempt:<id>"), so that
+// trying again doesn't count them twice.
+const uploadedKey = (guestUid: string) => `guestUploaded.${guestUid}`;
+const uploadedSchema = z.array(z.string());
+
 function forgetGuest(uid: string, caches: boolean) {
-  removeStored((key) => key === `guest.${uid}` || key === `guestSummary.${uid}` || key === `guestAttempts.${uid}` || key.startsWith(`guestItem.${uid}.`) || (caches && key.startsWith(`progressCache.${uid}.`)));
+  removeStored(
+    (key) =>
+      key === `guest.${uid}` ||
+      key === `guestSummary.${uid}` ||
+      key === `guestAttempts.${uid}` ||
+      key === uploadedKey(uid) ||
+      key.startsWith(`guestItem.${uid}.`) ||
+      (caches && key.startsWith(`progressCache.${uid}.`)),
+  );
   stopProgressFor(uid);
 }
 
@@ -64,7 +77,13 @@ async function uploadProgress(uid: string, data: GuestData) {
   const { db } = firebase();
   const summaryRef = doc(db, 'summaries', uid);
   const account = parseSummary((await getDoc(summaryRef)).data());
+  const done = new Set(readStored(uploadedKey(data.uid), uploadedSchema) ?? []);
+  const mark = (part: string) => {
+    done.add(part);
+    writeStored(uploadedKey(data.uid), [...done]);
+  };
   for (const [key, entry] of Object.entries(data.summary.items)) {
+    if (done.has(`item:${key}`)) continue;
     const itemRef = doc(db, 'progress', uid, 'items', key);
     const snap = await getDoc(itemRef);
     const existing = progressSchema.safeParse(snap.data());
@@ -128,11 +147,16 @@ async function uploadProgress(uid: string, data: GuestData) {
       await batch.commit();
       first = false;
     } while (time > 0);
+    mark(`item:${key}`);
   }
-  const game = mergeGame(account.game, data.summary.game);
-  await setDoc(summaryRef, { game }, { merge: true });
-  for (const { id: _id, startedAt, submittedAt: _at, ...attempt } of data.attempts) {
+  if (!done.has('game')) {
+    await setDoc(summaryRef, { game: mergeGame(account.game, data.summary.game) }, { merge: true });
+    mark('game');
+  }
+  for (const { id, startedAt, submittedAt: _at, ...attempt } of data.attempts) {
+    if (done.has(`attempt:${id}`)) continue;
     await addDoc(collection(db, 'attempts'), { ...attempt, uid, mode: 'self', startedAt: Timestamp.fromMillis(Math.min(startedAt, Date.now())), submittedAt: serverTimestamp() });
+    mark(`attempt:${id}`);
   }
 }
 
@@ -154,16 +178,24 @@ export const createAccountFromGuest = ({ displayName, email, password, locale }:
     const data = await readGuestData();
     const { auth, db } = firebase();
     const user = auth.currentUser;
-    if (!user?.isAnonymous) throw new AppError('unknown');
+    if (!user || user.uid !== data.uid) throw new AppError('unknown');
     const name = displayName.trim().slice(0, 60) || data.guest.alias;
+    const profileRef = doc(db, 'users', user.uid);
+    const writeProfile = () => setDoc(profileRef, { displayName: name, email: user.email, locale, hideFromLeaderboards: false, createdAt: serverTimestamp() });
 
-    await duringSignUp(async () => {
-      await linkWithCredential(user, EmailAuthProvider.credential(email.trim(), password));
-      await updateProfile(user, { displayName: name });
-      // The rules see the account (no longer anonymous) only with a fresh token.
+    if (user.isAnonymous) {
+      await duringSignUp(async () => {
+        await linkWithCredential(user, EmailAuthProvider.credential(email.trim(), password));
+        await updateProfile(user, { displayName: name });
+        // The rules see the account (no longer anonymous) only with a fresh token.
+        await user.getIdToken(true);
+        await writeProfile();
+      });
+    } else {
+      // An earlier try linked the account and failed afterwards (offline, say): carry on from there.
       await user.getIdToken(true);
-      await setDoc(doc(db, 'users', user.uid), { displayName: name, email: user.email, locale, hideFromLeaderboards: false, createdAt: serverTimestamp() });
-    });
+      if (!(await getDoc(profileRef)).exists()) await writeProfile();
+    }
 
     // Guest → member in one write; the guest document's code lets them in even if it has expired.
     const guestRef = doc(db, 'batches', data.guest.batchId, 'guests', user.uid);

@@ -701,6 +701,7 @@
     "imagesHint": "Füge Bilder hinzu und zeige sie in einer Frage, einer Antwortoption oder einer Erklärung mit ![Beschreibung](images/name.png) (die Zeile kopiert der Button). PNG, JPG, GIF, WebP oder SVG, je bis {{kb}} KB. Neue Bilder landen nicht im Entwurf: Veröffentliche, bevor du die Seite schließt."
   },
   "publish": {
+    "draftNotSaved": "Dein Entwurf konnte in diesem Browser nicht gespeichert werden: Der Speicher ist voll. Veröffentliche oder lade deine Arbeit herunter, oder lösche alte Entwürfe.",
     "title": "Als Pull Request veröffentlichen",
     "doneTitle": "Pull Request erstellt",
     "connect": "GitHub verbinden",
@@ -1477,7 +1478,6 @@
       "urls": "Das Setup liest Daten aus dem Web. Browser der Studierenden können das oft nicht (Google Drive erlaubt es nicht), und fremde Dateien können sich ändern oder verschwinden: Nutze stattdessen eine Kopie in einem Datensatz.",
       "button": "Kopie herunterladen",
       "failed": "Der Download hat nicht geklappt: Google Drive und viele andere Server erlauben ihn aus dem Browser nicht. Lade die Datei selbst herunter und lade sie hier hoch.",
-      "taken": "Gespeichert: Datensatz {{id}} mit {{file}} ({{lines}} Zeilen). Das Setup liest stattdessen /data/{{file}}. Die ersten Zeilen:",
       "checked": "Ich habe die Daten geprüft: keine Namen oder anderen personenbezogenen Daten (das Repository ist öffentlich).",
       "confirm": "Bestätige, dass du den Datensatz auf personenbezogene Daten geprüft hast."
     },
@@ -2138,6 +2138,8 @@
       "grouped": "Gruppenabgabe (eine Abgabe pro Gruppe)",
       "groups": "Gruppen",
       "groupsHint": "Alle Mitglieder einer Gruppe können die Gruppenabgabe abgeben und ändern; die Bewertung gilt für alle.",
+      "groupsLocked": "Gruppen, die abgegeben haben, sind gesperrt: Niemand kann in sie hinein- oder aus ihnen herausverschoben werden.",
+      "groupedLocked": "Es wurde schon abgegeben, daher lässt sich das nicht mehr ändern.",
       "groupCount": "Anzahl der Gruppen",
       "shuffle": "Zufällige Gruppen bilden",
       "confirmShuffle": "Die bisherigen Gruppen ersetzen?",

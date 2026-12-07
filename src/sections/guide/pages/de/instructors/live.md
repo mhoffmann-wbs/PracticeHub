@@ -32,7 +32,7 @@ Beim Start einer Session öffnet sich die **Präsentationsansicht**, die Seite, 
 Der Hauptknopf zeigt immer den nächsten Schritt. Eine Session läuft so:
 
 - **Quiz starten** öffnet die erste Frage.
-- **+15 s** gibt allen mehr Zeit.
+- **+15 s** gibt allen mehr Zeit. Tempopunkte zählen weiter nach dem eigenen Zeitlimit der Frage, frühere Antworten ändern also nicht ihren Wert.
 - **Ergebnisse zeigen** schließt die Antworten und blendet in einem Schritt das Diagramm und, mit Bestenliste, den Zwischenstand ein. Das passiert von selbst, wenn die Zeit abläuft, und kurz nach der letzten Antwort, wenn alle geantwortet haben. Kommen die Ergebnisse erst am Ende, heißt der Knopf stattdessen **Antworten schließen**.
 - **Nächste Frage** geht weiter. Nach der letzten Frage zeigt **Endergebnis** das Siegertreppchen.
 - **Session beenden** schließt für alle ab (du bestätigst vorher).

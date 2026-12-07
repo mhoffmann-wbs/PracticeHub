@@ -5,8 +5,8 @@ import { useParams } from 'react-router';
 import { PageLoading } from '../../app/PageLoading';
 import { usePageTitle } from '../../app/usePageTitle';
 import { useSession } from '../../data/session';
-import { MAX_PEER_COMMENT, type Submission, type Task } from '../../data/taskModel';
-import { loadFiles, savePeerReview, useMyPeerTargets, usePeerReviews, useSubmission } from '../../data/tasks';
+import { MAX_PEER_COMMENT, type FileMeta, type Submission, type Task } from '../../data/taskModel';
+import { loadFiles, savePeerReview, useMyPeerTargets, usePeerCopy, usePeerReviews } from '../../data/tasks';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { EmptyState } from '../../ui/EmptyState';
@@ -27,17 +27,19 @@ export function PeerReviewPage() {
   const uid = session.status === 'signedIn' ? session.user.uid : undefined;
   const targets = useMyPeerTargets(batchId, taskId, uid);
   const allowed = targets.status === 'ready' && targets.data.includes(subId);
-  const sub = useSubmission(batchId, taskId, allowed ? subId : undefined);
+  const copy = usePeerCopy(batchId, taskId, allowed ? subId : undefined);
   const task = session.status === 'signedIn' ? session.tasks?.find((x) => x.batchId === batchId && x.id === taskId) : undefined;
-  if (session.status !== 'signedIn' || targets.status === 'loading' || (allowed && sub.status === 'loading')) return <PageLoading inline />;
-  if (!allowed || !task || sub.status !== 'ready' || !sub.data) {
+  if (session.status !== 'signedIn' || targets.status === 'loading' || (allowed && copy.status === 'loading')) return <PageLoading inline />;
+  if (!allowed || !task || copy.status !== 'ready' || !copy.data) {
     return <EmptyState icon={<ClipboardCheck size={28} />} title={t('tasks.peerNotYours')} headingLevel={1} />;
   }
   const n = targets.status === 'ready' ? targets.data.indexOf(subId) + 1 : 1;
-  return <PeerReview task={task} sub={sub.data} uid={session.user.uid} n={n} />;
+  return <PeerReview task={task} sub={{ batchId, taskId, id: subId, ...copy.data }} uid={session.user.uid} n={n} />;
 }
 
-function PeerReview({ task, sub, uid, n }: { task: Task; sub: Submission; uid: string; n: number }) {
+type SubRef = Pick<Submission, 'batchId' | 'taskId' | 'id'>;
+
+function PeerReview({ task, sub, uid, n }: { task: Task; sub: SubRef & { text: string; files: FileMeta[]; round: number }; uid: string; n: number }) {
   const { t } = useTranslation();
   const mine = usePeerReviews(sub, uid);
   return (
@@ -60,7 +62,7 @@ function PeerReview({ task, sub, uid, n }: { task: Task; sub: Submission; uid: s
   );
 }
 
-function PeerForm({ sub, existing, disabled }: { sub: Submission; existing: string | undefined; disabled: boolean }) {
+function PeerForm({ sub, existing, disabled }: { sub: SubRef; existing: string | undefined; disabled: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const action = useAction();

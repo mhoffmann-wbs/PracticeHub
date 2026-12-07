@@ -54,6 +54,13 @@ describe('scoreCurrentQuestion', () => {
     });
   });
 
+  it('measures speed against the question’s own limit, not the extended one', () => {
+    const speedy = (questionTimeSec: number) =>
+      scoreCurrentQuestion(item, key, session({ questionTimeSec, settings: { ...session().settings, speedPoints: true } }), participants, responses, {}).scores.ada!.total;
+    // Ada answered 2 s into a 30 s question; "+ time" makes it 45 s.
+    expect(speedy(45)).toBe(speedy(30));
+  });
+
   it('counts polls without points, and skips info slides', () => {
     const poll = scoreCurrentQuestion(item, key, session({ questionIndex: 2, questionId: 'q-po01', settings: { ...session().settings, leaderboard: false } }), participants, responses, {});
     expect(poll.scores.ada).toMatchObject({ points: {}, total: 0 });

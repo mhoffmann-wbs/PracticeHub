@@ -209,6 +209,22 @@ export const writeCards = (s: LiveSession, cards: Readonly<Record<string, { cell
     }
   });
 
+/**
+ * New bingo cards: only for players who have none yet, in a transaction, so a second host window
+ * (presenter view and controls) can't replace a card a student already plays on.
+ */
+export const addCards = (s: LiveSession, cards: Readonly<Record<string, { cells: string[]; marked: number[] }>>) =>
+  guarded(() =>
+    runTransaction(firebase().db, async (tx) => {
+      const entries = Object.entries(cards).slice(0, 450);
+      const refs = entries.map(([uid]) => doc(sub(s.id, 'cards'), uid));
+      const existing = await Promise.all(refs.map((ref) => tx.get(ref)));
+      entries.forEach(([, card], i) => {
+        if (!existing[i]!.exists()) tx.set(refs[i]!, card);
+      });
+    }),
+  );
+
 /** Every bingo card (the host), by uid. */
 export function useCards(sessionId: string, enabled: boolean): Live<Record<string, { cells: string[]; marked: number[] }>> {
   return useLive(

@@ -16,11 +16,14 @@ export function readStored<T>(key: string, schema: z.ZodType<T>): T | undefined 
   }
 }
 
-export function writeStored(key: string, value: unknown): void {
+/** Returns whether it was stored. */
+export function writeStored(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
   } catch {
     // storage unavailable or full; the app keeps working without persistence
+    return false;
   }
 }
 

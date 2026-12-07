@@ -11,7 +11,7 @@ Wähle **Neue Aufgabe** oder **Neue Aufgabe** auf der Karte **Aufgaben** der Bat
 - **Frist** (optional): Verspätete Abgaben werden angenommen und als **Verspätet** markiert.
 - **Freiwillig (Studierende können abgeben, müssen aber nicht)**: Eine freiwillige Aufgabe ist nie verspätet oder fehlend.
 - **Studierende antworten mit**: **Text**, **Dateien** oder **Text und Dateien**. Bei Dateien hakst du die **Erlaubten Dateitypen** an; ohne Haken sind alle erlaubt.
-- **Bewertung den Studierenden zeigen**: Feedback sehen sie immer, die Bewertung nur mit diesem Haken.
+- **Bewertung den Studierenden zeigen**: Feedback sehen sie immer, die Bewertung nur mit diesem Haken. Nimmst du ihn später weg, sehen sie auch schon vergebene Bewertungen nicht mehr.
 - **Material**: Verlinke Inhalte der Bibliothek mit **Inhalt aus der Bibliothek verlinken…** und **Hinzufügen**.
 - Eine Startdatei zum Herunterladen für Studierende, bis 1 MB komprimiert.
 - **Bewertende**: siehe unten.
@@ -25,7 +25,7 @@ Füge Co-Lehrkräfte unter **Bewertende** hinzu. Nur Bewertende sehen die Abgabe
 
 ## Gruppen
 
-Hake **Gruppenabgabe (eine Abgabe pro Gruppe)** an, damit Studierende in Gruppen abgeben. Lege die **Anzahl der Gruppen** fest und wähle **Zufällige Gruppen bilden**, oder füge Gruppen hinzu und ordne jede Person von Hand zu. Alle Mitglieder können die eine Abgabe der Gruppe abgeben und ändern, und die Bewertung gilt für alle. Wer in keiner Gruppe ist, wird aufgelistet, damit du die Person hinzufügen kannst.
+Hake **Gruppenabgabe (eine Abgabe pro Gruppe)** an, damit Studierende in Gruppen abgeben. Lege die **Anzahl der Gruppen** fest und wähle **Zufällige Gruppen bilden**, oder füge Gruppen hinzu und ordne jede Person von Hand zu. Alle Mitglieder können die eine Abgabe der Gruppe abgeben und ändern, und die Bewertung gilt für alle. Wer in keiner Gruppe ist, wird aufgelistet, damit du die Person hinzufügen kannst. Sobald abgegeben wurde, lässt sich nicht mehr zwischen Gruppen- und Einzelabgabe wechseln, und Gruppen, die abgegeben haben, sind gesperrt: Niemand wechselt in sie hinein oder aus ihnen heraus (ihre Abgabe gehört ihren Mitgliedern).
 
 ## Peer-Review
 

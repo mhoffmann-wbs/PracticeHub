@@ -425,26 +425,6 @@ export function useActiveTime(onTime: (seconds: number) => void): number {
   return total;
 }
 
-// ---- Instructors ----
-
-/** Live summaries of several students (a batch's members), keyed by uid. */
-export function useSummaries(uids: readonly string[]): Record<string, Summary> {
-  const [summaries, setSummaries] = useState<Record<string, Summary>>({});
-  const key = [...uids].sort().join(',');
-  useEffect(() => {
-    const ids = key ? key.split(',') : [];
-    const stops = ids.map((uid) =>
-      onSnapshot(
-        doc(firebase().db, 'summaries', uid),
-        (snap) => setSummaries((all) => ({ ...all, [uid]: parseSummary(snap.data()) })),
-        () => undefined,
-      ),
-    );
-    return () => stops.forEach((s) => s());
-  }, [key]);
-  return summaries;
-}
-
 /** For account deletion: the uid whose queue must not write any more. */
 export function stopProgressFor(uid: string) {
   if (queue?.uid === uid) queue = undefined;

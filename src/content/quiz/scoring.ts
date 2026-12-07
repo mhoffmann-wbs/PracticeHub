@@ -50,11 +50,12 @@ export function scoreQuestion(q: ItemQuestion, key: KeyEntry | undefined, answer
       fraction = key.correct?.[0] === answer ? 1 : 0;
       break;
     case 'multi': {
-      const chosen = Array.isArray(answer) ? answer : [];
+      // Without duplicates: answers can come from a client that doesn't follow the UI.
+      const chosen = Array.isArray(answer) ? [...new Set(answer)] : [];
       const correct = key.correct ?? [];
       if (key.scoring === 'partial') {
         const hits = chosen.filter((c) => correct.includes(c)).length;
-        fraction = Math.max(0, (hits - (chosen.length - hits)) / correct.length);
+        fraction = Math.min(1, Math.max(0, (hits - (chosen.length - hits)) / correct.length));
       } else fraction = sameSet(chosen, correct) ? 1 : 0;
       break;
     }

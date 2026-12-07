@@ -32,7 +32,7 @@ Starting a session opens the **Presenter view**, the page you share with the cla
 The main button always shows the next step. A session moves through these steps:
 
 - **Start the quiz** opens the first question.
-- **+15 s** gives everyone more time.
+- **+15 s** gives everyone more time. Speed points still count from the question's own time limit, so answers given before don't change in value.
 - **Show results** closes the answers and shows the chart and, with a leaderboard, the standings, in one step. This happens by itself when the time runs out and, a moment after the last answer, when everyone has answered. With results at the end, the button is **Close answers** instead.
 - **Next question** moves on. After the last question, **Final results** shows the podium.
 - **End session** finishes for everyone (you confirm first).

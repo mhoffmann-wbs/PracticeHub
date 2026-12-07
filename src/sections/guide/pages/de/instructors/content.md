@@ -18,7 +18,7 @@ Antworten von Studierenden werden pro Antwortoption gespeichert. Korrigierst du 
 
 ## Entwürfe
 
-Beim Bearbeiten werden deine unveröffentlichten Änderungen in diesem Browser gespeichert. Schließt du den Tab, bietet der Editor beim nächsten Mal **Wiederherstellen** oder **Verwerfen** an. Entwürfe verlassen deinen Browser nie.
+Beim Bearbeiten werden deine unveröffentlichten Änderungen in diesem Browser gespeichert. Schließt du den Tab, bietet der Editor beim nächsten Mal **Wiederherstellen** oder **Verwerfen** an. Entwürfe verlassen deinen Browser nie. Ist sein Speicher voll, sagt der Editor es dir: Veröffentliche oder lade deine Arbeit dann herunter, oder lösche alte Entwürfe.
 
 ## Als Pull Request veröffentlichen
 

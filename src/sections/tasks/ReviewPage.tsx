@@ -103,7 +103,7 @@ function Review({ task, subId, sub, people }: { task: Task; subId: string; sub: 
           </Card>
           <ChecksPanel auto={auto} subId={subId} owner={owner} handedIn={sub?.submittedAt != null} />
           {sub && task.peerReview > 0 && <PeerReviewsOf sub={sub} people={people} />}
-          {sub && sub.round > 1 && <Rounds sub={sub} />}
+          {sub && sub.round > 1 && <Rounds sub={sub} showRating />}
         </div>
         <div className={styles.stack}>
           {owner && ratings.status === 'loading' ? (
