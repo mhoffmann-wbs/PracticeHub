@@ -10,9 +10,9 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 
 | Topic | Decision |
 |---|---|
-| Hosting | Static site on GitHub Pages, deployed by GitHub Actions: `github.com/mhoffmann-wbs/PracticeHub`, served at `mhoffmann-wbs.github.io/PracticeHub/`. Base path and repo name still come from the workflow, never hard-coded |
+| Hosting | GitHub Pages via GitHub Actions: `github.com/mhoffmann-wbs/PracticeHub`, served at `mhoffmann-wbs.github.io/PracticeHub/`; base path and repo name come from the workflow, never hard-coded |
 | Stack | Vite, TypeScript, React, zod, i18next, CodeMirror 6, Vitest, Playwright; plain CSS with design tokens, light and dark mode, no UI framework |
-| Ownership | Starts under Markus's business accounts (GitHub user, Firebase project on the business Google account); may move to central WBS accounts later. The default Pages URL is fine even though it changes on transfer. Handover: transfer the repo, add the WBS Google account as Firebase project Owner (the project and its data stay), transfer or recreate the GitHub OAuth app. Firebase console access is for project admins only; instructors get their role through `instructors.yml`, not the console |
+| Ownership | Markus's business accounts for now (GitHub, Firebase); may move to WBS. Handover: transfer the repo, add the WBS Google account as Firebase Owner (project and data stay), transfer or recreate the GitHub OAuth app; the Pages URL changes with it. The Firebase console is for admins; instructors get their role through `instructors.yml` |
 | Data store | Firebase Spark plan: Authentication and Cloud Firestore (EU location); no Realtime Database (voice and video signal through public relays). No Cloud Functions (they need the paid Blaze plan) |
 | Swappability | All Firebase access goes through `src/data/`; nothing else imports the Firebase SDK, so the backend can be replaced later |
 | Student login | Email and password or GitHub (Firebase Auth). A student joins a batch with the batch password from the instructor; one student can be in several batches. Guests (step 17) join one batch with an alias through Firebase Anonymous Auth, if the batch allows it; their practice stays in the browser |
@@ -20,8 +20,8 @@ This file tracks *what* gets built and in which order. Each step has its own fil
 | Content → PR | Instructors sign in with GitHub through Firebase Auth's GitHub provider, which hands the app a GitHub token; the app creates branch, commit and pull request with the GitHub REST API. No server |
 | Offline authoring | Content can be written directly in the repo; the same files the editors produce. CI validates every file |
 | Content format | One Markdown file per quiz, flashcard subtopic, warmup and material page, with YAML front matter. Datasets stored next to the content in the repo |
-| Visibility | Content is public or hidden. Hidden content is listed only for batches it is shared with. This is UI hiding: the repo is public |
-| Answers | Correct answers are written in the source files (public in the repo, like the escape rooms' solutions). The build splits each quiz into the quiz without answers (what the app downloads) and an answer file, which the app loads only to check an answer or score a submission. (The first plan also hashed answers; dropped, because the review needs the plain answers anyway, so hashing added no protection.) |
+| Visibility | Content is public or hidden (new content starts hidden); hidden content is listed only for batches it is shared with, and single quiz questions can be hidden from students. UI hiding only: the repo is public |
+| Answers | Written in the source files (public, like the escape rooms' solutions). The build splits each quiz into the quiz without answers (what the app downloads) and an answer file, loaded only to check or score; no hashing (reviews need the plain answers) |
 | Batches | Every logged-in student sees all public content. The batch groups students for instructors (members, progress) and decides which hidden, timed and live quizzes they get. Batch passwords are random 10-character codes (or the instructor's own, at least 8 characters), valid 30 days and extendable; archived batches can't be joined |
 | Progress | Opened, completed and percentage per item; scores and per-question correctness; time spent and last activity; weak topics by tag |
 | Quiz types | Info slide, single choice, multiple select, word cloud, scale, ranking, open text, numeric; live extras: reactions and anonymous Q&A |
@@ -83,17 +83,26 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 40 | [Warmup authoring: drafts, preview, data and solutions for imported notebooks](plan/40-warmup-authoring.md) | done ✅ |
 | 41 | [Deleting library content, with a full cleanup](plan/41-deleting-content.md) | done ✅ |
 
-Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md). Step 35 adds the Assignments page; step 36 (automatic checks on submissions) builds on it.
+Dependencies: steps 9–11 need only 1–6; step 12 grows with every content type; 28–32 build on 27 (29 also works without it); 36 builds on 35. Since step 33 every change keeps the tutorials up to date (rule in CLAUDE.md).
 
-Steps 9–11 depend only on steps 1–6 and can be reordered or done in parallel with 7–8. Step 12 grows a little with every content step (each content type adds its columns); step 12 itself adds the aggregate views.
+## Smaller changes since step 41 (December 2026)
+
+- Two review rounds of fixes (groups, bingo cards, extra time, guest upgrade, peer anonymity, retakes; server clock for live timers, team counts, leaving, report limit).
+- Sets and topics sorted alphabetically in filters and editors.
+- New library quizzes, packs and warmups (also copied and imported ones) start hidden.
+- Instructors' library lists: a "Who sees it" filter (public, hidden, each batch) and, for a batch, a checklist of what it doesn't see yet, shared in one go.
+- Reviews as their own instructor navigation entry (Batches, Live, Reviews, Reports, Publishing).
+- Answered problem reports can be deleted.
+- Quiz questions can be hidden from students (`.hidden`; instructors still see them).
+- Images for the Tableau practice quizzes (content pull requests).
 
 ## Needed from you
 
-Nothing at the moment. Done: the Anonymous sign-in provider and the guest section of the privacy page (step 17), the Firebase project (step 3; the site is deployed with accounts from `main` by the deploy workflow, checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)) and the GitHub OAuth app for instructor sign-in and publishing (step 6).
+Nothing at the moment (Firebase project, GitHub OAuth app and Anonymous sign-in are set up; checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)).
 
 ## Known limits
 
-- The repository is public, so hidden quizzes and answer files can be read there (and the answer files on the site) by anyone who looks. Keeping answers out of the quiz file only stops casual peeking during a quiz.
+- The repository is public, so hidden content, hidden questions and answer files can be read there (and the answer files on the site) by anyone who looks. Hiding and keeping answers out of the quiz file only stop casual peeking.
 - Self-paced and timed scores are computed in the student's browser. Instructors' views re-score timed and live answers from the stored responses with the answer key, so those scores can't be faked, but a student can still look answers up.
 - A timed quiz's window is enforced with server time, but its time limit counts from the start time the student's browser reports, so a student who fakes that time gets longer (never past the close). The timer and the automatic submission also follow the device clock; the rules allow 2 minutes' grace.
 - Live quiz countdowns and the host's automatic close follow the device clocks; the rules close answers at server time, so a device whose clock is off may show a few seconds too many or too few.
@@ -106,11 +115,10 @@ Nothing at the moment. Done: the Anonymous sign-in provider and the guest sectio
 
 ## Ideas not yet scheduled
 
-- Assignments: peer reviews with a rating suggestion, public checks students can run before handing in (like the warmups' checks), and reminders before a due date (needs a server for email or push).
-- Images for the four Tableau practice questions marked `*Image to follow.*` (quizzes can show images since step 34).
-- Sets for flashcard packs and material, and translations for the other content types (quizzes have `set`, `order` and `translationOf`; warmups have `set` since December 2026), (sharing all language versions of a quiz at once is part of [step 38](plan/38-multilingual-quizzes.md)).
+- Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
+- Assignments: checks students can run before handing in (like the warmups' checks), a rating suggestion from peer reviews, and reminders before a due date (needs a server for email or push).
+- Sets for flashcard packs and material (quizzes and warmups have them), and translations for content types other than quizzes.
 - Glossary of terms, linked from cards and quizzes, and downloadable cheat sheets per topic.
 - Links from topics to matching DataScienceEscapeRooms rooms and the exam-prep apps.
 - Answer keys in Firestore, readable only after submission, for content that must not be public.
-- Streak days and XP for students' own quizzes and packs (kept in the browser today, so they don't count).
-- Voice and video: a TURN server for restrictive networks (the app takes one from `VITE_TURN_*`; it needs a provider, see [step 25](plan/25-av-upgrades.md#as-built)), and for classes well past ~30 Trystero's `scale()` plugin (data only) or a media server (SFU) for voice and video.
+- Voice and video: a TURN server for restrictive networks (the app reads `VITE_TURN_*`; it needs a provider, see [step 25](plan/25-av-upgrades.md#as-built)), and for classes well past ~30 Trystero's `scale()` plugin (data only) or a media server (SFU).
