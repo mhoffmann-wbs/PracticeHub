@@ -81,6 +81,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 38 | [Multi-language quizzes: players choose their language](plan/38-multilingual-quizzes.md) | done ✅ |
 | 39 | [Public live sessions: join from a link with an alias, no account](plan/39-public-live-sessions.md) | done ✅ |
 | 40 | [Warmup authoring: drafts, preview, data and solutions for imported notebooks](plan/40-warmup-authoring.md) | done ✅ |
+| 41 | [Deleting library content, with a full cleanup](plan/41-deleting-content.md) | done ✅ |
 
 Steps 27–32 are the game modes for live sessions (December 2026); 28–32 build on 27 and can follow in any order, 29 also works without it. Step 33 adds the tutorials, which every later step keeps up to date (rule in CLAUDE.md). Step 35 adds the Assignments page; step 36 (automatic checks on submissions) builds on it.
 

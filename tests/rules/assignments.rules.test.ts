@@ -165,4 +165,31 @@ describe('timed attempts', () => {
     batch.delete(doc(db, 'attempts/once_ada'));
     await assertSucceeds(batch.commit());
   });
+
+  it('go once their assignment is deleted (an item deleted from the library): by the student or an instructor', async () => {
+    await setDoc(doc(as('ada'), 'attempts/once_ada'), attempt('ada', 'once'));
+    await setDoc(doc(as('ada'), 'attempts/t2'), attempt('ada', 'open'));
+    await assertFails(deleteDoc(doc(teacher(), 'attempts/t2')));
+    await assertFails(deleteDoc(doc(as('ada'), 'attempts/t2')));
+    await deleteDoc(doc(teacher(), 'batches/ds/assignments/once'));
+    await deleteDoc(doc(teacher(), 'batches/ds/assignments/open'));
+    await assertFails(deleteDoc(doc(as('bob'), 'attempts/once_ada')));
+    await assertSucceeds(deleteDoc(doc(as('ada'), 'attempts/once_ada')));
+    await assertSucceeds(deleteDoc(doc(teacher(), 'attempts/t2')));
+  });
+});
+
+describe('live attempts after a deleted item', () => {
+  it('instructors delete them once the session is gone', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'liveSessions/s1'), { hostUid: 'teacher', contentKey: 'quiz:hidden-quiz' });
+      const { batchId: _b, assignmentId: _a, ...rest } = attempt('ada', '');
+      await setDoc(doc(db, 'attempts/live_s1_ada'), { ...rest, mode: 'live', sessionId: 's1', livePoints: 10, rank: 1, submittedAt: Timestamp.now() });
+    });
+    await assertFails(deleteDoc(doc(teacher(), 'attempts/live_s1_ada')));
+    await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'liveSessions/s1')));
+    await assertFails(deleteDoc(doc(as('bob'), 'attempts/live_s1_ada')));
+    await assertSucceeds(deleteDoc(doc(teacher(), 'attempts/live_s1_ada')));
+  });
 });

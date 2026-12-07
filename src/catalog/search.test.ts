@@ -23,6 +23,7 @@ const catalog: Catalog = {
   datasets: [],
   sets: [],
   badges: [],
+  deleted: [],
   entries: [],
 };
 

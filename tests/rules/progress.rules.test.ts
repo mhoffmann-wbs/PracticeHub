@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, FieldPath, getDoc, getDocs, increment, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -79,6 +79,17 @@ describe('summaries', () => {
     await assertFails(updateDoc(ref, { totalTimeSec: 0, lastActiveAt: serverTimestamp() }));
     await assertFails(updateDoc(ref, { badge: 'gold', lastActiveAt: serverTimestamp() }));
     await assertFails(setDoc(doc(as(OTHER), 'summaries/ada'), summary()));
+  });
+
+  it('a student forgets a deleted item: its progress document and summary line together, nothing else changes', async () => {
+    const db = as(STUDENT);
+    await setDoc(doc(db, `progress/ada/items/${KEY}`), item());
+    await setDoc(doc(db, 'summaries/ada'), summary({ items: { [KEY]: { percent: 10, completed: false }, 'quiz:x': { percent: 5, completed: false } }, totalTimeSec: 30 }));
+    const batch = writeBatch(db);
+    batch.delete(doc(db, `progress/ada/items/${KEY}`));
+    batch.update(doc(db, 'summaries/ada'), new FieldPath('items', KEY), deleteField());
+    await assertSucceeds(batch.commit());
+    await assertFails(updateDoc(doc(as(OTHER), 'summaries/ada'), new FieldPath('items', 'quiz:x'), deleteField()));
   });
 
   it('carries the student’s batches and name, which instructors query by batch', async () => {

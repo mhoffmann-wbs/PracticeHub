@@ -1,11 +1,11 @@
-import { deleteField, doc, getDoc, increment, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch, type Unsubscribe } from 'firebase/firestore';
+import { deleteField, doc, FieldPath, getDoc, increment, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch, type Unsubscribe } from 'firebase/firestore';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { z } from 'zod';
 import { createActiveTimer } from './activeTime';
 import { mergeNewest, parseEntries, readCache, writeCache, type Stamped } from './detailsCache';
 import { firebase } from './firebase';
 import { applyPractice } from './gameModel';
-import { readLocalDetails, readLocalSummary, saveLocalBadges, writeLocal, type LocalSummary } from './guestProgress';
+import { forgetLocalItems, readLocalDetails, readLocalSummary, saveLocalBadges, writeLocal, type LocalSummary } from './guestProgress';
 import { EMPTY_SUMMARY, parseSummary, type Summary, type SummaryEntry } from './progressSchemas';
 import { createProgressQueue, type ProgressChange, type ProgressQueue } from './progressQueue';
 import { currentSession, useSession } from './session';
@@ -201,6 +201,28 @@ async function gameFields(uid: string, key: string, change: ProgressChange, comp
     ...(change.game?.live ? { live: Object.fromEntries(change.game.live.map((id) => [id, after.live[id]])) } : {}),
     ...(change.game?.games ? { games: Object.fromEntries(Object.keys(change.game.games).map((id) => [id, after.games[id]])) } : {}),
   };
+}
+
+/**
+ * Forgets deleted items (step 41): their progress documents and summary lines, or a guest's
+ * browser copy. XP, streaks and badges earned with them stay. Fails when the summary can't be read.
+ */
+export async function forgetProgress(uid: string, keys: readonly string[]) {
+  if (isGuest(uid)) {
+    setLocal(uid, forgetLocalItems(uid, keys));
+    return;
+  }
+  const summary = await loadedSummary(uid);
+  if (!summary) throw new Error('summary not readable');
+  const present = keys.filter((key) => key in summary.items);
+  if (!present.length) return;
+  const { db } = firebase();
+  const batch = writeBatch(db);
+  for (const key of present) batch.delete(doc(db, 'progress', uid, 'items', key));
+  const [first, ...rest] = present.map((key) => new FieldPath('items', key));
+  batch.update(doc(db, 'summaries', uid), first!, deleteField(), ...rest.flatMap((path) => [path, deleteField()]));
+  await batch.commit();
+  present.forEach((key) => knownItems.delete(`${uid}/${key}`));
 }
 
 /** Stores badges as earned (summaries/{uid}.game.badges), with the time they were first seen. */

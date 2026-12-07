@@ -59,6 +59,7 @@ export function todayContext(over: Partial<Omit<TodayContext, 'summary'>> & { it
     datasets: [],
     sets: [],
     badges: [],
+    deleted: [],
     entries: [...entries],
   };
   return {

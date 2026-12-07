@@ -744,6 +744,19 @@
       "closed": "closed"
     }
   },
+  "deleteItem": {
+    "button": "Delete",
+    "title": "Delete “{{title}}”",
+    "intro": "This opens a pull request that deletes “{{title}}” with all its files (images too). Nothing changes until it is merged.",
+    "translations_one": "Its translation goes too:",
+    "translations_other": "Its {{count}} translations go too:",
+    "dataset": "Also delete the dataset {{id}}",
+    "datasetHint": "(no other warmup uses it; check that no assignment's automatic checks use it either)",
+    "cleanup": "Once it is merged, the app removes everything kept about it: where it is shared (with timed results), problem reports, your live sessions with it, and the attempts and progress of every student (theirs as soon as they next open the app). XP, streaks and badges earned with it stay. Its id can't be used again.",
+    "gone": "Its files are no longer on GitHub: it was deleted or moved meanwhile.",
+    "deletedTitle": "This was deleted",
+    "deletedHint": "An instructor removed it from the library, together with its progress."
+  },
   "materialEditor": {
     "newTitle": "New material page",
     "editTitle": "Edit material page",

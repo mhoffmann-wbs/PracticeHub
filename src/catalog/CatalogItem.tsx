@@ -1,6 +1,7 @@
-import { Lock } from 'lucide-react';
+import { Lock, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { NotFound } from '../app/NotFound';
 import { usePageTitle } from '../app/usePageTitle';
 import { contentKey, type Catalog, type CatalogEntry } from '../content/schema';
@@ -23,7 +24,19 @@ function Lookup({ catalog, type, id, render }: { catalog: Catalog; type: string;
   const found = findEntry(catalog, access, type, id);
   if (found.status === 'found') return render(catalog, found.entry);
   if (found.status === 'loading') return <Skeleton lines={6} height={18} />;
-  return found.status === 'notShared' ? <NotShared /> : <NotFound />;
+  if (found.status === 'notShared') return <NotShared />;
+  return id && catalog.deleted.includes(contentKey(type, id)) ? <Deleted /> : <NotFound />;
+}
+
+/** An old link to an item deleted from the library (step 41). */
+function Deleted() {
+  const { t } = useTranslation();
+  usePageTitle(t('deleteItem.deletedTitle'));
+  return (
+    <EmptyState icon={<Trash2 size={28} />} title={t('deleteItem.deletedTitle')} headingLevel={1} action={<Link to="/">{t('notFound.home')}</Link>}>
+      <p>{t('deleteItem.deletedHint')}</p>
+    </EmptyState>
+  );
 }
 
 function NotShared() {

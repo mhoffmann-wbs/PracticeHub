@@ -10,6 +10,7 @@ import { useContentItem, useVocabulary } from '../../catalog/useCatalog';
 import { cardsItemSchema, fromCardsItem, toCardsItem, type CardsItem } from '../../content/cards/model';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { repoUrl, REPO } from '../../publish/config';
+import { DeleteItemButton } from '../../publish/DeleteItemButton';
 import { Button } from '../../ui/Button';
 import { useConfirm } from '../../ui/Confirm';
 import { Skeleton } from '../../ui/Skeleton';
@@ -69,6 +70,7 @@ function CatalogPack({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/flashcards/${entry.id}/edit`)}>
               {t('quiz.edit')}
             </Button>
+            <DeleteItemButton catalog={catalog} entry={entry} />
             {entry.source && (
               <a className={styles.githubLink} href={repoUrl(`/tree/${REPO.base}/content/${entry.source.replace(/\/pack\.md$/, '')}`)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}

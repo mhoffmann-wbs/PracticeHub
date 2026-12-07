@@ -4,6 +4,7 @@ import { Copy, ExternalLink, Pencil } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router';
 import { InstructorOnly } from '../../app/RequireInstructor';
 import { repoUrl, REPO } from '../../publish/config';
+import { DeleteItemButton } from '../../publish/DeleteItemButton';
 import styles from './Quizzes.module.css';
 import { usePageTitle } from '../../app/usePageTitle';
 import { CatalogItem } from '../../catalog/CatalogItem';
@@ -79,6 +80,7 @@ function CatalogQuiz({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry
               {t('quiz.copy')}
             </Button>
             {item.status === 'ready' && <StartLiveButton item={item.item} />}
+            <DeleteItemButton catalog={catalog} entry={entry} />
             {entry.source && (
               <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}

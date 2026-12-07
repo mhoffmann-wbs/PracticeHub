@@ -913,14 +913,20 @@ service cloud.firestore {
       allow create: if signedIn() && validAttempt() && (hasAccount() || request.resource.data.mode == 'timed');
       allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isInstructor());
       // Timed attempts go only together with the batch membership (leaving or deleting the
-      // account), so a single-attempt quiz can't be taken again.
+      // account) or the assignment, so a single-attempt quiz can't be taken again.
       allow delete: if signedIn() && resource.data.uid == request.auth.uid
         && (resource.data.mode != 'timed'
           || (!existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/members/$(request.auth.uid))
-            && !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(request.auth.uid))));
+            && !existsAfter(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(request.auth.uid)))
+          || !exists(/databases/$(database)/documents/batches/$(resource.data.batchId)/assignments/$(resource.data.assignmentId)));
       // Instructors delete guests' timed attempts ("Delete guest data"), before the guest documents.
       allow delete: if isInstructor() && resource.data.mode == 'timed'
         && exists(/databases/$(database)/documents/batches/$(resource.data.batchId)/guests/$(resource.data.uid));
+      // Instructors clean up after an item deleted from the library (step 41): timed attempts once
+      // their assignment is gone, live ones once their session is.
+      allow delete: if isInstructor()
+        && ((resource.data.mode == 'timed' && !exists(/databases/$(database)/documents/batches/$(resource.data.batchId)/assignments/$(resource.data.assignmentId)))
+          || (resource.data.mode == 'live' && !exists(/databases/$(database)/documents/liveSessions/$(resource.data.sessionId))));
     }
 
     // One small document per student with every item's percentage, so overviews read one

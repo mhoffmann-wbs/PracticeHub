@@ -744,6 +744,19 @@
       "closed": "geschlossen"
     }
   },
+  "deleteItem": {
+    "button": "Löschen",
+    "title": "„{{title}}“ löschen",
+    "intro": "Damit öffnest du einen Pull Request, der „{{title}}“ mit allen Dateien (auch Bildern) löscht. Bis er gemergt ist, ändert sich nichts.",
+    "translations_one": "Die Übersetzung wird mitgelöscht:",
+    "translations_other": "Die {{count}} Übersetzungen werden mitgelöscht:",
+    "dataset": "Auch den Datensatz {{id}} löschen",
+    "datasetHint": "(kein anderes Warm-up nutzt ihn; prüfe, dass ihn auch keine automatischen Prüfungen einer Aufgabe nutzen)",
+    "cleanup": "Sobald er gemergt ist, entfernt die App alles, was dazu gespeichert ist: wo es geteilt ist (mit Ergebnissen zeitgesteuerter Quizze), Problemmeldungen, deine Live-Sitzungen damit sowie Versuche und Fortschritt aller Lernenden (ihre, sobald sie die App das nächste Mal öffnen). Damit verdiente XP, Serien und Abzeichen bleiben. Die ID kann nicht wieder verwendet werden.",
+    "gone": "Die Dateien sind nicht mehr auf GitHub: Es wurde inzwischen gelöscht oder verschoben.",
+    "deletedTitle": "Das wurde gelöscht",
+    "deletedHint": "Eine Lehrkraft hat es samt Fortschritt aus der Bibliothek entfernt."
+  },
   "materialEditor": {
     "newTitle": "Neue Materialseite",
     "editTitle": "Materialseite bearbeiten",

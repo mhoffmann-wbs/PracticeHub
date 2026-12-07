@@ -1,6 +1,7 @@
 import { BADGES_FILE, parseBadges } from './badges.ts';
 import type { BuiltItem, SourceFile } from './contentType.ts';
 import { datasetRef, DATASETS_DIR, parseDatasets } from './datasets.ts';
+import { DELETED_FILE, parseDeleted } from './deleted.ts';
 import { hash } from './hash.ts';
 import type { Issue } from './issues.ts';
 import { catalogSchema, itemPath, type Catalog } from './schema.ts';
@@ -35,8 +36,11 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
 
   const badges = parseBadges(byPath.get(BADGES_FILE), vocab);
   issues.push(...badges.issues);
+  const deleted = parseDeleted(byPath.get(DELETED_FILE));
+  issues.push(...deleted.issues);
+  const deletedKeys = new Set(deleted.entries.map((e) => e.key));
 
-  const known = new Set<string>([...Object.values(VOCAB_FILES), BADGES_FILE, ...IGNORED]);
+  const known = new Set<string>([...Object.values(VOCAB_FILES), BADGES_FILE, DELETED_FILE, ...IGNORED]);
   files.filter((f) => f.path.startsWith(`${DATASETS_DIR}/`)).forEach((f) => known.add(f.path));
   const datasets = new Map([...parseDatasets(files, issues)].map(([id, d]) => [id, datasetRef(d)]));
   const built: BuiltItem[] = [];
@@ -65,6 +69,11 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
       return false;
     }
     seen.set(b.entry.key, b.file);
+    // The app cleans up a deleted item's progress and reports; a new item with its id would lose its own.
+    if (deletedKeys.has(b.entry.key)) {
+      issues.push({ severity: 'error', file: b.file, line: b.idLine, message: `id "${b.entry.id}" belonged to a deleted item (${DELETED_FILE}); choose another id` });
+      return false;
+    }
     return true;
   });
 
@@ -81,13 +90,14 @@ export function buildContent(files: readonly SourceFile[]): BuildResult {
   }
   const entries = unique.map((b) => b.entry).sort((a, b) => a.key.localeCompare(b.key));
   const catalog: Catalog = catalogSchema.parse({
-    version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab), JSON.stringify([...datasets.values()]), JSON.stringify(badges.badges)].join('\n')),
+    version: hash([...outputs.values(), JSON.stringify(entries), JSON.stringify(vocab), JSON.stringify([...datasets.values()]), JSON.stringify(badges.badges), [...deletedKeys].join()].join('\n')),
     defaultLanguage: vocab.site.defaultLanguage,
     courses: vocab.courses,
     topics: vocab.topics,
     sets: vocab.sets,
     datasets: [...datasets.values()],
     badges: badges.badges,
+    deleted: [...deletedKeys].sort(),
     entries,
   });
   outputs.set('catalog.json', JSON.stringify(catalog));

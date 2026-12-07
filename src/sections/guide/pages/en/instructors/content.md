@@ -32,6 +32,15 @@ Here is a quiz file next to how the app shows it:
 
 ::example quiz-source
 
+## Deleting content
+
+Open the quiz, flashcard pack, warmup or material page and press **Delete**. Like every change, deleting goes through a pull request: the dialog says what goes with it, and **Create pull request** opens one that removes all of the item's files (a pack's whole folder, a quiz's images) and adds it to `content/deleted.yml`. Nothing changes for students until it is merged.
+
+- Deleting an original quiz deletes its translations too; deleting a translation leaves the original.
+- For a warmup whose dataset no other warmup uses, you can delete the dataset in the same pull request. Check first that no assignment's automatic checks use it.
+
+Once the pull request is merged and deployed, the app cleans up everything it kept about the item: where it is shared (with the published results of timed quizzes), problem reports about it, live sessions with it (each host's app removes their own) and students' attempts and progress (each student's app removes theirs the next time they open it). XP, streaks and badges students earned with it stay. An old link shows that the item was deleted, and its id can never be used again, so nothing old carries over to a new item.
+
 ## Writing files directly
 
 You can also edit the files in the repository yourself. The formats are described in `content/README.md`. Before you push, run:

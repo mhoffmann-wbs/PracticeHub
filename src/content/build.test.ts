@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildContent } from './build';
 import type { SourceFile } from './contentType';
+import { deletedYamlAppend } from './deleted';
 import { addMissingFrontMatterId, addMissingHeadingIds } from './ids';
 import { formatIssue } from './issues';
 
@@ -123,6 +124,35 @@ describe('sets and translations', () => {
       'quizzes/b.md: translationOf: "a" has another de translation',
       'quizzes/c.md: translationOf: "a" has another de translation',
     ]);
+  });
+});
+
+describe('deleted items', () => {
+  const links = material('links.md', 'id: links\ntitle: Links\ncourses: [data-science]');
+
+  it('lists deleted keys in the catalog and refuses a new item with a deleted id', () => {
+    const deleted = { path: 'deleted.yml', text: deletedYamlAppend(undefined, [{ key: 'material:links', title: 'Links: old', deleted: '2026-12-07' }, { key: 'quiz:gone', title: 'Gone', deleted: '2026-12-07' }]) };
+    expect(build(deleted).catalog?.deleted).toEqual(['material:links', 'quiz:gone']);
+    const reused = build(deleted, links);
+    expect(reused.messages).toEqual(['materials/links.md:2: id "links" belonged to a deleted item (deleted.yml); choose another id']);
+    expect(reused.catalog?.entries).toEqual([]);
+  });
+
+  it('works without deleted.yml or with only its comment, and checks entries', () => {
+    expect(build(links).catalog?.deleted).toEqual([]);
+    expect(build({ path: 'deleted.yml', text: '# nothing yet\n' }).messages).toEqual([]);
+    const twice = '- { key: quiz:a, title: A, deleted: 2026-12-07 }\n- { key: quiz:a, title: A, deleted: 2026-12-08 }\n- { key: a, title: B, deleted: today }\n';
+    expect(build({ path: 'deleted.yml', text: twice }).messages).toEqual([expect.stringMatching(/^deleted\.yml:3: "2\.key": expected "<type>:<id>"/), expect.stringMatching(/^deleted\.yml:3: "2\.deleted": expected YYYY-MM-DD/)]);
+    expect(build({ path: 'deleted.yml', text: twice.split('\n').slice(0, 2).join('\n') }).messages).toEqual(['deleted.yml:2: "quiz:a" is listed twice']);
+  });
+
+  it('appends to the file as it is', () => {
+    const first = deletedYamlAppend(undefined, [{ key: 'quiz:a', title: 'A: "quoted"', deleted: '2026-12-07' }]);
+    expect(first).toMatch(/^# Items deleted/);
+    expect(first.endsWith('- key: quiz:a\n  title: \'A: "quoted"\'\n  deleted: 2026-12-07\n')).toBe(true);
+    expect(deletedYamlAppend('# mine\n- key: quiz:a\n  title: A\n  deleted: 2026-12-07', [{ key: 'cards:b', title: 'B', deleted: '2026-12-08' }])).toBe(
+      '# mine\n- key: quiz:a\n  title: A\n  deleted: 2026-12-07\n- key: cards:b\n  title: B\n  deleted: 2026-12-08\n',
+    );
   });
 });
 

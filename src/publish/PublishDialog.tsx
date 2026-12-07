@@ -1,5 +1,5 @@
 import { ExternalLink, GitPullRequest, Link2 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -24,12 +24,20 @@ export interface PublishDialogProps {
   onUseMain?: (text: string, sha: string) => void;
   onPublished?: (pr: PullRequest) => void;
   onClose: () => void;
+  /** The dialog's heading instead of "Publish as pull request". */
+  heading?: string;
+  /** Shown above the form (e.g. what a deletion removes). */
+  intro?: ReactNode;
+  /** The submit button deletes something. */
+  danger?: boolean;
+  /** A message for errors `prepare` throws on purpose; undefined for the usual ones. */
+  describeError?: (error: unknown) => string | undefined;
 }
 
 type Step = { name: 'form' } | { name: 'conflict'; theirs: string; sha: string } | { name: 'done'; pr: PullRequest };
 
 /** Connect GitHub if needed, then publish the changes as a pull request. */
-export function PublishDialog({ title, branchHint, prepare, conflict, link, onUseMain, onPublished, onClose }: PublishDialogProps) {
+export function PublishDialog({ title, branchHint, prepare, conflict, link, onUseMain, onPublished, onClose, heading, intro, danger = false, describeError }: PublishDialogProps) {
   const { t, i18n } = useTranslation();
   const publisher = usePublisher();
   // Opened from a problem report: the pull request names the reports it answers.
@@ -65,14 +73,14 @@ export function PublishDialog({ title, branchHint, prepare, conflict, link, onUs
       onPublished?.(pr);
     } catch (err) {
       // A token GitHub no longer accepts is forgotten by the client, and the dialog asks to connect again.
-      if (!(err instanceof GitHubError && err.status === 401)) setError(githubProblem(err, t, i18n.language));
+      if (!(err instanceof GitHubError && err.status === 401)) setError(describeError?.(err) ?? githubProblem(err, t, i18n.language));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Dialog open onClose={onClose} title={step.name === 'done' ? t('publish.doneTitle') : t('publish.title')}>
+    <Dialog open onClose={onClose} title={step.name === 'done' ? t('publish.doneTitle') : (heading ?? t('publish.title'))}>
       {step.name === 'done' ? (
         <div className={styles.stack}>
           <p>{t('publish.done', { number: step.pr.number })}</p>
@@ -125,6 +133,7 @@ export function PublishDialog({ title, branchHint, prepare, conflict, link, onUs
             if (publisher.github) void publish(publisher.github);
           }}
         >
+          {intro}
           <p className={styles.muted}>{t('publish.as', { login: publisher.session?.login })}</p>
           <Field label={t('publish.prTitle')}>{(p) => <Input {...p} value={prTitle} onChange={(e) => setPrTitle(e.target.value)} />}</Field>
           <Field label={t('publish.note')} hint={t('publish.noteHint')}>
@@ -132,7 +141,7 @@ export function PublishDialog({ title, branchHint, prepare, conflict, link, onUs
           </Field>
           <FormError>{error}</FormError>
           <div>
-            <Button type="submit" variant="primary" icon={<GitPullRequest size={16} />} disabled={busy}>
+            <Button type="submit" variant={danger ? 'danger' : 'primary'} icon={<GitPullRequest size={16} />} disabled={busy}>
               {busy ? t('publish.publishing') : t('publish.submit')}
             </Button>
           </div>

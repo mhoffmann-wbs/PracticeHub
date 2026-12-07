@@ -1,4 +1,4 @@
-import { addDoc, collection, doc, getDoc, onSnapshot, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, serverTimestamp, setDoc, Timestamp, where } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { readStored, writeStored } from '../lib/storage';
@@ -81,6 +81,22 @@ function saveLocalAttempt(uid: string, attempt: NewAttempt): string {
   writeStored(localKey(uid), [...stored, { ...attempt, id, uid, mode: 'self', startedAt: Math.min(attempt.startedAt.getTime(), now), submittedAt: now }]);
   localListeners.forEach((l) => l());
   return id;
+}
+
+/**
+ * Deletes the user's attempts at deleted items (step 41): a guest's in the browser, and every one
+ * in Firestore the rules let them delete (a timed one once its assignment is gone). Returns
+ * whether all of them went.
+ */
+export async function forgetMyAttempts(uid: string, keys: readonly string[]): Promise<boolean> {
+  const stored = readStored(localKey(uid), z.array(localAttemptSchema));
+  if (stored?.some((a) => keys.includes(a.contentKey))) {
+    writeStored(localKey(uid), stored.filter((a) => !keys.includes(a.contentKey)));
+    localListeners.forEach((l) => l());
+  }
+  const snap = await getDocs(query(collection(firebase().db, 'attempts'), where('uid', '==', uid)));
+  const results = await Promise.allSettled(snap.docs.filter((d) => keys.includes(String(d.get('contentKey')))).map((d) => deleteDoc(d.ref)));
+  return results.every((r) => r.status === 'fulfilled');
 }
 
 /** Saves a submitted self-paced attempt; returns its id. */

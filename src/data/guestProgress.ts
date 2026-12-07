@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { readStored, writeStored } from '../lib/storage';
+import { readStored, removeStored, writeStored } from '../lib/storage';
 import { applyPractice, DAYS_KEPT, streakOf, type Game } from './gameModel';
 import { parseGame } from './progressSchemas';
 import type { ProgressChange } from './progressQueue';
@@ -83,6 +83,15 @@ export function writeLocal(uid: string, key: string, type: string, change: Progr
   writeStored(summaryKey(uid), next.summary);
   if (change.details) writeStored(itemKey(uid, key), next.details);
   return next.summary;
+}
+
+/** Forgets deleted items (step 41): their summary lines and details; returns the new summary. */
+export function forgetLocalItems(uid: string, keys: readonly string[]): LocalSummary {
+  const summary = readLocalSummary(uid);
+  const next = { ...summary, items: Object.fromEntries(Object.entries(summary.items).filter(([key]) => !keys.includes(key))) };
+  writeStored(summaryKey(uid), next);
+  removeStored((k) => keys.some((key) => k === itemKey(uid, key)));
+  return next;
 }
 
 export function saveLocalBadges(uid: string, ids: readonly string[]): LocalSummary {

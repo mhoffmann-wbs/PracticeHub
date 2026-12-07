@@ -60,4 +60,4 @@ export default function BadgeCelebration() {
 }
 
 const NO_BADGES: never[] = [];
-const EMPTY_CATALOG: Catalog = { version: '', defaultLanguage: 'en', courses: [], topics: [], sets: [], datasets: [], badges: [], entries: [] };
+const EMPTY_CATALOG: Catalog = { version: '', defaultLanguage: 'en', courses: [], topics: [], sets: [], datasets: [], badges: [], deleted: [], entries: [] };

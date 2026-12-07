@@ -32,6 +32,15 @@ Hier siehst du eine Quiz-Datei neben ihrer Darstellung in der App:
 
 ::example quiz-source
 
+## Inhalte löschen
+
+Öffne das Quiz, den Kartenstapel, das Warm-up oder die Materialseite und drück **Löschen**. Wie jede Änderung läuft auch das Löschen über einen Pull Request: Der Dialog zeigt, was mitgelöscht wird, und **Pull Request erstellen** öffnet einen, der alle Dateien entfernt (bei einem Stapel den ganzen Ordner, bei einem Quiz die Bilder) und den Inhalt in `content/deleted.yml` einträgt. Für Teilnehmende ändert sich nichts, bis er gemergt ist.
+
+- Löschst du ein Original-Quiz, werden seine Übersetzungen mitgelöscht; löschst du eine Übersetzung, bleibt das Original.
+- Bei einem Warm-up, dessen Datensatz kein anderes Warm-up nutzt, kannst du den Datensatz im selben Pull Request löschen. Prüf vorher, dass ihn keine automatischen Prüfungen einer Aufgabe nutzen.
+
+Sobald der Pull Request gemergt und ausgeliefert ist, räumt die App alles auf, was sie dazu gespeichert hat: wo es geteilt ist (mit den veröffentlichten Ergebnissen zeitgesteuerter Quizze), Problemmeldungen dazu, Live-Sitzungen damit (die App jeder Lehrkraft entfernt ihre eigenen) sowie Versuche und Fortschritt der Teilnehmenden (die App jeder Person entfernt ihre, sobald sie sie das nächste Mal öffnet). Damit verdiente XP, Serien und Abzeichen bleiben. Ein alter Link zeigt, dass der Inhalt gelöscht wurde, und seine ID kann nie wieder verwendet werden, damit nichts Altes an einem neuen Inhalt hängen bleibt.
+
 ## Dateien direkt schreiben
 
 Du kannst die Dateien im Repository auch selbst bearbeiten. Die Formate stehen in `content/README.md`. Vor dem Push führst du aus:

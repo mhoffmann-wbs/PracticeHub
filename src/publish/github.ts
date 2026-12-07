@@ -95,6 +95,18 @@ export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch, onUna
     return schema.parse(await res.json());
   }
 
+  async function listFilesDeep(path: string): Promise<string[]> {
+    let entries: { path: string; type: string }[];
+    try {
+      entries = await call(`/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${repo.base}`, z.array(z.object({ path: z.string(), type: z.string() })));
+    } catch (err) {
+      if (err instanceof GitHubError && err.status === 404) return [];
+      throw err;
+    }
+    const nested = await Promise.all(entries.filter((e) => e.type === 'dir').map((e) => listFilesDeep(e.path)));
+    return [...entries.filter((e) => e.type === 'file').map((e) => e.path), ...nested.flat()].sort();
+  }
+
   return {
     /** The signed-in GitHub user. */
     user: () => call(`${api}/user`, userSchema),
@@ -131,6 +143,9 @@ export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch, onUna
         throw err;
       }
     },
+
+    /** Every file in a folder and its subfolders on the base branch, as repository paths (none when it doesn't exist). */
+    listFilesDeep,
 
     /** One commit with all changes on a new branch, and a pull request into the base branch. */
     async publish(request: PublishRequest): Promise<PullRequest> {

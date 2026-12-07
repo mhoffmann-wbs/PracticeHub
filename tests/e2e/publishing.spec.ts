@@ -142,6 +142,35 @@ test('a new material page with a new topic goes into one pull request', async ({
   expect(topicsYml!.slice(topics.length)).toBe('- id: window-functions\n  name: { en: Window functions, de: Fensterfunktionen }\n  courses: [data-science]\n');
 });
 
+test('deleting a library quiz removes its files and images and lists it in deleted.yml', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles());
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering');
+  await page.getByRole('button', { name: 'Delete' }).click();
+
+  const dialog = page.getByRole('dialog', { name: 'Delete “Unsupervised learning and clustering”' });
+  await expect(dialog.getByText('Nothing changes until it is merged.', { exact: false })).toBeVisible();
+  await expect(dialog.getByLabel('Title of the pull request')).toHaveValue('Delete quiz: Unsupervised learning and clustering');
+  await dialog.getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+
+  expect(github.recorded.trees).toEqual([[{ path: IMAGE_FILE, sha: null }, { path: QUIZ_FILE, sha: null }, { path: 'content/deleted.yml', sha: 'blob-1' }]]);
+  expect(github.recorded.blobs[0]).toMatch(/^# Items deleted/);
+  expect(github.recorded.blobs[0]).toMatch(/\n- key: quiz:uml-clustering\n {2}title: Unsupervised learning and clustering\n {2}deleted: \d{4}-\d{2}-\d{2}\n$/);
+  expect(github.recorded.pulls[0]!.head).toMatch(/^content\/delete-quiz-uml-clustering-\d{8}-\d{4}$/);
+  expect(github.recorded.pulls[0]!.body).toContain('Deleted quiz `uml-clustering`');
+});
+
+test('deleting an original quiz takes its translations along', async ({ page }) => {
+  const github = await fakeGitHub(page, { 'content/quizzes/sql-checkpoint.md': 'q', 'content/quizzes/sql-checkpoint-de.md': 'q' });
+  await signIn(page, SEED.instructor.email, './#/quizzes/sql-checkpoint');
+  await page.getByRole('button', { name: 'Delete' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Its translation goes too:')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  expect(github.recorded.trees[0]!.map((f) => f.path)).toEqual(['content/quizzes/sql-checkpoint-de.md', 'content/quizzes/sql-checkpoint.md', 'content/deleted.yml']);
+});
+
 test('editing needs a GitHub connection; students see no publishing tools', async ({ page, browser }) => {
   await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
   await expect(page.getByRole('button', { name: 'Connect GitHub' })).toBeVisible();
@@ -150,6 +179,7 @@ test('editing needs a GitHub connection; students see no publishing tools', asyn
   await signIn(student, SEED.student.email, './#/quizzes/uml-clustering');
   await expect(student.getByRole('button', { name: 'Start' })).toBeVisible();
   await expect(student.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  await expect(student.getByRole('button', { name: 'Delete' })).toHaveCount(0);
   await expect(student.getByRole('link', { name: 'Publishing' })).toHaveCount(0);
   await student.goto('./#/publishing');
   await expect(student.getByRole('heading', { name: 'For instructors only' })).toBeVisible();

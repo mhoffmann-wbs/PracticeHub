@@ -67,6 +67,15 @@ describe('GitHub client', () => {
     expect(await github.listFiles('content/flashcards/q/images')).toEqual([]);
   });
 
+  it('lists a folder with its subfolders', async () => {
+    const { github } = fakeGitHub({
+      'GET /repos/acme/hub/contents/content/flashcards/p': () => [200, [{ name: 'pack.md', path: 'content/flashcards/p/pack.md', type: 'file' }, { name: 'images', path: 'content/flashcards/p/images', type: 'dir' }]],
+      'GET /repos/acme/hub/contents/content/flashcards/p/images': () => [200, [{ name: 'a.png', path: 'content/flashcards/p/images/a.png', type: 'file' }]],
+    });
+    expect(await github.listFilesDeep('content/flashcards/p')).toEqual(['content/flashcards/p/images/a.png', 'content/flashcards/p/pack.md']);
+    expect(await github.listFilesDeep('content/flashcards/q')).toEqual([]);
+  });
+
   it('reads files from the base branch and reports missing ones as undefined', async () => {
     const { github } = fakeGitHub({
       'GET /repos/acme/hub/contents/content/quizzes/a.md': () => [200, { sha: 's1', content: encodeBase64('Hällo\n'), encoding: 'base64' }],

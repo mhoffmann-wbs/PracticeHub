@@ -49,6 +49,8 @@ export const catalogSchema = z.object({
   datasets: z.array(datasetRefSchema).default([]),
   /** Badges students can earn (content/badges.yml). */
   badges: z.array(badgeSchema).default([]),
+  /** Content keys of items deleted from the library (content/deleted.yml): the app cleans up what it keeps about them. */
+  deleted: z.array(z.string()).default([]),
   entries: z.array(catalogEntrySchema),
 });
 

@@ -7,6 +7,7 @@ Everything students practise lives here as files. Instructors can also create an
 - `topics.yml`: topic tags, each belonging to one or more courses. Content may only use listed tags; add new ones together with the content that needs them.
 - `sets.yml`: sets, named groups of items that lists can be filtered by (e.g. one course's practice quizzes). Quizzes and warmups can join one. Optional.
 - `badges.yml`: badges students can earn (see [Badges](#badges)).
+- `deleted.yml`: items deleted from the library (see [Deleting content](#deleting-content)). Optional.
 - `instructors.yml`: the instructor allowlist as GitHub accounts (login, numeric id, name). Add one with `npm run instructors:add -- <github login>`, which also regenerates `firestore.rules`; commit both. Instructors link that GitHub account in their profile to be recognised.
 - `materials/<id>.md`: learning material pages.
 - `quizzes/<id>.md`: quizzes.
@@ -291,3 +292,15 @@ Jupyter and Colab notebooks (`.ipynb`, or Jupytext `.py` files with `# %%` cells
 | `game` | `mode` (optional: any game mode, e.g. `teams`), `result` (`played` or `won`), `count` | they played that many live games to the end, or won them with their team |
 
 Icons: `award`, `trophy`, `medal`, `star`, `flame`, `zap`, `radio`, `layers`, `code`, `target`, `book-open`, `graduation-cap`. `npm run content:check` reports unknown topics, duplicate ids and series without items.
+
+## Deleting content
+
+Delete an item with **Delete** on its page in the app: the pull request removes its files (a pack's folder, a quiz's `quizzes/images/<id>/`, an original quiz's translations) and appends it to `deleted.yml`:
+
+```yaml
+- key: quiz:uml-basics      # content key, <type>:<id>
+  title: Unsupervised ML basics
+  deleted: 2026-12-07
+```
+
+Deleting by hand works the same way: remove the files and add the entry. Never remove an entry. Once the change is deployed, the app removes the item's assignments, results, reports, live sessions and every student's progress and attempts, and `npm run content:check` refuses a new item with a listed id (it would inherit the old one's data, and the cleanup would remove its own).

@@ -1,6 +1,7 @@
 import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
 import { InstructorOnly } from '../../app/RequireInstructor';
 import { repoUrl, REPO } from '../../publish/config';
+import { DeleteItemButton } from '../../publish/DeleteItemButton';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -47,6 +48,7 @@ function MaterialView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntr
             <Link to={`/material/${entry.id}/edit`} className={styles.editLink}>
               <Pencil size={16} aria-hidden="true" /> {t('quiz.edit')}
             </Link>
+            <DeleteItemButton catalog={catalog} entry={entry} />
             {entry.source && (
               <a href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer" className={styles.editLink}>
                 <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}

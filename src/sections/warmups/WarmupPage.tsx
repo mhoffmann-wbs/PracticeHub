@@ -11,6 +11,7 @@ import { warmupItemSchema, type DatasetRef, type WarmupItem } from '../../conten
 import { XP } from '../../data/gameModel';
 import { useActiveTime, useCachedDetails, useItemProgress } from '../../data/progress';
 import { repoUrl, REPO } from '../../publish/config';
+import { DeleteItemButton } from '../../publish/DeleteItemButton';
 import { sqlRunner, type RunOutcome, type SqlTableInfo } from '../../runners';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -65,6 +66,7 @@ function WarmupView({ catalog, entry }: { catalog: Catalog; entry: CatalogEntry 
             <Button size="s" icon={<Pencil size={16} />} onClick={() => navigate(`/warmups/${entry.id}/edit`)}>
               {t('quiz.edit')}
             </Button>
+            <DeleteItemButton catalog={catalog} entry={entry} />
             {entry.source && (
               <a className={styles.githubLink} href={repoUrl(`/blob/${REPO.base}/content/${entry.source}`)} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={14} aria-hidden="true" /> {t('publish.onGitHub')}

@@ -26,8 +26,12 @@ export async function fakeGitHub(page: Page, files: Record<string, string>, { fi
     if (path.startsWith('/collaborators/')) return json(200, { permission: 'write' });
     if (method === 'GET' && path.startsWith('/contents/')) {
       const file = decodeURIComponent(path.slice('/contents/'.length));
-      const inFolder = Object.keys(files).filter((f) => f.startsWith(`${file}/`) && !f.slice(file.length + 1).includes('/'));
-      if (!(file in files) && inFolder.length) return json(200, inFolder.map((f) => ({ name: f.slice(file.length + 1), path: f, type: 'file', sha: shas[f] })));
+      const below = Object.keys(files).filter((f) => f.startsWith(`${file}/`));
+      const inFolder = below.filter((f) => !f.slice(file.length + 1).includes('/'));
+      const folders = [...new Set(below.filter((f) => !inFolder.includes(f)).map((f) => f.slice(file.length + 1).split('/')[0]!))];
+      if (!(file in files) && below.length) {
+        return json(200, [...inFolder.map((f) => ({ name: f.slice(file.length + 1), path: f, type: 'file', sha: shas[f] })), ...folders.map((name) => ({ name, path: `${file}/${name}`, type: 'dir' }))]);
+      }
       if (!(file in files)) return json(404, { message: 'Not Found' });
       return json(200, { sha: shas[file], encoding: 'base64', content: Buffer.from(files[file]!).toString('base64') });
     }

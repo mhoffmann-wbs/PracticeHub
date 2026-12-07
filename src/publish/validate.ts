@@ -28,6 +28,7 @@ export function validateContentFiles(files: readonly SourceFile[], catalog: Cata
   for (const item of items) {
     const clash = catalog.entries.find((e) => e.key === item.entry.key && e.source !== item.file);
     if (clash) issues.push({ severity: 'error', file: item.file, message: `id "${item.entry.id}" is already used by ${clash.source ?? clash.key}` });
+    else if (catalog.deleted.includes(item.entry.key)) issues.push({ severity: 'error', file: item.file, message: `id "${item.entry.id}" belonged to a deleted item; choose another id` });
   }
   issues.push(...translationIssues(items, catalog.entries));
   return issues;
