@@ -25,7 +25,7 @@ authors: [mhoffmann-wbs]
 
 ## What term is used to describe the following picture? {#q-5cuc .single}
 
-*Image to follow.*
+![What term is used to describe the following picture?](images/tableau-2-1.png)
 
 - [ ] Parameter
 - [ ] Set
@@ -67,7 +67,7 @@ authors: [mhoffmann-wbs]
 
 ## What is this view referred to as in Tableau? {#q-r5nd .single}
 
-*Image to follow.*
+![](images/tableau-2-2.png)
 
 - [ ] Analytics Pane
 - [ ] Window Pane
