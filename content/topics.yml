@@ -71,3 +71,6 @@
 - id: data-engineering
   name: { en: Data engineering, de: Data Engineering }
   courses: [data-science, data-analytics]
+- id: mlops
+  name: { en: MLOps, de: MLOps }
+  courses: [data-science, cloud-engineering]

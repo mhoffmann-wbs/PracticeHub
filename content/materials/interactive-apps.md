@@ -1,9 +1,9 @@
 ---
 id: interactive-apps
 title: Interactive learning apps
-description: Hands-on apps for exploring statistics, data science and generative AI beyond slides and textbooks.
-courses: [data-science, data-analytics]
-topics: [statistics, python, sql, machine-learning, generative-ai]
+description: Hands-on apps for exploring statistics, data science, generative AI and MLOps beyond slides and textbooks.
+courses: [data-science, data-analytics, cloud-engineering]
+topics: [statistics, python, sql, machine-learning, generative-ai, mlops]
 pinned: true
 order: 1
 authors: [mhoffmann-wbs]
@@ -26,6 +26,20 @@ Gamified, puzzle-driven escape rooms where teams apply data science and analytic
 [RAG Explorer](https://mhoffmann-wbs.github.io/RAG_Explorer/)
 A fully simulated walkthrough of a retrieval-augmented generation (RAG) chatbot. Switch pipeline components on and off, ask a question, and watch the data flow from retrieval and reranking to the final answer. ([repository](https://github.com/mhoffmann-wbs/RAG_Explorer))
 
+## MLOps and developer tools
+
+[MLOps Explorer](https://mhoffmann-wbs.github.io/MLOps_Explorer/)
+A fully simulated playground for git, GitHub (remotes, forks, pull requests, code review), pytest and ruff, GitHub Actions, Docker and a complete CI/CD pipeline. Type real commands, edit project files, and watch the commit graph, pull requests, workflow runs and Docker images react. ([repository](https://github.com/mhoffmann-wbs/MLOps_Explorer))
+
+## Classroom tools
+
+Small explainers used alongside teaching in class.
+
+[RAG Evaluation Flow](https://mhoffmann-wbs.github.io/rag-eval-flow/)
+Step through how a retrieval-augmented generation system is evaluated, from test questions through the system under test to an LLM judge and the final scores. ([source](https://github.com/mhoffmann-wbs/mhoffmann-wbs.github.io/tree/main/rag-eval-flow))
+
 ## Feedback
 
 Found a bug or have an idea for a new topic? Open an issue or pull request in the app's repository.
+
+All projects in one place: [mhoffmann-wbs.github.io](https://mhoffmann-wbs.github.io/)
