@@ -47,7 +47,7 @@ visibility: hidden
 - [ ] Dataset
 - [x] Konto (Account)
 
-## Welches Tool bietet eine grafische Benutzeroberfläche zur Verwaltung vieler verschiedener Datenbanksysteme, ohne dass du dich bei jedem System einzeln anmelden musst? {#q-chl9 .single}
+## Welches Tool bietet eine grafische Benutzeroberfläche zur Verwaltung vieler verschiedener Datenbanksysteme, ohne dass du dich bei jedem System einzeln anmelden musst? {#q-chl9 .single .hidden}
 
 - [ ] SSMS (SQL Server Management Studio)
 - [x] Azure Data Studio
@@ -55,7 +55,7 @@ visibility: hidden
 - [ ] Azure CLI
 - [ ] Azure Cosmos DB
 
-## Mit Azure Data Studio kann eine Azure-SQL-Datenbank von einem Gerät mit macOS aus abgefragt werden. {#q-cvhg .single}
+## Mit Azure Data Studio kann eine Azure-SQL-Datenbank von einem Gerät mit macOS aus abgefragt werden. {#q-cvhg .single .hidden}
 
 - [x] Ja
 - [ ] Nein
@@ -65,7 +65,7 @@ visibility: hidden
 - [ ] Ja
 - [x] Nein
 
-## Mit Azure Data Studio kann eine Datenbank wiederhergestellt werden. {#q-2yld .single}
+## Mit Azure Data Studio kann eine Datenbank wiederhergestellt werden. {#q-2yld .single .hidden}
 
 - [x] Ja
 - [ ] Nein

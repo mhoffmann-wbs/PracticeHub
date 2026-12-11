@@ -46,7 +46,7 @@ visibility: hidden
 - [ ] Dataset
 - [x] Account
 
-## Which tool provides a graphical user interface for managing many different database systems without logging in to each system separately? {#q-chl9 .single}
+## Which tool provides a graphical user interface for managing many different database systems without logging in to each system separately? {#q-chl9 .single .hidden}
 
 - [ ] SSMS (SQL Server Management Studio)
 - [x] Azure Data Studio
@@ -54,7 +54,7 @@ visibility: hidden
 - [ ] Azure CLI
 - [ ] Azure Cosmos DB
 
-## Azure Data Studio can be used to query an Azure SQL database from a device that runs macOS. {#q-cvhg .single}
+## Azure Data Studio can be used to query an Azure SQL database from a device that runs macOS. {#q-cvhg .single .hidden}
 
 - [x] Yes
 - [ ] No
@@ -64,7 +64,7 @@ visibility: hidden
 - [ ] Yes
 - [x] No
 
-## Azure Data Studio can be used to restore a database. {#q-2yld .single}
+## Azure Data Studio can be used to restore a database. {#q-2yld .single .hidden}
 
 - [x] Yes
 - [ ] No
