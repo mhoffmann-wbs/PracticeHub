@@ -32,6 +32,8 @@ visibility: hidden
 
 ## Given a JSON structure in Azure Cosmos DB, you need to identify the JSON object type that will be used in one of the APIs. {#q-ira2 .single}
 
+![JSON document with a customer's id, name, an address object (highlighted) and an array of phone numbers](images/cosmos-json.png)
+
 - [x] Nested Object
 - [ ] Nested Array
 - [ ] Root Object

@@ -33,6 +33,8 @@ visibility: hidden
 
 ## Bei einer JSON-Struktur in Azure Cosmos DB sollst du den JSON-Objekttyp bestimmen, der in einer der APIs verwendet wird. {#q-ira2 .single}
 
+![JSON-Dokument mit id, Namen, einem Adressobjekt (markiert) und einem Array von Telefonnummern](images/cosmos-json.png)
+
 - [x] Geschachteltes Objekt (Nested Object)
 - [ ] Geschachteltes Array (Nested Array)
 - [ ] Stammobjekt (Root Object)
