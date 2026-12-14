@@ -1111,6 +1111,7 @@
     "waitForOthers": "Waiting for the others…",
     "waitForResults": "Waiting for the results…",
     "noAnswer": "You didn't answer this one.",
+    "notSeeing": "Not seeing the same question as the presenter view?",
     "plusPoints": "+{{points}} points",
     "totalRank": "{{total}} points in total · place {{rank}}",
     "groupAnswers": "How everyone answered",

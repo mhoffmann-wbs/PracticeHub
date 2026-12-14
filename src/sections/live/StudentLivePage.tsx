@@ -14,7 +14,7 @@ import { majority, teamRanks, type Team } from '../../content/quiz/teams';
 import type { Catalog, CatalogEntry } from '../../content/schema';
 import { isAnswered, scoreQuestion } from '../../content/quiz/scoring';
 import { closesAtLocal, REACTIONS, resultsVisible, toLocalTime, type LiveSession } from '../../data/liveModel';
-import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore, useTeamVotes } from '../../data/liveSessions';
+import { joinLiveSession, sendAnswer, sendReaction, useLiveResults, useLiveSession, useMyParticipant, useMyResponses, useMyScore, useReconnectOnReturn, useTeamVotes } from '../../data/liveSessions';
 import { XP } from '../../data/gameModel';
 import { useMyAttempts } from '../../data/attempts';
 import { useActiveTime, useItemProgress, useProgressSummary } from '../../data/progress';
@@ -216,6 +216,7 @@ function LeaveButton() {
 function Joined({ catalog, sessionId, uid, name }: { catalog: Catalog; sessionId: string; uid: string; name: string }) {
   const { t } = useTranslation();
   const live = useLiveSession(sessionId, true, LISTENER_RETRIES);
+  useReconnectOnReturn();
   const s = live.status === 'ready' ? live.data : null;
   const entry = useFreshEntry(catalog, s?.contentKey);
   if (live.status === 'loading' || entry.status === 'checking') return <Skeleton lines={6} height={24} />;
@@ -286,6 +287,14 @@ function WithQuiz({ catalog, entry, session: s, uid }: { catalog: Catalog; entry
         ) : (
           (s.phase === 'open' || s.phase === 'closed' || s.phase === 'revealed') &&
           q && <StudentQuestion key={q.id} session={s} question={q} response={responses[q.id]} result={shown[q.id]} score={myScore} team={team} uid={uid} />
+        )}
+        {!finished && (
+          <p className={styles.reloadHint}>
+            {t('live.notSeeing')}{' '}
+            <Button variant="ghost" size="s" onClick={() => window.location.reload()}>
+              {t('live.reload')}
+            </Button>
+          </p>
         )}
         {finished && <StudentFinal session={s} item={item.item} uid={uid} score={myScore} results={shown} team={team} />}
         {s.settings.reactions && s.phase !== 'ended' && <Reactions sessionId={s.id} />}

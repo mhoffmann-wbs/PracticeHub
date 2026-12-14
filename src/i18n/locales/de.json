@@ -1111,6 +1111,7 @@
     "waitForOthers": "Warte auf die anderen …",
     "waitForResults": "Warte auf die Ergebnisse …",
     "noAnswer": "Diese Frage hast du nicht beantwortet.",
+    "notSeeing": "Du siehst nicht dieselbe Frage wie in der Präsentationsansicht?",
     "plusPoints": "+{{points}} Punkte",
     "totalRank": "{{total}} Punkte insgesamt · Platz {{rank}}",
     "groupAnswers": "So haben alle geantwortet",

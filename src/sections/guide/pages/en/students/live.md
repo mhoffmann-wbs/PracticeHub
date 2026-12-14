@@ -10,6 +10,8 @@ When your instructor starts a live quiz for your batch, a **Live now:** banner w
 
 Your phone or laptop shows only the current question and the answer options; the big picture, the countdown and the results are on the presenter view, which your instructor usually shares in the call. If the quiz is available in more than one language, buttons under the title (**Language of the questions**) switch between them at any time; they start in the app's language. Everyone's answers count the same, whatever language they play in. Pick your answer and press **Send answer**. You then see "Answer locked in" and wait for the others. When the time is up, answers close.
 
+If your page still shows an older question than the presenter view (on a bad connection, or after your phone's screen was off), press **Reload** under the question: you come back to the current one, and answers you already sent are kept. The page also reconnects by itself when you come back to it.
+
 Depending on how the session was set up, you see the results after each question or only at the end. After a question you see the points you got, your total and your place, and the group's answers as a chart.
 
 ::example live-chart

@@ -96,6 +96,7 @@ Dependencies: steps 9–11 need only 1–6; step 12 grows with every content typ
 - Answered problem reports can be deleted.
 - Quiz questions can be hidden from students (`.hidden`; instructors still see them).
 - Images for the Tableau practice quizzes (content pull requests).
+- Live quizzes: students' pages reconnect to Firestore when they come back after 5 s or more hidden (a stalled stream had left some students on the previous question until they reloaded), and show a **Reload** hint under the question.
 
 ## Needed from you
 

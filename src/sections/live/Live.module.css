@@ -746,6 +746,13 @@
   margin: 0 auto;
 }
 
+.reloadHint {
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-s);
+  text-align: center;
+}
+
 .studentTitle {
   display: flex;
   align-items: center;

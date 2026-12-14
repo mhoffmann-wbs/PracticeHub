@@ -3,7 +3,9 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  disableNetwork,
   doc,
+  enableNetwork,
   getDoc,
   getDocs,
   getDocsFromServer,
@@ -21,6 +23,7 @@ import {
   writeBatch,
   type DocumentSnapshot,
 } from 'firebase/firestore';
+import { useEffect } from 'react';
 import { z } from 'zod';
 import type { GameState } from '../content/quiz/games';
 import type { Answer, KeyEntry } from '../content/quiz/model';
@@ -428,6 +431,45 @@ export const upvoteQuestion = (sessionId: string, questionId: string) =>
   guarded(() => updateDoc(doc(sub(sessionId, 'qna'), questionId), { votes: increment(1), voters: arrayUnion(myUid()) }));
 
 // ---- Listeners ----
+
+/** How long a page must have been hidden before coming back opens a fresh connection. */
+const RECONNECT_AFTER_HIDDEN_MS = 5_000;
+
+/**
+ * Students' live pages: a fresh connection to Firestore when the page comes back after being
+ * hidden for a while (a locked phone, another app or tab). A stream that died without an error
+ * otherwise leaves the page on an old question until the SDK notices, which can take long (the
+ * SDK reconnects by itself when the device comes back online, but not on visibility); listeners
+ * resume from where they were, so it costs only what changed.
+ */
+export function useReconnectOnReturn(): void {
+  useEffect(() => {
+    let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : null;
+    let busy = false;
+    const reconnect = () => {
+      if (busy) return;
+      busy = true;
+      const { db } = firebase();
+      void disableNetwork(db)
+        .catch(() => undefined)
+        .then(() => enableNetwork(db))
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+        });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAt ??= Date.now();
+        return;
+      }
+      if (hiddenAt !== null && Date.now() - hiddenAt >= RECONNECT_AFTER_HIDDEN_MS) reconnect();
+      hiddenAt = null;
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+}
 
 export function useLiveSession(id: string, enabled = true, retries = 0): Live<LiveSession | null> {
   return useLive<LiveSession | null>(
