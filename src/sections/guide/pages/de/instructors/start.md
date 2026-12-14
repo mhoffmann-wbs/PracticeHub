@@ -10,6 +10,8 @@ Um aufgenommen zu werden, bitte eine Maintainer:in, `npm run instructors:add -- 
 
 Alternativ kann eine Maintainer:in die Repository-Variable `INSTRUCTOR_ORG` auf eine GitHub-Organisation (`org`) oder eines ihrer Teams (`org/team`) setzen. Alle Mitglieder sind dann zusätzlich zur Liste Lehrkräfte. Die Regeln werden mit jedem Release und einmal täglich aktualisiert, wer der Organisation oder dem Team beitritt oder es verlässt, wird also beim nächsten Durchlauf berücksichtigt. Private Mitgliedschaften sieht PracticeHub nur, wenn das Secret `INSTRUCTOR_ORG_TOKEN` (ein Token mit `read:org`) gesetzt ist; sonst zählen nur öffentliche Mitglieder. Sind auch Studierende Mitglieder der Organisation, nimm ein Team statt der ganzen Organisation. Die Mitglieder melden sich trotzdem mit GitHub an oder verbinden es im Profil, wie unten beschrieben.
 
+Als Lehrkraft bist du noch kein Collaborator im GitHub-Repository. Niemand wird vorab eingeladen: Wähle beim ersten Veröffentlichen im Dialog **Zugang anfordern**, dann bekommt eine Lehrkraft in ein, zwei Minuten eine Einladung. Dafür braucht es das Secret `COLLABORATOR_TOKEN` (ein fein abgestimmtes Token der Inhaberin oder des Inhabers des Repositorys mit Schreibrechten für „Administration“ und „Issues“); ohne es wartet die Anfrage auf sie oder ihn. Bis dahin kannst du aus deinem Fork veröffentlichen oder deine Änderungen als ZIP herunterladen ([Als Pull Request veröffentlichen](#/guide/instructors/content)).
+
 ## Registrieren und GitHub verbinden
 
 Am schnellsten: Wähle auf der Anmeldeseite **Weiter mit GitHub** und melde dich mit dem GitHub-Konto von der Liste an. Damit entsteht dein Konto, und GitHub ist in einem Schritt verbunden.

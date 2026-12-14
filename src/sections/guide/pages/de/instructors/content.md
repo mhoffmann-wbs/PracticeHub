@@ -30,6 +30,14 @@ Der Pull Request wird automatisch von der CI geprüft. Sobald ihn jemand mergt, 
 
 Hat jemand dieselbe Datei auf GitHub geändert, während du bearbeitet hast, siehst du beide Versionen. Du kannst **GitHub-Version in den Editor laden** oder **Meine trotzdem veröffentlichen**, was die andere ersetzt.
 
+### Ohne Schreibzugriff auf das Repository
+
+Direkt ins Repository gehen Pull Requests nur bei seinen Collaborators. Ist dein GitHub-Konto keiner, sagt der Dialog das und bietet bei jedem Veröffentlichen stattdessen drei Wege an:
+
+- **Aus meinem Fork veröffentlichen** legt beim ersten Mal eine Kopie des Repositorys in deinem GitHub-Konto an und öffnet den Pull Request von dort. Er wird wie jeder andere geprüft und gemergt und steht auch auf der Seite Veröffentlichen.
+- **Zugang anfordern** öffnet eine Anfrage auf GitHub. Steht dein GitHub-Konto auf der Liste der Lehrkräfte (`content/instructors.yml` oder die Organisation `INSTRUCTOR_ORG`), bekommst du in ein, zwei Minuten eine Einladung. Nimm sie mit **Einladung öffnen** an: Der Dialog prüft alle 15 Sekunden (oder drück **Jetzt prüfen**) und veröffentlicht ab dann direkt. Alle anderen Anfragen warten auf die Inhaberin oder den Inhaber des Repositorys.
+- **Als ZIP herunterladen** speichert deine Änderungen in einer Datei. Schick sie jemandem mit Zugang: Auf der Seite Veröffentlichen nimmt **Änderungen von Kolleg:innen veröffentlichen** die Datei, zeigt, was sie ändert und löscht, und **Pull Request öffnen** öffnet ihn mit dir als Autor:in.
+
 Hier siehst du eine Quiz-Datei neben ihrer Darstellung in der App:
 
 ::example quiz-source

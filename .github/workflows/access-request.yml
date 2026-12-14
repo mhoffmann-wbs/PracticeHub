@@ -1,0 +1,41 @@
+name: Access request
+
+# Answers "Access request: …" issues opened from the app's publish dialog (step 42). Instructors
+# (content/instructors.yml, or members of INSTRUCTOR_ORG) are invited as collaborators with write
+# access and the issue is closed; anyone else's request stays open for the owner. Who asks is the
+# issue's author from the event, never its text. Inviting needs the COLLABORATOR_TOKEN secret: a
+# fine-grained token of the repository owner with "Administration: write" and "Issues: write" on
+# this repository. Without it the workflow only comments.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  access:
+    if: startsWith(github.event.issue.title, 'Access request:')
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: access-request-${{ github.event.issue.user.id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node scripts/collaborators.ts request
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_USER_ID: ${{ github.event.issue.user.id }}
+          ISSUE_USER_LOGIN: ${{ github.event.issue.user.login }}
+          INSTRUCTOR_ORG: ${{ vars.INSTRUCTOR_ORG }}
+          COLLABORATOR_TOKEN: ${{ secrets.COLLABORATOR_TOKEN }}
+          ORG_TOKEN: ${{ secrets.INSTRUCTOR_ORG_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}

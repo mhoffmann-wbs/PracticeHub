@@ -729,7 +729,7 @@
     "connectIntro": "Publishing creates a pull request on GitHub. Connect the GitHub account linked to your profile; GitHub asks you to allow write access.",
     "connectToEdit": "Library content is edited from the current version on GitHub. Connect your GitHub account to load it.",
     "scopeNote": "GitHub calls this permission \"public_repo\": write access to your public repositories. The token is kept in this browser tab only and is gone when you close it.",
-    "noAccess": "The GitHub account {{login}} has no write access to the repository. Ask its owner to add you as a collaborator.",
+    "noAccess": "The GitHub account {{login}} can't publish to the repository directly. Choose how your changes get there:",
     "expired": "GitHub no longer accepts this connection (it expired or was replaced by a newer one). Connect again.",
     "connectFailed": "Connecting to GitHub didn't work. Try again.",
     "as": "Publishing as {{login}} on GitHub.",
@@ -751,7 +751,25 @@
     "onGitHub": "On GitHub",
     "rateLimited": "GitHub's request limit for your account is used up until {{time}}. Try again then.",
     "reconnect": "Reconnect GitHub",
-    "notOnMain": "It isn't on the main branch (yet): has its pull request been merged?"
+    "notOnMain": "It isn't on the main branch (yet): has its pull request been merged?",
+    "viaFork": "Publish from my fork",
+    "viaForkHint": "Creates a copy of the repository in your GitHub account (once) and opens the pull request from there. A reviewer merges it as usual.",
+    "forking": "Preparing your fork on GitHub…",
+    "doneFork": "It comes from your fork of the repository; you'll be notified on GitHub when it is merged.",
+    "getAccess": "Get access",
+    "getAccessHint": "Asks for permission to publish directly. Instructors on the list get an invitation within a minute or two; others wait for the repository owner.",
+    "accessRequested": "Your request is open on GitHub. If you're on the instructor list, an invitation arrives within a minute or two: accept it, and this dialog notices on its own.",
+    "invitations": "Open your invitation",
+    "accessIssue": "Your request",
+    "accessWaiting": "Checking for access every 15 seconds…",
+    "accessCheck": "Check now",
+    "accessGranted": "You have access now. Your pull requests go straight to the repository.",
+    "continue": "Continue",
+    "back": "Back",
+    "asZip": "Download as zip",
+    "asZipHint": "Saves your changes in one file. Send it to the repository owner, who opens the pull request from it.",
+    "zipped": "Your changes are saved as {{file}}.",
+    "zippedHint": "Send the file to the repository owner. On the Publishing page they upload it to open the pull request; it names you as its author."
   },
   "publishing": {
     "lead": "Create and edit library content. Every change becomes a pull request on GitHub, checked by CI and merged by a reviewer.",
@@ -764,7 +782,16 @@
       "open": "open",
       "merged": "merged",
       "closed": "closed"
-    }
+    },
+    "bundleTitle": "Publish a colleague's changes",
+    "bundleLead": "An instructor without access to the repository downloaded their changes as a zip. Upload it here to open the pull request in their name.",
+    "bundleFile": "Zip file",
+    "bundleInvalid": "This isn't a PracticeHub zip ({{reason}}).",
+    "bundleBy": "Prepared by {{author}}",
+    "bundleAdded": "changed or new",
+    "bundleDeleted": "deleted",
+    "bundleSubmit": "Open pull request",
+    "bundleDone": "Pull request #{{number}} is open."
   },
   "deleteItem": {
     "button": "Delete",

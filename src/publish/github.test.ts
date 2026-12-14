@@ -16,7 +16,7 @@ function fakeGitHub(routes: Record<string, (body: unknown) => [number, unknown]>
     const [status, json] = route ? route(body) : [404, { message: 'Not Found' }];
     return new Response(JSON.stringify(json), { status, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
-  return { calls, github: createGitHub({ token: 't0k', repo, api, fetch: fetchFake }) };
+  return { calls, github: createGitHub({ token: 't0k', repo, api, fetch: fetchFake, sleep: async () => undefined }) };
 }
 
 describe('GitHub client', () => {
@@ -57,6 +57,41 @@ describe('GitHub client', () => {
     const ref = calls.find((c) => c.path.endsWith('/git/refs'))!.body as { ref: string };
     expect(ref.ref).toMatch(/^refs\/heads\/content\/quiz-uml-clustering-\d{8}-\d{4}-[0-9a-z]{4}$/);
     expect(calls.find((c) => c.path.endsWith('/pulls'))!.body).toMatchObject({ title: 'Update quiz', base: 'main', head: ref.ref.replace('refs/heads/', '') });
+  });
+
+  it('publishes from the user’s fork: forks once ready, syncs it, writes there and opens the pull request from it', async () => {
+    let refChecks = 0;
+    const pull = { number: 8, html_url: 'u', title: 'T', state: 'open', created_at: 'now', user: { login: 'ann' }, head: { ref: 'content/x' } };
+    const { calls, github } = fakeGitHub({
+      'POST /repos/acme/hub/forks': () => [202, { name: 'hub-1', owner: { login: 'ann' } }],
+      'GET /repos/ann/hub-1/git/ref/heads/main': () => (++refChecks < 3 ? [404, { message: 'Not Found' }] : [200, { object: { sha: 'old' } }]),
+      'POST /repos/ann/hub-1/merge-upstream': () => [409, { message: 'conflict' }],
+      'GET /repos/acme/hub/git/ref/heads/main': () => [200, { object: { sha: 'head1' } }],
+      'GET /repos/acme/hub/git/commits/head1': () => [200, { sha: 'head1', tree: { sha: 'tree1' } }],
+      'POST /repos/ann/hub-1/git/blobs': () => [201, { sha: 'blob1' }],
+      'POST /repos/ann/hub-1/git/trees': () => [201, { sha: 'tree2' }],
+      'POST /repos/ann/hub-1/git/commits': () => [201, { sha: 'commit2' }],
+      'POST /repos/ann/hub-1/git/refs': () => [201, { object: { sha: 'commit2' } }],
+      'POST /repos/acme/hub/pulls': () => [201, pull],
+    });
+    const fork = await github.ensureFork();
+    expect(fork).toEqual({ owner: 'ann', name: 'hub-1' });
+    expect(refChecks).toBe(3);
+    expect(calls.find((c) => c.path.endsWith('/forks'))!.body).toEqual({ default_branch_only: true });
+    await github.publish({ title: 'T', body: 'B', branchHint: 'quiz x', files: [{ path: 'content/quizzes/a.md', content: 'a' }] }, { fork });
+    expect(calls.find((c) => c.path === '/repos/ann/hub-1/git/commits')!.body).toMatchObject({ parents: ['head1'] });
+    const ref = (calls.find((c) => c.path.endsWith('/git/refs'))!.body as { ref: string }).ref.replace('refs/heads/', '');
+    expect(calls.find((c) => c.path === '/repos/acme/hub/pulls')!.body).toMatchObject({ head: `ann:${ref}`, base: 'main', maintainer_can_modify: true });
+    expect(calls.some((c) => c.method === 'POST' && c.path.startsWith('/repos/acme/hub/git/'))).toBe(false);
+  });
+
+  it('gives up on a fork that never gets ready, and opens issues', async () => {
+    const { github } = fakeGitHub({
+      'POST /repos/acme/hub/forks': () => [202, { name: 'hub', owner: { login: 'ann' } }],
+      'POST /repos/acme/hub/issues': () => [201, { number: 3, html_url: 'https://github.com/acme/hub/issues/3' }],
+    });
+    await expect(github.ensureFork()).rejects.toMatchObject({ status: 404 });
+    await expect(github.createIssue('Access request: @ann', 'Please')).resolves.toEqual({ number: 3, html_url: 'https://github.com/acme/hub/issues/3' });
   });
 
   it('lists the files of a folder, and none for a missing folder', async () => {

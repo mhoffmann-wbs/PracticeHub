@@ -197,3 +197,66 @@ test('editing needs a GitHub connection; students see no publishing tools', asyn
   await expect(student.getByRole('heading', { name: 'For instructors only' })).toBeVisible();
   await student.close();
 });
+
+test('without write access, an instructor publishes from a fork', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles(), { canWrite: false });
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
+  await page.getByLabel('Title', { exact: true }).fill('Forked title');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Publish as pull request' });
+  await expect(dialog.getByText(`The GitHub account ${SEED.instructor.githubName} can't publish to the repository directly.`)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Create pull request' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Publish from my fork' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  await expect(page.getByText('It comes from your fork of the repository')).toBeVisible();
+  expect(github.recorded.forks).toBe(1);
+  expect(github.recorded.forkWrites).toEqual(['/git/blobs', '/git/trees', '/git/commits', '/git/refs']);
+  expect(github.recorded.pulls[0]!.head).toMatch(new RegExp(`^${SEED.instructor.githubName}:content/quiz-uml-clustering-`));
+});
+
+test('without write access, an instructor asks for access and publishes directly once it is granted', async ({ page }) => {
+  const github = await fakeGitHub(page, quizFiles(), { canWrite: false });
+  await signIn(page, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
+  await page.getByLabel('Title', { exact: true }).fill('Access title');
+  await page.getByRole('button', { name: 'Publish…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Publish as pull request' });
+  await dialog.getByRole('button', { name: 'Get access' }).click();
+  await expect(dialog.getByText('Your request is open on GitHub.')).toBeVisible();
+  expect(github.recorded.issues).toEqual([expect.objectContaining({ title: `Access request: @${SEED.instructor.githubName}` })]);
+
+  github.grantAccess();
+  await dialog.getByRole('button', { name: 'Check now' }).click();
+  await expect(dialog.getByText('You have access now.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await dialog.getByRole('button', { name: 'Create pull request' }).click();
+  await expect(page.getByText('Pull request #42 is open on GitHub.')).toBeVisible();
+  expect(github.recorded.forks).toBe(0);
+  expect(github.recorded.pulls[0]!.head).toMatch(/^content\//);
+});
+
+test('changes downloaded as a zip are published by someone with access from the Publishing page', async ({ browser }, testInfo) => {
+  const author = await browser.newPage();
+  await fakeGitHub(author, quizFiles(), { canWrite: false });
+  await signIn(author, SEED.instructor.email, './#/quizzes/uml-clustering/edit');
+  await author.getByLabel('Title', { exact: true }).fill('Zipped title');
+  await author.getByRole('button', { name: 'Publish…' }).click();
+  const download = author.waitForEvent('download');
+  await author.getByRole('dialog').getByRole('button', { name: 'Download as zip' }).click();
+  const file = testInfo.outputPath('changes.zip');
+  await (await download).saveAs(file);
+  await expect(author.getByText('Send the file to the repository owner.')).toBeVisible();
+  await author.close();
+
+  const owner = await browser.newPage();
+  const github = await fakeGitHub(owner, quizFiles());
+  await signIn(owner, SEED.instructor.email, './#/publishing');
+  const card = owner.getByRole('region', { name: "Publish a colleague's changes" });
+  await card.getByLabel('Zip file').setInputFiles(file);
+  await expect(card.getByText(QUIZ_FILE)).toBeVisible();
+  await expect(card.getByText(`Prepared by @${SEED.instructor.githubName}`)).toBeVisible();
+  await card.getByRole('button', { name: 'Open pull request' }).click();
+  await expect(card.getByText('Pull request #42 is open.')).toBeVisible();
+  expect(github.recorded.blobs[0]).toContain('title: Zipped title');
+  expect(github.recorded.pulls[0]!.body).toContain(`Prepared by @${SEED.instructor.githubName} in PracticeHub`);
+  await owner.close();
+});

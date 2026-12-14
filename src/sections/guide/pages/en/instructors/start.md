@@ -10,6 +10,8 @@ To be added, ask a maintainer to run `npm run instructors:add -- <your GitHub lo
 
 Alternatively, a maintainer can set the repository variable `INSTRUCTOR_ORG` to a GitHub organisation (`org`) or one of its teams (`org/team`). Every member of it is then an instructor, besides the allowlist. The rules are updated with every release and once a day, so people who join or leave the organisation or team are picked up with the next run. Private memberships are only seen when the secret `INSTRUCTOR_ORG_TOKEN` (a token with `read:org`) is set; otherwise only public members count. If students are members of the organisation too, use a team, not the whole organisation. Members still sign in with GitHub or link it in their profile, as described below.
 
+Being an instructor doesn't make you a collaborator on the GitHub repository. Nobody is invited in advance: the first time you publish, choose **Get access** in the publish dialog, and an instructor gets an invitation within a minute or two. That needs the secret `COLLABORATOR_TOKEN` (a fine-grained token of the repository owner with "Administration" and "Issues" write access to the repository); without it, the request waits for the owner. Until then you can publish from your fork or download your changes as a zip ([Publishing as a pull request](#/guide/instructors/content)).
+
 ## Sign up and link GitHub
 
 The quickest way: choose **Continue with GitHub** on the sign-in page and sign in with the GitHub account from the allowlist. That creates your account and links GitHub in one step.

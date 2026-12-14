@@ -7,7 +7,9 @@ import { createGitHub, GitHubError, type GitHub } from './github';
 // The instructor's GitHub token for publishing: asked for once per browser tab (popup), kept in
 // memory and sessionStorage only (ph.github), never in Firestore. One connection per tab, shared
 // by every component: a token GitHub no longer accepts (401) is forgotten everywhere at once, so
-// each place that needs GitHub offers to connect again.
+// each place that needs GitHub offers to connect again. Every connected account gets a client
+// (the repository is public, so reading works for all); `canWrite` says whether it may publish
+// directly, otherwise the publish dialog offers a fork, a request for access or a zip.
 
 const stateSchema = z.object({ token: z.string(), login: z.string(), canWrite: z.boolean() });
 type GitHubSession = z.infer<typeof stateSchema>;
@@ -19,10 +21,14 @@ export type PublishProblem = 'notConnected' | 'noAccess' | 'expired' | 'failed';
 export interface Publisher {
   session?: GitHubSession;
   github?: GitHub;
+  /** Connected with write access: pull requests go straight to the repository. */
+  canWrite: boolean;
   connecting: boolean;
   problem?: PublishProblem;
   /** Opens GitHub's popup and checks write access to the repository. */
   connect: () => Promise<GitHub | undefined>;
+  /** Checks write access again (after an invitation was accepted); true when it is there now. */
+  recheck: () => Promise<boolean>;
   /** Clears an expired or revoked token (e.g. after a 401). */
   forget: () => void;
 }
@@ -46,7 +52,7 @@ function update(patch: Partial<State>) {
 
 // The client is made once per token, so effects that depend on it don't run again on every render.
 function withClient(next: State): State {
-  const token = next.session?.canWrite ? next.session.token : undefined;
+  const token = next.session?.token;
   const github = token ? (state?.github && state.session?.token === token ? state.github : clientFor(token)) : undefined;
   return { ...next, github };
 }
@@ -67,7 +73,7 @@ async function connect(): Promise<GitHub | undefined> {
     const { login } = await github.user();
     const next = { token, login, canWrite: await github.canWrite(login) };
     writeSession(KEY, next);
-    update({ session: next, connecting: false, problem: next.canWrite ? undefined : 'noAccess' });
+    update({ session: next, connecting: false, problem: undefined });
     return current().github;
   } catch (err) {
     update({ connecting: false, problem: err instanceof GitHubError && err.status === 401 ? 'expired' : 'failed' });
@@ -75,20 +81,35 @@ async function connect(): Promise<GitHub | undefined> {
   }
 }
 
+async function recheck(): Promise<boolean> {
+  const { session, github } = current();
+  if (!session || !github) return false;
+  if (session.canWrite) return true;
+  const canWrite = await github.canWrite(session.login);
+  if (canWrite) {
+    const next = { ...session, canWrite };
+    writeSession(KEY, next);
+    update({ session: next, problem: undefined });
+  }
+  return canWrite;
+}
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
 
-/** Connection to GitHub for publishing; components get a client once connected with write access. */
+/** Connection to GitHub for publishing; components get a client once connected. */
 export function usePublisher(): Publisher {
   const { session, github, connecting, problem } = useSyncExternalStore(subscribe, current);
   return {
     session,
     github,
+    canWrite: !!session?.canWrite,
     connecting,
     problem: problem ?? (session && !session.canWrite ? 'noAccess' : undefined),
     connect,
+    recheck,
     forget,
   };
 }

@@ -56,6 +56,17 @@ const pullSchema = z.object({
 });
 export type PullRequest = z.infer<typeof pullSchema>;
 
+/** A repository by owner and name (e.g. the user's fork). */
+export interface RepoName {
+  owner: string;
+  name: string;
+}
+
+const forkSchema = z.object({ name: z.string(), owner: z.object({ login: z.string() }) });
+const issueSchema = z.object({ number: z.number(), html_url: z.string() });
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /** Text ↔ base64 for the contents API, UTF-8 safe. */
 export const encodeBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 export const bytesToBase64 = (bytes: Uint8Array) => {
@@ -73,8 +84,24 @@ export function branchName(hint: string, now = new Date(), random = Math.random)
 }
 
 /** `onUnauthorized` is called when GitHub no longer accepts the token (revoked or replaced). */
-export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch, onUnauthorized }: { token: string; repo: Repo; api: string; fetch?: typeof fetch; onUnauthorized?: () => void }) {
-  const base = `${api}/repos/${repo.owner}/${repo.name}`;
+export function createGitHub({
+  token,
+  repo,
+  api,
+  fetch: fetchImpl = fetch,
+  onUnauthorized,
+  sleep = wait,
+}: {
+  token: string;
+  repo: Repo;
+  api: string;
+  fetch?: typeof fetch;
+  onUnauthorized?: () => void;
+  /** Waits between checks whether a new fork is ready (tests pass a no-op). */
+  sleep?: (ms: number) => Promise<void>;
+}) {
+  const repoBase = (r: RepoName) => `${api}/repos/${r.owner}/${r.name}`;
+  const base = repoBase(repo);
 
   async function call<T>(url: string, schema: z.ZodType<T>, init?: { method?: string; body?: unknown }): Promise<T> {
     const res = await fetchImpl(url.startsWith('http') ? url : `${base}${url}`, {
@@ -149,29 +176,63 @@ export function createGitHub({ token, repo, api, fetch: fetchImpl = fetch, onUna
     /** Every file in a folder and its subfolders on the base branch, as repository paths (none when it doesn't exist). */
     listFilesDeep,
 
-    /** One commit with all changes on a new branch, and a pull request into the base branch. */
-    async publish(request: PublishRequest): Promise<PullRequest> {
+    /**
+     * The user's fork of the repository, created when missing (GitHub returns an existing fork
+     * instead of making a second one), once its branch can be written to, and brought up to date
+     * with the base branch where that works (the commit is built on the base branch's head anyway).
+     */
+    async ensureFork(): Promise<RepoName> {
+      const created = await call('/forks', forkSchema, { method: 'POST', body: { default_branch_only: true } });
+      const fork = { owner: created.owner.login, name: created.name };
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await call(`${repoBase(fork)}/git/ref/heads/${repo.base}`, refSchema);
+          break;
+        } catch (err) {
+          // A new fork takes a few seconds before its branches exist.
+          if (!(err instanceof GitHubError && (err.status === 404 || err.status === 409)) || attempt >= 15) throw err;
+          await sleep(2000);
+        }
+      }
+      await call(`${repoBase(fork)}/merge-upstream`, z.unknown(), { method: 'POST', body: { branch: repo.base } }).catch((err: unknown) => {
+        if (!(err instanceof GitHubError && (err.status === 409 || err.status === 422))) throw err;
+      });
+      return fork;
+    },
+
+    /** Opens an issue on the repository. */
+    createIssue: (title: string, body: string) => call('/issues', issueSchema, { method: 'POST', body: { title, body } }),
+
+    /**
+     * One commit with all changes on a new branch, and a pull request into the base branch. With
+     * `fork`, the branch goes to the user's fork and the pull request comes from there.
+     */
+    async publish(request: PublishRequest, { fork }: { fork?: RepoName } = {}): Promise<PullRequest> {
+      const target = fork ? repoBase(fork) : base;
       const head = await call(`/git/ref/heads/${repo.base}`, refSchema);
       const parent = await call(`/git/commits/${head.object.sha}`, commitSchema);
       const tree = await Promise.all(
         request.files.map(async (f) => {
           if (f.bytes) {
-            const blob = await call('/git/blobs', shaSchema, { method: 'POST', body: { content: bytesToBase64(f.bytes), encoding: 'base64' } });
+            const blob = await call(`${target}/git/blobs`, shaSchema, { method: 'POST', body: { content: bytesToBase64(f.bytes), encoding: 'base64' } });
             return { path: f.path, mode: '100644', type: 'blob', sha: blob.sha };
           }
           if (f.content === null) return { path: f.path, mode: '100644', type: 'blob', sha: null };
-          const blob = await call('/git/blobs', shaSchema, { method: 'POST', body: { content: f.content, encoding: 'utf-8' } });
+          const blob = await call(`${target}/git/blobs`, shaSchema, { method: 'POST', body: { content: f.content, encoding: 'utf-8' } });
           return { path: f.path, mode: '100644', type: 'blob', sha: blob.sha };
         }),
       );
-      const newTree = await call('/git/trees', shaSchema, { method: 'POST', body: { base_tree: parent.tree.sha, tree } });
-      const commit = await call('/git/commits', shaSchema, {
+      const newTree = await call(`${target}/git/trees`, shaSchema, { method: 'POST', body: { base_tree: parent.tree.sha, tree } });
+      const commit = await call(`${target}/git/commits`, shaSchema, {
         method: 'POST',
         body: { message: request.commitMessage ?? request.title, tree: newTree.sha, parents: [parent.sha] },
       });
       const branch = branchName(request.branchHint);
-      await call('/git/refs', shaSchema.or(z.object({ object: z.object({ sha: z.string() }) })), { method: 'POST', body: { ref: `refs/heads/${branch}`, sha: commit.sha } });
-      return call('/pulls', pullSchema, { method: 'POST', body: { title: request.title, head: branch, base: repo.base, body: request.body } });
+      await call(`${target}/git/refs`, shaSchema.or(z.object({ object: z.object({ sha: z.string() }) })), { method: 'POST', body: { ref: `refs/heads/${branch}`, sha: commit.sha } });
+      return call('/pulls', pullSchema, {
+        method: 'POST',
+        body: { title: request.title, head: fork ? `${fork.owner}:${branch}` : branch, base: repo.base, body: request.body, ...(fork ? { maintainer_can_modify: true } : {}) },
+      });
     },
 
     /** Whether a pull request is still open, merged or closed without merging. */

@@ -13,6 +13,7 @@ import { Card } from '../../ui/Card';
 import { FormError } from '../../ui/Field';
 import { Skeleton } from '../../ui/Skeleton';
 import styles from './Publishing.module.css';
+import { PublishBundle } from './PublishBundle';
 
 export function PublishingPage() {
   const { t } = useTranslation();
@@ -59,6 +60,7 @@ export function PublishingPage() {
           </p>
         </Card>
         <MyPullRequests />
+        <PublishBundle />
       </div>
     </RequireInstructor>
   );
@@ -90,7 +92,6 @@ function MyPullRequests() {
       {!github ? (
         <>
           <p>{t('publish.connectIntro')}</p>
-          {publisher.problem === 'noAccess' && <FormError>{t('publish.noAccess', { login })}</FormError>}
           <Button icon={<Link2 size={16} />} disabled={publisher.connecting} onClick={() => void publisher.connect()}>
             {t('publish.connect')}
           </Button>

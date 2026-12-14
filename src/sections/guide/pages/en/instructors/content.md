@@ -30,6 +30,14 @@ The pull request is checked automatically by CI. Once a reviewer merges it, the 
 
 If someone changed the same file on GitHub while you were editing, you see both versions. You can **Load the GitHub version into the editor** or **Publish mine anyway**, which replaces theirs.
 
+### Without write access to the repository
+
+Pull requests go straight to the repository only for its collaborators. If your GitHub account isn't one, the dialog says so and offers three ways instead, each time you publish:
+
+- **Publish from my fork** creates a copy of the repository in your GitHub account the first time and opens the pull request from there. It is reviewed and merged like any other, and listed on the Publishing page too.
+- **Get access** opens a request on GitHub. If your GitHub account is on the instructor list (`content/instructors.yml` or the `INSTRUCTOR_ORG` organisation), you get an invitation within a minute or two. Accept it with **Open your invitation**: the dialog checks every 15 seconds (or press **Check now**) and from then on publishes directly. Anyone else's request waits for the repository owner.
+- **Download as zip** saves your changes in one file. Send it to someone with access: on the Publishing page, **Publish a colleague's changes** takes the file, lists what it changes and deletes, and **Open pull request** opens it, naming you as its author.
+
 Here is a quiz file next to how the app shows it:
 
 ::example quiz-source

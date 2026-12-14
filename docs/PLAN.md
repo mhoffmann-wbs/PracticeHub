@@ -82,6 +82,7 @@ Each step ends with typecheck, lint, tests and build passing, the step's accepta
 | 39 | [Public live sessions: join from a link with an alias, no account](plan/39-public-live-sessions.md) | done ✅ |
 | 40 | [Warmup authoring: drafts, preview, data and solutions for imported notebooks](plan/40-warmup-authoring.md) | done ✅ |
 | 41 | [Deleting library content, with a full cleanup](plan/41-deleting-content.md) | done ✅ |
+| 42 | [Publishing without write access: fork, access on request, zip](plan/42-publishing-without-write-access.md) | done ✅ |
 
 Dependencies: steps 9–11 need only 1–6; step 12 grows with every content type; 28–32 build on 27 (29 also works without it); 36 builds on 35. Since step 33 every change keeps the tutorials up to date (rule in CLAUDE.md).
 
@@ -98,7 +99,7 @@ Dependencies: steps 9–11 need only 1–6; step 12 grows with every content typ
 
 ## Needed from you
 
-Nothing at the moment (Firebase project, GitHub OAuth app and Anonymous sign-in are set up; checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)).
+For automatic access on request (step 42): the repository secret `COLLABORATOR_TOKEN` ([setup](plan/42-publishing-without-write-access.md#setup-once-by-the-owner)). Otherwise nothing (Firebase project, GitHub OAuth app and Anonymous sign-in are set up; checklist in [step 3](plan/03-accounts-batches.md#manual-setup-checklist-once-by-you)).
 
 ## Known limits
 

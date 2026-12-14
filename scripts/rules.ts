@@ -25,7 +25,7 @@ export function renderRules(template: string, githubIds: readonly string[]): str
   return template.replace('__INSTRUCTOR_GITHUB_IDS__', list);
 }
 
-function readInstructors() {
+export function readInstructors() {
   const parsed = instructorsSchema.safeParse(parse(readFileSync(INSTRUCTORS_FILE, 'utf8')) ?? []);
   if (!parsed.success) {
     console.error(`${INSTRUCTORS_FILE}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);

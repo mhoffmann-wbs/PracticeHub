@@ -93,7 +93,6 @@ export function ConnectGitHub({ title, publisher }: { title: string; publisher: 
       <h1>{title}</h1>
       <Card className={styles.stack}>
         <p>{t('publish.connectToEdit')}</p>
-        {publisher.problem === 'noAccess' && <FormError>{t('publish.noAccess', { login: publisher.session?.login })}</FormError>}
         {publisher.problem && publisher.problem !== 'noAccess' && <FormError>{t('publish.connectFailed')}</FormError>}
         <div>
           <Button variant="primary" icon={<Link2 size={16} />} disabled={publisher.connecting} onClick={() => void publisher.connect()}>

@@ -729,7 +729,7 @@
     "connectIntro": "Veröffentlichen erstellt einen Pull Request auf GitHub. Verbinde das GitHub-Konto aus deinem Profil; GitHub fragt nach Schreibzugriff.",
     "connectToEdit": "Bibliotheksinhalte werden ausgehend von der aktuellen Version auf GitHub bearbeitet. Verbinde dein GitHub-Konto, um sie zu laden.",
     "scopeNote": "GitHub nennt diese Berechtigung „public_repo“: Schreibzugriff auf deine öffentlichen Repositories. Das Token bleibt nur in diesem Browser-Tab und ist weg, wenn du ihn schließt.",
-    "noAccess": "Das GitHub-Konto {{login}} hat keinen Schreibzugriff auf das Repository. Bitte die Eigentümer:in, dich als Collaborator hinzuzufügen.",
+    "noAccess": "Das GitHub-Konto {{login}} kann nicht direkt im Repository veröffentlichen. Wähle, wie deine Änderungen dorthin kommen:",
     "expired": "GitHub akzeptiert diese Verbindung nicht mehr (abgelaufen oder durch eine neuere ersetzt). Verbinde dich erneut.",
     "connectFailed": "Die Verbindung zu GitHub hat nicht geklappt. Versuche es noch einmal.",
     "as": "Veröffentlichen als {{login}} auf GitHub.",
@@ -751,7 +751,25 @@
     "onGitHub": "Auf GitHub",
     "rateLimited": "Das Anfragelimit von GitHub für dein Konto ist bis {{time}} aufgebraucht. Versuch es dann noch einmal.",
     "reconnect": "GitHub neu verbinden",
-    "notOnMain": "Die Datei ist (noch) nicht im Hauptzweig: Wurde ihr Pull Request schon gemergt?"
+    "notOnMain": "Die Datei ist (noch) nicht im Hauptzweig: Wurde ihr Pull Request schon gemergt?",
+    "viaFork": "Aus meinem Fork veröffentlichen",
+    "viaForkHint": "Legt (einmalig) eine Kopie des Repositorys in deinem GitHub-Konto an und öffnet den Pull Request von dort. Ein Reviewer führt ihn wie gewohnt zusammen.",
+    "forking": "Dein Fork auf GitHub wird vorbereitet …",
+    "doneFork": "Er kommt aus deinem Fork des Repositorys; GitHub benachrichtigt dich, wenn er zusammengeführt ist.",
+    "getAccess": "Zugang anfordern",
+    "getAccessHint": "Bittet um die Erlaubnis, direkt zu veröffentlichen. Lehrkräfte auf der Liste bekommen in ein, zwei Minuten eine Einladung; alle anderen warten auf die Inhaberin oder den Inhaber des Repositorys.",
+    "accessRequested": "Deine Anfrage ist auf GitHub offen. Stehst du auf der Liste der Lehrkräfte, kommt in ein, zwei Minuten eine Einladung: Nimm sie an, dann merkt dieser Dialog das von selbst.",
+    "invitations": "Einladung öffnen",
+    "accessIssue": "Deine Anfrage",
+    "accessWaiting": "Der Zugang wird alle 15 Sekunden geprüft …",
+    "accessCheck": "Jetzt prüfen",
+    "accessGranted": "Du hast jetzt Zugang. Deine Pull Requests gehen direkt ins Repository.",
+    "continue": "Weiter",
+    "back": "Zurück",
+    "asZip": "Als ZIP herunterladen",
+    "asZipHint": "Speichert deine Änderungen in einer Datei. Schick sie der Inhaberin oder dem Inhaber des Repositorys, die daraus den Pull Request öffnen.",
+    "zipped": "Deine Änderungen sind als {{file}} gespeichert.",
+    "zippedHint": "Schick die Datei der Inhaberin oder dem Inhaber des Repositorys. Auf der Seite „Veröffentlichen“ laden sie sie hoch und öffnen so den Pull Request; er nennt dich als Autor:in."
   },
   "publishing": {
     "lead": "Bibliotheksinhalte erstellen und bearbeiten. Jede Änderung wird ein Pull Request auf GitHub, von der CI geprüft und von einer Reviewer:in gemergt.",
@@ -764,7 +782,16 @@
       "open": "offen",
       "merged": "gemergt",
       "closed": "geschlossen"
-    }
+    },
+    "bundleTitle": "Änderungen von Kolleg:innen veröffentlichen",
+    "bundleLead": "Eine Lehrkraft ohne Zugang zum Repository hat ihre Änderungen als ZIP heruntergeladen. Lade sie hier hoch, um den Pull Request in ihrem Namen zu öffnen.",
+    "bundleFile": "ZIP-Datei",
+    "bundleInvalid": "Das ist keine PracticeHub-ZIP-Datei ({{reason}}).",
+    "bundleBy": "Vorbereitet von {{author}}",
+    "bundleAdded": "geändert oder neu",
+    "bundleDeleted": "gelöscht",
+    "bundleSubmit": "Pull Request öffnen",
+    "bundleDone": "Pull Request #{{number}} ist offen."
   },
   "deleteItem": {
     "button": "Löschen",
