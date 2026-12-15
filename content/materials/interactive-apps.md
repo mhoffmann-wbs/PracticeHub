@@ -1,7 +1,7 @@
 ---
 id: interactive-apps
 title: Interactive learning apps
-description: Hands-on apps for exploring statistics, data science, generative AI and MLOps beyond slides and textbooks.
+description: Hands-on apps for exploring statistics, SQL, data science, generative AI and MLOps beyond slides and textbooks.
 courses: [data-science, data-analytics, cloud-engineering]
 topics: [statistics, python, sql, machine-learning, generative-ai, mlops]
 pinned: true
@@ -15,6 +15,11 @@ Hands-on applications that make technical concepts click through practice, visua
 
 [StatLab101](https://mhoffmann-wbs.github.io/StatLab101/)
 An interactive statistics lab for building intuition around foundational statistical concepts, distributions and hypothesis testing. ([repository](https://github.com/mhoffmann-wbs/StatLab101))
+
+## SQL
+
+[SQLLab101](https://mhoffmann-wbs.github.io/SQLLab101/)
+An interactive SQL lab for beginners, in English and German. Watch each query run step by step as rows are filtered, joined, grouped and sorted, then run real SQL in the browser and switch between PostgreSQL, SQLite and MySQL to see where they differ. Missions and a free sandbox for practice. ([repository](https://github.com/mhoffmann-wbs/SQLLab101))
 
 ## Data science escape rooms
 
